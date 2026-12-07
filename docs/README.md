@@ -57,6 +57,5 @@ Các sơ đồ được lưu dưới dạng ảnh **SVG**, có thể mở trực
 
 ## Lưu ý về yêu cầu
 
-SRS ghi giao diện Java Desktop, còn mã nguồn hiện dùng React và Spring Boot. Nhóm cần thống nhất lại phần này khi nối giao diện với backend.
 
 Thiết kế đang cho kế toán cấu hình giá theo US-08 và hỗ trợ nộp phí một phần theo US-12. Hai điểm này khác với SRS §4.1 và UC004, nên cần chốt trước khi viết phần xử lý. Tài khoản sai mật khẩu 5 lần sẽ bị khóa tạm 15 phút; việc công khai tên người đóng góp cần có sự đồng ý.
