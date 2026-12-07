@@ -6,7 +6,7 @@ CREATE TABLE roles (
     name VARCHAR(100) NOT NULL
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
 
-CREATE TABLE users (
+CREATE TABLE user (
     id BIGINT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
     username VARCHAR(50) COLLATE utf8mb4_0900_as_ci NOT NULL,
     password_hash VARCHAR(255) NOT NULL COMMENT 'Hash BCrypt do ứng dụng tạo; không lưu mật khẩu gốc',
