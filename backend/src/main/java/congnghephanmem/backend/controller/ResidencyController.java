@@ -83,4 +83,10 @@ public class ResidencyController {
     public Object resident(@PathVariable long id) {
         return service.resident(id);
     }
+
+    @PostMapping("/household-books/{id}/members")
+    @ResponseStatus(HttpStatus.CREATED)
+    public Object addMember(@PathVariable long id, @RequestBody Input input, java.security.Principal principal) {
+        return service.addMember(id,input,principal);
+    }
 }

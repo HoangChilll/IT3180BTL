@@ -278,4 +278,35 @@ public class ResidencyService {
         var r=residents.findById(id).orElseThrow();
         return ResidentDetail.of(r,r.apartmentId,r.relationship,r.residencyStatus,null);
     }
+
+    private void applyPersonal(Resident r,Input input,boolean create) {
+        if (create || input.containsKey("fullName")) r.fullName=input.text("fullName");
+        if (create || input.containsKey("cccd")) r.cccd=input.text("cccd");
+        if (create || input.containsKey("dob")) r.dob=input.date("dob");
+        if (create || input.containsKey("gender")) r.gender=input.choice("gender","MALE","FEMALE","OTHER");
+        if (input.containsKey("phone")) r.phone=input.optional("phone");
+        if (input.containsKey("occupation")) r.occupation=input.optional("occupation");
+    }
+
+    public record JoinedMember(long householdBookId,MemberRow member,ResidentDetail resident) {}
+
+    public JoinedMember addMember(long id,Input input,Principal principal) {
+        var day=input.date("fromDate");
+        var b=writableBook(id,day);
+        if (input.containsKey("residentId")==input.containsKey("newResident")) throw bad("residentId/newResident");
+        Resident r;
+        if (input.containsKey("residentId")) r=residents.lockById(input.integer("residentId")).orElseThrow();
+        else {
+            r=new Resident();
+            applyPersonal(r,input.object("newResident"),true);
+            r.createdAt=LocalDateTime.now();
+        }
+        r.apartmentId=b.apartmentId;
+        r.relationship=input.text("relationship");
+        r.residencyStatus=input.choice("residencyStatus","PERMANENT","TEMPORARY");
+        residents.save(r);
+        var m=join(id,r,day,r.relationship,actor(principal));
+        return new JoinedMember(id,new MemberRow(m.id,r.id,r.fullName,m.relationship,day,null),
+                ResidentDetail.of(r,b.apartmentId,m.relationship,r.residencyStatus,id));
+    }
 }
