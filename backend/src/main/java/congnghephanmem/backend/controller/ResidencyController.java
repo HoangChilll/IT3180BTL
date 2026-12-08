@@ -73,4 +73,9 @@ public class ResidencyController {
     public Object split(@PathVariable long id, @RequestBody Input input, java.security.Principal principal) {
         return service.split(id,input,principal);
     }
+
+    @GetMapping("/residents")
+    public Object residents(@RequestParam Map<String, String> query) {
+        return service.residents(query);
+    }
 }

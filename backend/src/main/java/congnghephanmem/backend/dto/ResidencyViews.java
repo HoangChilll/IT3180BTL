@@ -26,4 +26,15 @@ public final class ResidencyViews {
     public record MemberRow(Long membershipId,Long residentId,String fullName,String relationship,LocalDate fromDate,LocalDate toDate) {}
     public record BookDetail(Long id,String bookNo,Long apartmentId,LocalDate issuedOn,LocalDate closedOn,Long sourceBookId,
                              LocalDate asOf,Representative representative,List<MemberRow> members) {}
+
+    public record ResidentRow(Long id,Long apartmentId,String fullName,String cccd,LocalDate dob,String gender,
+                              String relationship,String residencyStatus) {}
+
+    public record ResidentSnapshot(Resident resident,Long apartmentId,String apartmentCode,Long bookId,
+                                   String relationship,String status) {
+        public ResidentRow row() {
+            return new ResidentRow(resident.id,apartmentId,resident.fullName,resident.cccd,resident.dob,resident.gender,
+                    relationship,status);
+        }
+    }
 }

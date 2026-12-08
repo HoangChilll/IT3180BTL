@@ -29,7 +29,7 @@ public class ResidencySecurity {
     PasswordEncoder passwordEncoder() { return PasswordEncoderFactories.createDelegatingPasswordEncoder(); }
 
     @Bean
-    SecurityFilterChain residencySecurity(HttpSecurity http) throws Exception {
+    SecurityFilterChain residencyFilterChain(HttpSecurity http) throws Exception {
         return http.securityMatcher("/admin/**","/apartments/**","/household-books/**","/residents/**",
                         "/residency-events/**","/residency-reports/**")
                 .sessionManagement(s -> s.sessionCreationPolicy(SessionCreationPolicy.STATELESS))

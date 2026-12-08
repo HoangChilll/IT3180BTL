@@ -198,6 +198,7 @@ public class ResidencyService {
         m.residentId=resident.id;
         m.relationship=relation;
         m.fromDate=day;
+        m.entryStatus="TEMPORARY".equals(resident.residencyStatus) ? "TEMPORARY" : "PERMANENT";
         m.recordedBy=actor;
         resident.relationship=relation;
         return members.save(m);
@@ -253,5 +254,17 @@ public class ResidencyService {
         }
         handleDeparture(source,day,cards,input,user);
         return new SplitResult(id,dest.id,target,day,moved);
+    }
+
+    private Long queryId(Map<String,String> query,String key) {
+        if (!query.containsKey(key)) return null;
+        try { return Long.valueOf(query.get(key)); }
+        catch (NumberFormatException ex) { throw bad(key); }
+    }
+
+    public ApiPage<ResidentRow> residents(Map<String,String> query) {
+        var result=residents.snapshots(LocalDate.now(),null,query.get("q"),queryId(query,"apartmentId"),
+                queryId(query,"householdBookId"),query.get("residencyStatus"),ApiPage.request(query,"id"));
+        return ApiPage.of(result.map(ResidentSnapshot::row));
     }
 }
