@@ -55,4 +55,11 @@ public class AdminUserService {
         db.patch("users",id,fields);
         return detail(id);
     }
+
+    public Object status(long id, Input input) {
+        String status = input.choice("status","ACTIVE","LOCKED");
+        db.update("update users set status=?,locked_reason=? where id=?",status,
+                status.equals("LOCKED") ? input.text("reason") : null,id);
+        return detail(id);
+    }
 }

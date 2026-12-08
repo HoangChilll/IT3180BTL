@@ -47,4 +47,9 @@ public class AdminUserController {
     public Object edit(@PathVariable long id, @RequestBody Input input) {
         return service.edit(id,input);
     }
+
+    @PatchMapping("/users/{id}/status")
+    public Object status(@PathVariable long id, @RequestBody Input input) {
+        return service.status(id,input);
+    }
 }
