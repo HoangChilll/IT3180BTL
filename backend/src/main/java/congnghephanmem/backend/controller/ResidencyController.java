@@ -45,4 +45,10 @@ public class ResidencyController {
     public Object book(@PathVariable long id, @RequestParam(required=false) LocalDate asOf) {
         return service.book(id,asOf);
     }
+
+    @PostMapping("/apartments/{id}/household-books")
+    @ResponseStatus(HttpStatus.CREATED)
+    public Object createBook(@PathVariable long id, @RequestBody Input input, java.security.Principal principal) {
+        return service.createBook(id,input,principal);
+    }
 }

@@ -10,4 +10,8 @@ public interface ResidentRepository extends JpaRepository<Resident, Long> {
     Optional<Resident> findByCccd(String cccd);
 
     List<Resident> findByApartmentId(Long apartmentId);
+
+    @org.springframework.data.jpa.repository.Lock(jakarta.persistence.LockModeType.PESSIMISTIC_WRITE)
+    @org.springframework.data.jpa.repository.Query("from Resident e where e.id=:id")
+    Optional<Resident> lockById(long id);
 }

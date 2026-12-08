@@ -101,4 +101,41 @@ public class ResidencyService {
                 live ? representatives.at(b.apartmentId,day).map(Representative::of).orElse(null) : null,
                 live ? members.membersAt(id,day) : List.of());
     }
+
+    private long actor(Principal principal) {
+        return users.findByUsername(principal.getName()).orElseThrow().id;
+    }
+
+    private RepresentativeHistory registerRepresentative(long apartment,LocalDate day,Input input,long actor) {
+        var rep=new RepresentativeHistory();
+        rep.apartmentId=apartment;
+        rep.effectiveDate=day;
+        rep.residentName=input.text("residentName");
+        rep.cccd=input.text("cccd");
+        rep.phone=input.text("phone");
+        rep.note=input.optional("note");
+        rep.updatedBy=actor;
+        return representatives.save(rep);
+    }
+
+    private HouseholdBook openBook(long apartment,String number,LocalDate day,Long source,Input rep,long actor) {
+        apartments.lockById(apartment).orElseThrow();
+        if (books.findByActiveApartmentId(apartment).isPresent() || books.existsByApartmentIdAndClosedOnAfter(apartment,day))
+            throw bad("overlapping household books");
+        var b=new HouseholdBook();
+        b.apartmentId=apartment;
+        b.bookNo=number;
+        b.issuedOn=day;
+        b.sourceBookId=source;
+        b.createdBy=actor;
+        books.save(b);
+        registerRepresentative(apartment,day,rep,actor);
+        return b;
+    }
+
+    public BookDetail createBook(long id,Input input,Principal principal) {
+        var day=input.date("issuedOn");
+        var b=openBook(id,input.text("bookNo"),day,null,input.object("representative"),actor(principal));
+        return book(b.id,day);
+    }
 }

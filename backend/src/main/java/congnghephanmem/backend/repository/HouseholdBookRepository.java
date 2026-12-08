@@ -15,4 +15,10 @@ public interface HouseholdBookRepository extends JpaRepository<HouseholdBook, Lo
     Optional<HouseholdBook> findByActiveApartmentId(Long apartmentId);
 
     Page<HouseholdBook> findByApartmentId(Long apartmentId, Pageable page);
+
+    @org.springframework.data.jpa.repository.Lock(jakarta.persistence.LockModeType.PESSIMISTIC_WRITE)
+    @org.springframework.data.jpa.repository.Query("from HouseholdBook e where e.id=:id")
+    Optional<HouseholdBook> lockById(long id);
+
+    boolean existsByApartmentIdAndClosedOnAfter(Long apartmentId,LocalDate date);
 }
