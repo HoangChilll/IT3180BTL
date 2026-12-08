@@ -22,7 +22,11 @@ public interface ResidentRepository extends JpaRepository<Resident, Long> {
     String STATUS = """
             (case when m.toDate<=:day then 'MOVED_OUT'
                   when e.id is not null then e.eventType
-                  else coalesce(m.entryStatus,r.residencyStatus) end)
+                  when m.id is null then r.residencyStatus
+                  when r.residencyStatus='TEMPORARY' and not exists
+                      (select t.id from ResidencyEvent t where t.residentId=r.id and t.eventType='TEMPORARY')
+                      then 'TEMPORARY'
+                  else 'PERMANENT' end)
             """;
     String SNAPSHOT_FROM = """
             from Resident r
@@ -35,7 +39,7 @@ public interface ResidentRepository extends JpaRepository<Resident, Long> {
                 and ev.eventType in ('TEMPORARY','ABSENT') and ev.fromDate<=:day
                 and (ev.toDate is null or ev.toDate>=:day)
                 and not exists (select mv.id from ResidencyEvent mv where mv.residentId=r.id and mv.eventType='MOVE'
-                                and mv.fromDate>=ev.fromDate and mv.fromDate<=:day)
+                                and mv.apartmentId=ev.apartmentId and mv.fromDate>=ev.fromDate and mv.fromDate<=:day)
                 order by ev.fromDate desc,ev.id desc limit 1)
             where (m.id is not null or (cast(r.createdAt as LocalDate)<=:day and not exists
                 (select first.id from HouseholdMembership first where first.residentId=r.id)))

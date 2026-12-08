@@ -49,7 +49,4 @@ public class HouseholdMembership {
     @Generated(event = {EventType.INSERT, EventType.UPDATE})
     @Column(name = "active_head_book_id", insertable = false, updatable = false)
     public Long activeHeadBookId;
-
-    @Column(name="entry_status", nullable=false, length=12)
-    public String entryStatus;
 }

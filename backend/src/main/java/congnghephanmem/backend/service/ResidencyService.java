@@ -202,7 +202,7 @@ public class ResidencyService {
         m.residentId=resident.id;
         m.relationship=relation;
         m.fromDate=day;
-        m.entryStatus="TEMPORARY".equals(resident.residencyStatus) ? "TEMPORARY" : "PERMANENT";
+
         m.recordedBy=actor;
         resident.relationship=relation;
         return members.save(m);
@@ -253,6 +253,7 @@ public class ResidencyService {
             endMember(id,r.id,day);
             join(dest.id,r,day,member.text("relationship"),user);
             r.apartmentId=target;
+            recordTemporaryEntry(r,day,user);
             moved.add(r.id);
             cards.add(r.cccd);
         }
@@ -309,7 +310,9 @@ public class ResidencyService {
         r.relationship=input.text("relationship");
         r.residencyStatus=input.choice("residencyStatus","PERMANENT","TEMPORARY");
         residents.save(r);
-        var m=join(id,r,day,r.relationship,actor());
+        long user=actor();
+        var m=join(id,r,day,r.relationship,user);
+        recordTemporaryEntry(r,day,user);
         return new JoinedMember(id,new MemberRow(m.id,r.id,r.fullName,m.relationship,day,null),
                 ResidentDetail.of(r,b.apartmentId,m.relationship,r.residencyStatus,id));
     }
@@ -339,7 +342,7 @@ public class ResidencyService {
             if (input.containsKey("toDate") || input.containsKey("destinationApartmentId")!=input.containsKey("destinationRelationship"))
                 throw bad("move fields");
             var b=writableBook(source.bookId(),day);
-            var previous=endMember(b.id,id,day);
+            endMember(b.id,id,day);
             handleDeparture(b,day,Set.of(r.cccd),input,event.recordedBy);
             if (input.containsKey("destinationApartmentId")) {
                 long target=input.integer("destinationApartmentId");
@@ -347,8 +350,9 @@ public class ResidencyService {
                 var dest=books.findByActiveApartmentId(target).orElseThrow(() -> bad("destination household"));
                 writableBook(dest.id,day);
                 r.apartmentId=target;
-                r.residencyStatus=previous.entryStatus;
+                if (!"TEMPORARY".equals(r.residencyStatus)) r.residencyStatus="PERMANENT";
                 join(dest.id,r,day,input.text("destinationRelationship"),event.recordedBy);
+                recordTemporaryEntry(r,day,event.recordedBy);
                 event.destinationApartmentId=target;
             } else r.residencyStatus="MOVED_OUT";
         } else {
@@ -416,5 +420,18 @@ public class ResidencyService {
                 request=page.nextPageable();
             }
         });
+    }
+
+    private void recordTemporaryEntry(Resident r,LocalDate day,long actor) {
+        if (!"TEMPORARY".equals(r.residencyStatus)) return;
+        var entry=new ResidencyEvent();
+        entry.residentId=r.id;
+        entry.apartmentId=r.apartmentId;
+        entry.eventType="TEMPORARY";
+        entry.fromDate=day;
+        entry.reason="Đăng ký thành viên tạm trú";
+        entry.recordedBy=actor;
+        entry.createdAt=LocalDateTime.now();
+        events.save(entry);
     }
 }
