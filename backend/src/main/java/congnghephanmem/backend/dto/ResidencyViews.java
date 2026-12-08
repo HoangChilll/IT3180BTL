@@ -37,4 +37,12 @@ public final class ResidencyViews {
                     relationship,status);
         }
     }
+
+    public record ResidentDetail(Long id,Long apartmentId,String fullName,String cccd,LocalDate dob,String gender,String relationship,
+                                 String residencyStatus,Long householdBookId,String phone,String occupation,LocalDateTime createdAt) {
+        public static ResidentDetail of(Resident r,Long apartment,String relation,String status,Long book) {
+            return new ResidentDetail(r.id,apartment,r.fullName,r.cccd,r.dob,r.gender,relation,status,
+                    book,r.phone,r.occupation,r.createdAt);
+        }
+    }
 }

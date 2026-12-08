@@ -267,4 +267,15 @@ public class ResidencyService {
                 queryId(query,"householdBookId"),query.get("residencyStatus"),ApiPage.request(query,"id"));
         return ApiPage.of(result.map(ResidentSnapshot::row));
     }
+
+    public ResidentDetail resident(long id) {
+        var snapshot=residents.snapshots(LocalDate.now(),id,null,null,null,null,
+                org.springframework.data.domain.Pageable.unpaged()).stream().findFirst();
+        if (snapshot.isPresent()) {
+            var s=snapshot.get();
+            return ResidentDetail.of(s.resident(),s.apartmentId(),s.relationship(),s.status(),s.bookId());
+        }
+        var r=residents.findById(id).orElseThrow();
+        return ResidentDetail.of(r,r.apartmentId,r.relationship,r.residencyStatus,null);
+    }
 }

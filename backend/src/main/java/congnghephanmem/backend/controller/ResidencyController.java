@@ -78,4 +78,9 @@ public class ResidencyController {
     public Object residents(@RequestParam Map<String, String> query) {
         return service.residents(query);
     }
+
+    @GetMapping("/residents/{id}")
+    public Object resident(@PathVariable long id) {
+        return service.resident(id);
+    }
 }
