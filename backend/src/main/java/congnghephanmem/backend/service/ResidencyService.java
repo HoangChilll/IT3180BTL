@@ -219,4 +219,39 @@ public class ResidencyService {
         }
         return Representative.of(rep);
     }
+
+    private void handleDeparture(HouseholdBook source,LocalDate day,Set<String> moved,Input input,long user) {
+        var rep=representatives.findByActiveApartmentId(source.apartmentId);
+        if (rep.isEmpty() || !moved.contains(rep.get().cccd)) return;
+        endRepresentative(rep.get(),day);
+        if (input.get("replacementRepresentative")!=null) {
+            var replacement=input.object("replacementRepresentative");
+            if (moved.contains(replacement.text("cccd"))) throw bad("replacementRepresentative");
+            registerRepresentative(source.apartmentId,day,replacement,user);
+        } else if (members.existsByHouseholdBookIdAndToDateIsNull(source.id)) throw bad("replacementRepresentative");
+    }
+
+    public record SplitResult(long sourceBookId,long newBookId,long targetApartmentId,LocalDate effectiveDate,List<Long> movedResidentIds) {}
+
+    public SplitResult split(long id,Input input,Principal principal) {
+        var day=input.date("effectiveDate");
+        var source=writableBook(id,day);
+        long target=input.integer("targetApartmentId");
+        var selected=input.objects("members");
+        if (selected.isEmpty() || target==source.apartmentId) throw bad("split");
+        long user=actor(principal);
+        var dest=openBook(target,input.text("bookNo"),day,id,input.object("representative"),user);
+        var moved=new ArrayList<Long>();
+        var cards=new HashSet<String>();
+        for (var member:selected) {
+            var r=residents.lockById(member.integer("residentId")).orElseThrow();
+            endMember(id,r.id,day);
+            join(dest.id,r,day,member.text("relationship"),user);
+            r.apartmentId=target;
+            moved.add(r.id);
+            cards.add(r.cccd);
+        }
+        handleDeparture(source,day,cards,input,user);
+        return new SplitResult(id,dest.id,target,day,moved);
+    }
 }

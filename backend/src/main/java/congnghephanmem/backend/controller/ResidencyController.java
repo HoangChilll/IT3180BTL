@@ -67,4 +67,10 @@ public class ResidencyController {
     public Object changeRepresentative(@PathVariable long id, @RequestBody Input input, java.security.Principal principal) {
         return service.changeRepresentative(id,input,principal);
     }
+
+    @PostMapping("/household-books/{id}/splits")
+    @ResponseStatus(HttpStatus.CREATED)
+    public Object split(@PathVariable long id, @RequestBody Input input, java.security.Principal principal) {
+        return service.split(id,input,principal);
+    }
 }
