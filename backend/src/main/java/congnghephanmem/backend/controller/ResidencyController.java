@@ -30,4 +30,9 @@ public class ResidencyController {
     public Object createApartment(@RequestBody Input input) {
         return service.createApartment(input);
     }
+
+    @PatchMapping("/apartments/{id}")
+    public Object editApartment(@PathVariable long id, @RequestBody Input input) {
+        return service.editApartment(id,input);
+    }
 }

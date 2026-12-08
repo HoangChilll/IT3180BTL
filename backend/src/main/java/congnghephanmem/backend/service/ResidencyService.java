@@ -44,4 +44,16 @@ public class ResidencyService {
                 input.containsKey("status") ? input.text("status") : "VACANT",input.optional("notes"));
         return apartment(id);
     }
+
+    public Object editApartment(long id, Input input) {
+        var fields = new LinkedHashMap<String,Object>();
+        if (input.containsKey("code")) fields.put("code",input.text("code"));
+        if (input.containsKey("floor")) fields.put("floor",input.integer("floor"));
+        if (input.containsKey("area")) fields.put("area",input.decimal("area"));
+        if (input.containsKey("apartmentType")) fields.put("apartment_type",input.text("apartmentType"));
+        if (input.containsKey("status")) fields.put("status",input.text("status"));
+        if (input.containsKey("notes")) fields.put("notes",input.optional("notes"));
+        db.patch("apartments",id,fields);
+        return apartment(id);
+    }
 }
