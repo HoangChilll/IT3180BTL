@@ -22,6 +22,15 @@ INSERT INTO residents (id, apartment_id, full_name, cccd, dob, gender, relations
 (2, 1, 'Cư dân mẫu B', '000000000002', '1992-02-02', 'FEMALE', 'SPOUSE', 'ABSENT', '2026-11-01'),
 (3, 2, 'Cư dân mẫu C', '000000000003', '1988-03-03', 'OTHER', 'HEAD', 'PERMANENT', '2026-11-01');
 
+INSERT INTO household_books (id, book_no, apartment_id, issued_on, created_by, created_at) VALUES
+(1, 'SH-P501', 1, '2026-11-01', 4, '2026-11-01'),
+(2, 'SH-P502', 2, '2026-11-01', 4, '2026-11-01');
+
+INSERT INTO household_memberships (household_book_id, resident_id, relationship, from_date, recorded_by, created_at) VALUES
+(1, 1, 'HEAD', '2026-11-01', 4, '2026-11-01'),
+(1, 2, 'SPOUSE', '2026-11-01', 4, '2026-11-01'),
+(2, 3, 'HEAD', '2026-11-01', 4, '2026-11-01');
+
 INSERT INTO representative_history
 (apartment_id, resident_name, cccd, phone, effective_date, end_date, updated_by) VALUES
 (1, 'Đại diện mẫu trước', '000000000004', '0000000000', '2026-10-01', '2026-11-01', 4),
@@ -49,6 +58,8 @@ INSERT INTO fee_invoice_lines (invoice_id, rate_id, description, quantity, unit_
 
 INSERT INTO donation_campaigns (id, name, purpose, organizer, start_date, end_date, created_by, created_at)
 VALUES (1, 'Quỹ hỗ trợ mẫu', 'Minh họa khoản tự nguyện', 'BQT BlueMoon', '2026-11-01', '2026-11-28', 2, '2026-11-01');
+
+INSERT INTO receipt_sequences (period, `last_value`) VALUES ('2026-11-01', 2);
 
 INSERT INTO receipts (id, receipt_no, request_key, apartment_id, apartment_code_snapshot, payer_name,
     payment_method, payment_date, total_amount, cashier_id, cashier_name_snapshot, allow_public_disclosure) VALUES

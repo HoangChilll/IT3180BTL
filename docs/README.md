@@ -2,35 +2,33 @@
 
 **Vũ Trọng Quốc Khánh — Nhóm 27, IT3180 — 28/11/2026**
 
-Thư mục này gồm thiết kế cơ sở dữ liệu và các sơ đồ của BlueMoon. Nội dung dựa trên SRS, User Story và giao diện hiện có của nhóm. Phần kết nối JDBC và đăng nhập phía backend sẽ được triển khai theo thiết kế này.
-
 ## Cơ sở dữ liệu
 
-| File | Nội dung |
-| --- | --- |
-| [schema.sql](schema.sql) | Tạo 14 bảng MySQL, khóa chính/ngoại, ràng buộc và chỉ mục |
-| [seed.sql](seed.sql) | Dữ liệu mẫu về căn hộ, cư dân, hóa đơn và phiếu thu |
-| [DATA_DICTIONARY.md](DATA_DICTIONARY.md) | Lược đồ quan hệ, kiểu dữ liệu và ý nghĩa các bảng |
+Backend dùng MySQL 8.4. Flyway tạo 17 bảng nghiệp vụ từ [migration V1](../backend/src/main/resources/db/migration/V1__init_bluemoon_schema.sql), sau đó Hibernate kiểm tra ánh xạ entity.
 
-Dùng **MySQL 8.0.16 trở lên** với InnoDB và strict SQL mode. Từ thư mục gốc dự án, mở MySQL bằng lệnh `mysql -u root -p --default-character-set=utf8mb4`, sau đó chạy:
+| Tệp | Nội dung |
+| --- | --- |
+| [schema.sql](schema.sql) | Bản sao migration V1 để tra cứu hoặc khởi tạo cơ sở dữ liệu độc lập |
+| [DATA_DICTIONARY.md](DATA_DICTIONARY.md) | Kiểu dữ liệu, khóa, ràng buộc và ý nghĩa từng cột theo [tài liệu backend](../backend/docs/database.md) |
+| [seed.sql](seed.sql) | Dữ liệu mẫu về cán bộ, căn hộ, sổ hộ, cư dân, hóa đơn và phiếu thu |
+
+### Khởi tạo để chạy backend
+
+Trong MySQL, tạo cơ sở dữ liệu trống bằng lệnh sau.
 
 ```sql
 CREATE DATABASE bluemoon_design CHARACTER SET utf8mb4 COLLATE utf8mb4_0900_ai_ci;
-USE bluemoon_design;
-SOURCE docs/schema.sql;
-SOURCE docs/seed.sql;
 ```
 
-Nạp `schema.sql` vào một cơ sở dữ liệu mới. Nếu cần dữ liệu để chạy thử, nạp thêm `seed.sql`. Các tài khoản mẫu đều bị khóa; cần đặt mật khẩu qua ứng dụng trước khi sử dụng.
+Thiết lập `DB_USERNAME` và `DB_PASSWORD` cho tài khoản có quyền tạo bảng. Nếu dùng địa chỉ khác `jdbc:mysql://localhost:3306/bluemoon_design`, đặt thêm `DB_URL`. Từ thư mục `backend`, chạy `.\mvnw.cmd spring-boot:run` để Flyway áp dụng migration.
 
-Một số lưu ý khi viết phần xử lý:
+Để nạp dữ liệu mẫu lần đầu sau khi Flyway tạo bảng, mở MySQL từ thư mục gốc dự án, chọn cơ sở dữ liệu bằng `USE bluemoon_design;` rồi chạy `SOURCE docs/seed.sql;`. Các tài khoản mẫu ở trạng thái `LOCKED`.
 
-- Dùng `BigDecimal` cho tiền và diện tích; làm tròn từng dòng phí về đồng trước khi cộng tổng. `period` là ngày đầu tháng; `DATETIME` lưu UTC, hiển thị theo giờ Việt Nam.
-- Lưu diện tích, đơn giá và thông tin phiếu thu tại thời điểm lập chứng từ. Đơn giá được thêm phiên bản mới; không sửa đè lịch sử.
-- Người đại diện có khoảng hiệu lực `[effective_date, end_date)`. UNIQUE chỉ cho một bản ghi chưa kết thúc; Service vẫn phải kiểm tra chồng lấn lịch sử khi thay đại diện.
-- Thu tiền cần `SELECT ... FOR UPDATE`, lưu phiếu/chi tiết/cập nhật công nợ trong cùng transaction. `request_key` chống gửi lặp; mã phiếu dựa trên ID tự tăng, không dùng `COUNT(*) + 1`.
-- Tầng Service cần kiểm tra tổng phiếu, tổng các dòng hóa đơn và `paid_amount` trước khi hoàn tất giao dịch. In lại sử dụng phiếu đã lưu.
-- `vehicles`, `utility_bills` và phí gửi xe dành cho phần mở rộng v2.0. Sơ đồ thu phí và báo cáo mô tả luồng xử lý để nhóm triển khai sau.
+### Đối chiếu dữ liệu mẫu
+
+- Căn P501 có hai thành viên trong sổ hộ. Mỗi căn hộ có tối đa một sổ đang mở và mỗi sổ có tối đa một chủ hộ hiện hành.
+- Phiếu `PT-202611-0001` của P501 gồm 755.000 đồng phí dịch vụ và 100.000 đồng đóng góp. Phiếu `PT-202611-0002` thu 200.000 đồng phí quản lý, còn phải thu 328.500 đồng.
+- Bảng `receipt_sequences` lưu số thứ tự phiếu cuối đã cấp theo tháng. Sau hai phiếu mẫu, `last_value` của tháng 11/2026 bằng 2. Khi thu tiền, API cần lưu phiếu và chi tiết, đối chiếu tổng tiền và cập nhật công nợ trong cùng giao dịch.
 
 ## Sơ đồ
 
@@ -56,6 +54,5 @@ Các sơ đồ được lưu dưới dạng ảnh **SVG**, có thể mở trực
 | ERD tài chính | [SVG](16-erd-tai-chinh.svg) |
 
 ## Lưu ý về yêu cầu
-
 
 Thiết kế đang cho kế toán cấu hình giá theo US-08 và hỗ trợ nộp phí một phần theo US-12. Hai điểm này khác với SRS §4.1 và UC004, nên cần chốt trước khi viết phần xử lý. Tài khoản sai mật khẩu 5 lần sẽ bị khóa tạm 15 phút; việc công khai tên người đóng góp cần có sự đồng ý.

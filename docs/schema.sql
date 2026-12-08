@@ -1,263 +1,325 @@
-SET NAMES utf8mb4;
-SET time_zone = '+00:00';
-
 CREATE TABLE roles (
-    code VARCHAR(32) PRIMARY KEY,
-    name VARCHAR(100) NOT NULL
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
+    code varchar(32) PRIMARY KEY,
+    name varchar(100) NOT NULL
+) ENGINE=InnoDB;
 
-CREATE TABLE user (
-    id BIGINT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
-    username VARCHAR(50) COLLATE utf8mb4_0900_as_ci NOT NULL,
-    password_hash VARCHAR(255) NOT NULL COMMENT 'Hash BCrypt do ứng dụng tạo; không lưu mật khẩu gốc',
-    full_name VARCHAR(100) NOT NULL,
-    role_code VARCHAR(32) NOT NULL,
-    status ENUM('ACTIVE', 'LOCKED') NOT NULL DEFAULT 'ACTIVE',
-    failed_attempts TINYINT UNSIGNED NOT NULL DEFAULT 0,
-    locked_until DATETIME NULL COMMENT 'Khóa tạm 15 phút, tách khỏi khóa hành chính',
-    locked_reason VARCHAR(255) NULL,
-    email VARCHAR(254) NULL,
-    phone VARCHAR(20) NULL,
-    created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
-    last_login_at DATETIME NULL,
+CREATE TABLE users (
+    id bigint AUTO_INCREMENT PRIMARY KEY,
+    username varchar(50) NOT NULL,
+    password_hash varchar(255) NOT NULL,
+    full_name varchar(100) NOT NULL,
+    role_code varchar(32) NOT NULL,
+    status varchar(10) NOT NULL DEFAULT 'ACTIVE',
+    failed_attempts smallint NOT NULL DEFAULT 0,
+    locked_until datetime,
+    locked_reason varchar(255),
+    email varchar(254),
+    phone varchar(20),
+    created_at datetime NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    last_login_at datetime,
     UNIQUE KEY uq_users_username (username),
+    CHECK (char_length(trim(username))>=3),
     CONSTRAINT fk_users_role FOREIGN KEY (role_code) REFERENCES roles(code),
-    CONSTRAINT ck_users_username CHECK (CHAR_LENGTH(TRIM(username)) >= 3),
-    CONSTRAINT ck_users_attempts CHECK (failed_attempts <= 5)
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
+    CHECK (status IN ('ACTIVE', 'LOCKED')),
+    CHECK (failed_attempts BETWEEN 0 AND 5)
+) ENGINE=InnoDB;
 
 CREATE TABLE apartments (
-    id BIGINT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
-    code VARCHAR(20) NOT NULL,
-    floor SMALLINT UNSIGNED NOT NULL,
-    area DECIMAL(7,2) NOT NULL,
-    apartment_type ENUM('1PN', '2PN', '3PN', 'Penthouse') NOT NULL,
-    status ENUM('OCCUPIED', 'VACANT') NOT NULL DEFAULT 'VACANT',
-    notes VARCHAR(500) NULL,
-    created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    id bigint AUTO_INCREMENT PRIMARY KEY,
+    code varchar(20) NOT NULL,
+    floor smallint NOT NULL,
+    area decimal(7,2) NOT NULL,
+    apartment_type varchar(16) NOT NULL,
+    status varchar(12) NOT NULL DEFAULT 'VACANT',
+    notes varchar(500),
+    created_at datetime NOT NULL DEFAULT CURRENT_TIMESTAMP,
     UNIQUE KEY uq_apartments_code (code),
-    KEY ix_apartments_floor_type (floor, apartment_type),
-    CONSTRAINT ck_apartments_code CHECK (CHAR_LENGTH(TRIM(code)) > 0),
-    CONSTRAINT ck_apartments_area CHECK (area BETWEEN 30 AND 250),
-    CONSTRAINT ck_apartments_floor CHECK (floor BETWEEN 1 AND 30)
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
+    CHECK (trim(code)<>''),
+    CHECK (floor BETWEEN 1 AND 30),
+    CHECK (area BETWEEN 30 AND 250),
+    CHECK (apartment_type IN ('1PN', '2PN', '3PN', 'Penthouse')),
+    CHECK (status IN ('OCCUPIED', 'VACANT'))
+) ENGINE=InnoDB;
+
+CREATE INDEX ix_apartments_floor_type ON apartments (floor, apartment_type);
 
 CREATE TABLE residents (
-    id BIGINT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
-    apartment_id BIGINT UNSIGNED NOT NULL,
-    full_name VARCHAR(100) NOT NULL,
-    cccd CHAR(12) CHARACTER SET ascii COLLATE ascii_bin NOT NULL,
-    dob DATE NOT NULL,
-    gender ENUM('MALE', 'FEMALE', 'OTHER') NOT NULL,
-    relationship ENUM('HEAD', 'SPOUSE', 'CHILD', 'PARENT', 'OTHER') NOT NULL,
-    phone VARCHAR(20) NULL,
-    occupation VARCHAR(100) NULL,
-    residency_status ENUM('PERMANENT', 'TEMPORARY', 'ABSENT', 'MOVED_OUT') NOT NULL,
-    created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
-    UNIQUE KEY uq_residents_cccd (cccd),
+    id bigint AUTO_INCREMENT PRIMARY KEY,
+    apartment_id bigint NOT NULL,
+    full_name varchar(100) NOT NULL,
+    cccd char(12) NOT NULL UNIQUE,
+    dob date NOT NULL,
+    gender varchar(10) NOT NULL,
+    relationship varchar(10) NOT NULL,
+    phone varchar(20),
+    occupation varchar(100),
+    residency_status varchar(12) NOT NULL,
+    created_at datetime NOT NULL DEFAULT CURRENT_TIMESTAMP,
     CONSTRAINT fk_residents_apartment FOREIGN KEY (apartment_id) REFERENCES apartments(id),
-    CONSTRAINT ck_residents_cccd CHECK (REGEXP_LIKE(cccd, '^[0-9]{12}$')),
-    CONSTRAINT ck_residents_name CHECK (CHAR_LENGTH(TRIM(full_name)) > 0)
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
+    CHECK (trim(full_name)<>''),
+    CHECK (REGEXP_LIKE(cccd, '^[0-9]{12}$', 'c')),
+    CHECK (gender IN ('MALE', 'FEMALE', 'OTHER')),
+    CHECK (relationship IN ('HEAD', 'SPOUSE', 'CHILD', 'PARENT', 'OTHER')),
+    CHECK (residency_status IN ('PERMANENT', 'TEMPORARY', 'ABSENT', 'MOVED_OUT'))
+) ENGINE=InnoDB;
+
+CREATE INDEX ix_residents_apartment ON residents (apartment_id);
+
+CREATE TABLE household_books (
+    id bigint AUTO_INCREMENT PRIMARY KEY,
+    book_no varchar(40) NOT NULL,
+    apartment_id bigint NOT NULL,
+    issued_on date NOT NULL,
+    closed_on date,
+    source_book_id bigint,
+    created_by bigint NOT NULL,
+    created_at datetime NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    active_apartment_id bigint GENERATED ALWAYS AS (CASE WHEN closed_on IS NULL THEN apartment_id END) STORED,
+    UNIQUE KEY uq_books_number (book_no),
+    CHECK (trim(book_no)<>''),
+    CONSTRAINT fk_books_apartment FOREIGN KEY (apartment_id) REFERENCES apartments(id),
+    CONSTRAINT chk_books_closed_date CHECK (closed_on>issued_on),
+    CONSTRAINT fk_books_source FOREIGN KEY (source_book_id) REFERENCES household_books(id),
+    CONSTRAINT fk_books_creator FOREIGN KEY (created_by) REFERENCES users(id),
+    UNIQUE KEY uq_books_active_apartment (active_apartment_id)
+) ENGINE=InnoDB;
+
+CREATE INDEX ix_books_apartment_date ON household_books (apartment_id, issued_on);
+
+CREATE TABLE household_memberships (
+    id bigint AUTO_INCREMENT PRIMARY KEY,
+    household_book_id bigint NOT NULL,
+    resident_id bigint NOT NULL,
+    relationship varchar(10) NOT NULL,
+    from_date date NOT NULL,
+    to_date date,
+    recorded_by bigint NOT NULL,
+    created_at datetime NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    active_resident_id bigint GENERATED ALWAYS AS (CASE WHEN to_date IS NULL THEN resident_id END) STORED,
+    active_head_book_id bigint GENERATED ALWAYS AS (CASE WHEN to_date IS NULL AND relationship = 'HEAD' THEN household_book_id END) STORED,
+    CONSTRAINT uq_memberships_resident_date UNIQUE (resident_id, from_date),
+    CONSTRAINT fk_memberships_book FOREIGN KEY (household_book_id) REFERENCES household_books(id),
+    CONSTRAINT fk_memberships_resident FOREIGN KEY (resident_id) REFERENCES residents(id),
+    CHECK (relationship IN ('HEAD', 'SPOUSE', 'CHILD', 'PARENT', 'OTHER')),
+    CONSTRAINT chk_memberships_date CHECK (to_date>from_date),
+    CONSTRAINT fk_memberships_recorder FOREIGN KEY (recorded_by) REFERENCES users(id),
+    UNIQUE KEY uq_memberships_active_resident (active_resident_id),
+    UNIQUE KEY uq_memberships_active_head (active_head_book_id)
+) ENGINE=InnoDB;
+
+CREATE INDEX ix_members_book_date ON household_memberships (household_book_id, from_date);
 
 CREATE TABLE representative_history (
-    id BIGINT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
-    apartment_id BIGINT UNSIGNED NOT NULL,
-    resident_name VARCHAR(100) NOT NULL COMMENT 'Snapshot người đại diện, có thể là chủ sở hữu không cư trú',
-    cccd CHAR(12) CHARACTER SET ascii COLLATE ascii_bin NOT NULL,
-    phone VARCHAR(20) NOT NULL,
-    effective_date DATE NOT NULL,
-    end_date DATE NULL COMMENT 'Khoảng hiệu lực [effective_date, end_date); NULL = chưa kết thúc',
-    note VARCHAR(255) NULL,
-    updated_by BIGINT UNSIGNED NOT NULL,
-    active_apartment_id BIGINT UNSIGNED GENERATED ALWAYS AS
-        (CASE WHEN end_date IS NULL THEN apartment_id ELSE NULL END) STORED,
-    UNIQUE KEY uq_representative_active (active_apartment_id),
-    KEY ix_representative_history (apartment_id, effective_date),
+    id bigint AUTO_INCREMENT PRIMARY KEY,
+    apartment_id bigint NOT NULL,
+    resident_name varchar(100) NOT NULL,
+    cccd char(12) NOT NULL,
+    phone varchar(20) NOT NULL,
+    effective_date date NOT NULL,
+    end_date date,
+    note varchar(255),
+    updated_by bigint NOT NULL,
+    active_apartment_id bigint GENERATED ALWAYS AS (CASE WHEN end_date IS NULL THEN apartment_id END) STORED,
     CONSTRAINT fk_representative_apartment FOREIGN KEY (apartment_id) REFERENCES apartments(id),
-    CONSTRAINT fk_representative_user FOREIGN KEY (updated_by) REFERENCES users(id),
-    CONSTRAINT ck_representative_cccd CHECK (REGEXP_LIKE(cccd, '^[0-9]{12}$')),
-    CONSTRAINT ck_representative_dates CHECK (end_date IS NULL OR end_date > effective_date)
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
+    CHECK (REGEXP_LIKE(cccd, '^[0-9]{12}$', 'c')),
+    CONSTRAINT chk_representative_date CHECK (end_date>effective_date),
+    CONSTRAINT fk_representative_updater FOREIGN KEY (updated_by) REFERENCES users(id),
+    UNIQUE KEY uq_representative_active_apartment (active_apartment_id)
+) ENGINE=InnoDB;
+
+CREATE INDEX ix_rep_apartment_date ON representative_history (apartment_id, effective_date);
 
 CREATE TABLE residency_events (
-    id BIGINT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
-    resident_id BIGINT UNSIGNED NOT NULL,
-    apartment_id BIGINT UNSIGNED NOT NULL COMMENT 'Căn hộ tại thời điểm ghi nhận; giữ nguyên khi cư dân chuyển đi',
-    destination_apartment_id BIGINT UNSIGNED NULL COMMENT 'Đích chuyển nội bộ; NULL nếu chuyển ra ngoài',
-    event_type ENUM('TEMPORARY', 'ABSENT', 'MOVE') NOT NULL,
-    from_date DATE NOT NULL,
-    to_date DATE NULL,
-    reason VARCHAR(500) NOT NULL,
-    recorded_by BIGINT UNSIGNED NOT NULL,
-    created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
-    KEY ix_events_resident_date (resident_id, from_date),
-    KEY ix_events_type_date (event_type, from_date),
+    id bigint AUTO_INCREMENT PRIMARY KEY,
+    resident_id bigint NOT NULL,
+    apartment_id bigint NOT NULL,
+    destination_apartment_id bigint,
+    event_type varchar(10) NOT NULL,
+    from_date date NOT NULL,
+    to_date date,
+    reason varchar(500) NOT NULL,
+    recorded_by bigint NOT NULL,
+    created_at datetime NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    CONSTRAINT chk_events_move_date CHECK (event_type <> 'MOVE' OR to_date IS NULL),
+    CONSTRAINT chk_events_destination CHECK (destination_apartment_id IS NULL OR (event_type = 'MOVE' AND destination_apartment_id <> apartment_id)),
     CONSTRAINT fk_events_resident FOREIGN KEY (resident_id) REFERENCES residents(id),
     CONSTRAINT fk_events_apartment FOREIGN KEY (apartment_id) REFERENCES apartments(id),
     CONSTRAINT fk_events_destination FOREIGN KEY (destination_apartment_id) REFERENCES apartments(id),
-    CONSTRAINT fk_events_user FOREIGN KEY (recorded_by) REFERENCES users(id),
-    CONSTRAINT ck_events_dates CHECK (to_date IS NULL OR to_date >= from_date),
-    CONSTRAINT ck_events_destination CHECK
-        (destination_apartment_id IS NULL OR (event_type = 'MOVE' AND destination_apartment_id <> apartment_id))
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
+    CHECK (event_type IN ('TEMPORARY', 'ABSENT', 'MOVE')),
+    CONSTRAINT chk_events_date CHECK (to_date>=from_date),
+    CONSTRAINT fk_events_recorder FOREIGN KEY (recorded_by) REFERENCES users(id)
+) ENGINE=InnoDB;
+
+CREATE INDEX ix_events_resident_date ON residency_events (resident_id, from_date);
+CREATE INDEX ix_events_type_date ON residency_events (event_type, from_date);
 
 CREATE TABLE fee_rates (
-    id BIGINT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
-    category ENUM('SERVICE', 'MANAGEMENT', 'MOTORBIKE', 'CAR') NOT NULL,
-    unit_price DECIMAL(15,2) NOT NULL,
-    effective_date DATE NOT NULL,
-    decision_no VARCHAR(100) NOT NULL,
-    note VARCHAR(255) NULL,
-    updated_by BIGINT UNSIGNED NOT NULL,
-    updated_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
-    UNIQUE KEY uq_fee_rates_effective (category, effective_date),
-    CONSTRAINT fk_rates_user FOREIGN KEY (updated_by) REFERENCES users(id),
-    CONSTRAINT ck_rates_price CHECK (
-        (category = 'SERVICE' AND unit_price BETWEEN 2500 AND 16500)
-        OR (category = 'MANAGEMENT' AND unit_price >= 7000)
-        OR (category IN ('MOTORBIKE', 'CAR') AND unit_price > 0)
-    )
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
+    id bigint AUTO_INCREMENT PRIMARY KEY,
+    category varchar(12) NOT NULL,
+    unit_price decimal(15,2) NOT NULL,
+    effective_date date NOT NULL,
+    decision_no varchar(100) NOT NULL,
+    note varchar(255),
+    updated_by bigint NOT NULL,
+    updated_at datetime NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    CONSTRAINT uq_rates_category_date UNIQUE (category, effective_date),
+    CONSTRAINT chk_rates_price CHECK ((category = 'SERVICE' AND unit_price BETWEEN 2500 AND 16500) OR (category = 'MANAGEMENT' AND unit_price >= 7000) OR (category IN ('MOTORBIKE', 'CAR') AND unit_price > 0)),
+    CONSTRAINT fk_rates_updater FOREIGN KEY (updated_by) REFERENCES users(id)
+) ENGINE=InnoDB;
 
 CREATE TABLE fee_invoices (
-    id BIGINT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
-    apartment_id BIGINT UNSIGNED NOT NULL,
-    period DATE NOT NULL COMMENT 'Ngày đầu tháng, ví dụ 2026-11-01',
-    fee_type ENUM('SERVICE', 'MANAGEMENT', 'PARKING') NOT NULL,
-    title VARCHAR(255) NOT NULL,
-    area_snapshot DECIMAL(7,2) NOT NULL,
-    amount DECIMAL(15,0) NOT NULL COMMENT 'VND, tổng các dòng chi tiết đã làm tròn',
-    paid_amount DECIMAL(15,0) NOT NULL DEFAULT 0,
-    status VARCHAR(7) GENERATED ALWAYS AS
-        (CASE WHEN paid_amount = 0 THEN 'UNPAID' WHEN paid_amount < amount THEN 'PARTIAL' ELSE 'PAID' END) STORED,
-    generated_by BIGINT UNSIGNED NOT NULL,
-    generated_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
-    UNIQUE KEY uq_invoices_period (apartment_id, period, fee_type),
-    UNIQUE KEY uq_invoices_apartment (id, apartment_id),
-    KEY ix_invoices_period_status (period, status),
+    id bigint AUTO_INCREMENT PRIMARY KEY,
+    apartment_id bigint NOT NULL,
+    period date NOT NULL,
+    fee_type varchar(12) NOT NULL,
+    title varchar(255) NOT NULL,
+    area_snapshot decimal(7,2) NOT NULL,
+    amount decimal(15,0) NOT NULL,
+    paid_amount decimal(15,0) NOT NULL DEFAULT 0,
+    status varchar(7) GENERATED ALWAYS AS (CASE WHEN paid_amount = 0 THEN 'UNPAID' WHEN paid_amount < amount THEN 'PARTIAL' ELSE 'PAID' END) STORED,
+    generated_by bigint NOT NULL,
+    generated_at datetime NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    CONSTRAINT uq_invoices_apartment_period_type UNIQUE (apartment_id, period, fee_type),
+    CONSTRAINT uq_invoices_id_apartment UNIQUE (id, apartment_id),
     CONSTRAINT fk_invoices_apartment FOREIGN KEY (apartment_id) REFERENCES apartments(id),
-    CONSTRAINT fk_invoices_user FOREIGN KEY (generated_by) REFERENCES users(id),
-    CONSTRAINT ck_invoices_period CHECK (DAYOFMONTH(period) = 1),
-    CONSTRAINT ck_invoices_area CHECK (area_snapshot BETWEEN 30 AND 250),
-    CONSTRAINT ck_invoices_amount CHECK (amount > 0),
-    CONSTRAINT ck_invoices_paid CHECK (paid_amount BETWEEN 0 AND amount)
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
+    CHECK (DAY(period) = 1),
+    CHECK (fee_type IN ('SERVICE', 'MANAGEMENT', 'PARKING')),
+    CHECK (area_snapshot BETWEEN 30 AND 250),
+    CHECK (amount>0),
+    CHECK (paid_amount BETWEEN 0 AND amount),
+    CONSTRAINT fk_invoices_generator FOREIGN KEY (generated_by) REFERENCES users(id)
+) ENGINE=InnoDB;
+
+CREATE INDEX ix_invoices_period_status ON fee_invoices (period, status);
 
 CREATE TABLE fee_invoice_lines (
-    id BIGINT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
-    invoice_id BIGINT UNSIGNED NOT NULL,
-    rate_id BIGINT UNSIGNED NOT NULL,
-    description VARCHAR(255) NOT NULL,
-    quantity DECIMAL(10,2) NOT NULL,
-    unit_price DECIMAL(15,2) NOT NULL COMMENT 'Snapshot đơn giá, không sửa theo bảng giá mới',
-    unit_label VARCHAR(20) NOT NULL,
-    amount DECIMAL(15,0) GENERATED ALWAYS AS (ROUND(quantity * unit_price, 0)) STORED,
-    UNIQUE KEY uq_invoice_lines_rate (invoice_id, rate_id),
-    CONSTRAINT fk_lines_invoice FOREIGN KEY (invoice_id) REFERENCES fee_invoices(id),
-    CONSTRAINT fk_lines_rate FOREIGN KEY (rate_id) REFERENCES fee_rates(id),
-    CONSTRAINT ck_lines_quantity CHECK (quantity > 0),
-    CONSTRAINT ck_lines_price CHECK (unit_price > 0)
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
+    id bigint AUTO_INCREMENT PRIMARY KEY,
+    invoice_id bigint NOT NULL,
+    rate_id bigint NOT NULL,
+    description varchar(255) NOT NULL,
+    quantity decimal(10,2) NOT NULL,
+    unit_price decimal(15,2) NOT NULL,
+    unit_label varchar(20) NOT NULL,
+    amount decimal(15,0) GENERATED ALWAYS AS (round(quantity * unit_price, 0)) STORED,
+    CONSTRAINT uq_invoice_lines_rate UNIQUE (invoice_id, rate_id),
+    CONSTRAINT fk_invoice_lines_invoice FOREIGN KEY (invoice_id) REFERENCES fee_invoices(id),
+    CONSTRAINT fk_invoice_lines_rate FOREIGN KEY (rate_id) REFERENCES fee_rates(id),
+    CHECK (quantity>0),
+    CHECK (unit_price>0)
+) ENGINE=InnoDB;
 
 CREATE TABLE donation_campaigns (
-    id BIGINT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
-    name VARCHAR(255) NOT NULL,
-    purpose VARCHAR(500) NOT NULL,
-    organizer VARCHAR(255) NOT NULL,
-    start_date DATE NOT NULL,
-    end_date DATE NOT NULL,
-    status ENUM('ACTIVE', 'CLOSED') NOT NULL DEFAULT 'ACTIVE',
-    created_by BIGINT UNSIGNED NOT NULL,
-    created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
-    CONSTRAINT fk_campaigns_user FOREIGN KEY (created_by) REFERENCES users(id),
-    CONSTRAINT ck_campaigns_dates CHECK (end_date >= start_date)
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
+    id bigint AUTO_INCREMENT PRIMARY KEY,
+    name varchar(255) NOT NULL,
+    purpose varchar(500) NOT NULL,
+    organizer varchar(255) NOT NULL,
+    start_date date NOT NULL,
+    end_date date NOT NULL,
+    status varchar(10) NOT NULL DEFAULT 'ACTIVE',
+    created_by bigint NOT NULL,
+    created_at datetime NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    CHECK (end_date>=start_date),
+    CHECK (status IN ('ACTIVE', 'CLOSED')),
+    CONSTRAINT fk_campaigns_creator FOREIGN KEY (created_by) REFERENCES users(id)
+) ENGINE=InnoDB;
 
 CREATE TABLE vehicles (
-    id BIGINT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
-    apartment_id BIGINT UNSIGNED NOT NULL,
-    vehicle_type ENUM('MOTORBIKE', 'CAR') NOT NULL,
-    license_plate VARCHAR(20) NOT NULL,
-    brand_model VARCHAR(100) NULL,
-    owner_name VARCHAR(100) NOT NULL,
-    registered_date DATE NOT NULL,
-    end_date DATE NULL,
-    status ENUM('ACTIVE', 'INACTIVE') NOT NULL DEFAULT 'ACTIVE',
-    UNIQUE KEY uq_vehicles_plate (license_plate),
+    id bigint AUTO_INCREMENT PRIMARY KEY,
+    apartment_id bigint NOT NULL,
+    vehicle_type varchar(10) NOT NULL,
+    license_plate varchar(20) NOT NULL,
+    brand_model varchar(100),
+    owner_name varchar(100) NOT NULL,
+    registered_date date NOT NULL,
+    end_date date,
+    status varchar(10) NOT NULL DEFAULT 'ACTIVE',
     CONSTRAINT fk_vehicles_apartment FOREIGN KEY (apartment_id) REFERENCES apartments(id),
-    CONSTRAINT ck_vehicles_dates CHECK (end_date IS NULL OR end_date >= registered_date)
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
+    CHECK (vehicle_type IN ('MOTORBIKE', 'CAR')),
+    UNIQUE KEY uq_vehicles_plate (license_plate),
+    CHECK (end_date>=registered_date),
+    CHECK (status IN ('ACTIVE', 'INACTIVE'))
+) ENGINE=InnoDB;
+
+CREATE INDEX ix_vehicles_apartment ON vehicles (apartment_id, registered_date);
 
 CREATE TABLE utility_bills (
-    id BIGINT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
-    apartment_id BIGINT UNSIGNED NOT NULL,
-    period DATE NOT NULL,
-    utility_type ENUM('ELECTRICITY', 'WATER', 'INTERNET') NOT NULL,
-    provider VARCHAR(100) NOT NULL,
-    amount DECIMAL(15,0) NOT NULL,
-    paid_amount DECIMAL(15,0) NOT NULL DEFAULT 0,
-    status VARCHAR(7) GENERATED ALWAYS AS
-        (CASE WHEN paid_amount = 0 THEN 'UNPAID' WHEN paid_amount < amount THEN 'PARTIAL' ELSE 'PAID' END) STORED,
-    note VARCHAR(255) NULL,
-    created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
-    UNIQUE KEY uq_utility_period (apartment_id, period, utility_type, provider),
-    UNIQUE KEY uq_utility_apartment (id, apartment_id),
+    id bigint AUTO_INCREMENT PRIMARY KEY,
+    apartment_id bigint NOT NULL,
+    period date NOT NULL,
+    utility_type varchar(12) NOT NULL,
+    provider varchar(100) NOT NULL,
+    amount decimal(15,0) NOT NULL,
+    paid_amount decimal(15,0) NOT NULL DEFAULT 0,
+    status varchar(7) GENERATED ALWAYS AS (CASE WHEN paid_amount = 0 THEN 'UNPAID' WHEN paid_amount < amount THEN 'PARTIAL' ELSE 'PAID' END) STORED,
+    note varchar(255),
+    created_at datetime NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    CONSTRAINT uq_utility_id_apartment UNIQUE (id, apartment_id),
+    CONSTRAINT uq_utility_period UNIQUE (apartment_id, period, utility_type, provider),
     CONSTRAINT fk_utility_apartment FOREIGN KEY (apartment_id) REFERENCES apartments(id),
-    CONSTRAINT ck_utility_period CHECK (DAYOFMONTH(period) = 1),
-    CONSTRAINT ck_utility_amount CHECK (amount > 0),
-    CONSTRAINT ck_utility_paid CHECK (paid_amount BETWEEN 0 AND amount)
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
+    CHECK (DAY(period) = 1),
+    CHECK (utility_type IN ('ELECTRICITY', 'WATER', 'INTERNET')),
+    CHECK (amount>0),
+    CHECK (paid_amount BETWEEN 0 AND amount)
+) ENGINE=InnoDB;
+
+CREATE TABLE receipt_sequences (
+    period date PRIMARY KEY,
+    `last_value` smallint NOT NULL DEFAULT 0,
+    CHECK (DAY(period) = 1),
+    CHECK (`last_value` BETWEEN 0 AND 9999)
+) ENGINE=InnoDB;
 
 CREATE TABLE receipts (
-    id BIGINT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
-    receipt_no VARCHAR(40) NOT NULL,
-    request_key CHAR(36) CHARACTER SET ascii COLLATE ascii_bin NOT NULL COMMENT 'UUID chống gửi lặp yêu cầu thanh toán',
-    apartment_id BIGINT UNSIGNED NOT NULL,
-    apartment_code_snapshot VARCHAR(20) NOT NULL,
-    payer_name VARCHAR(100) NOT NULL,
-    payment_method ENUM('CASH', 'BANK_TRANSFER') NOT NULL,
-    payment_date DATETIME NOT NULL,
-    total_amount DECIMAL(15,0) NOT NULL,
-    cashier_id BIGINT UNSIGNED NOT NULL,
-    cashier_name_snapshot VARCHAR(100) NOT NULL,
-    note VARCHAR(255) NULL,
-    allow_public_disclosure BOOLEAN NOT NULL DEFAULT FALSE,
-    UNIQUE KEY uq_receipts_no (receipt_no),
-    UNIQUE KEY uq_receipts_request (request_key),
-    UNIQUE KEY uq_receipts_apartment (id, apartment_id),
-    KEY ix_receipts_apartment_date (apartment_id, payment_date),
-    KEY ix_receipts_date (payment_date),
+    id bigint AUTO_INCREMENT PRIMARY KEY,
+    receipt_no varchar(40) NOT NULL UNIQUE,
+    request_key char(36) NOT NULL UNIQUE,
+    apartment_id bigint NOT NULL,
+    apartment_code_snapshot varchar(20) NOT NULL,
+    payer_name varchar(100) NOT NULL,
+    payment_method varchar(16) NOT NULL,
+    payment_date datetime NOT NULL,
+    total_amount decimal(15,0) NOT NULL,
+    cashier_id bigint NOT NULL,
+    cashier_name_snapshot varchar(100) NOT NULL,
+    note varchar(255),
+    allow_public_disclosure boolean NOT NULL DEFAULT false,
+    CONSTRAINT uq_receipts_id_apartment UNIQUE (id, apartment_id),
+    CONSTRAINT chk_receipt_no CHECK (REGEXP_LIKE(receipt_no, '^PT-[1-9][0-9]{3}(0[1-9]|1[0-2])-[0-9]{4}$', 'c') AND right(receipt_no, 4) <> '0000'),
+    CONSTRAINT chk_request_key CHECK (REGEXP_LIKE(request_key, '^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$', 'c')),
     CONSTRAINT fk_receipts_apartment FOREIGN KEY (apartment_id) REFERENCES apartments(id),
+    CHECK (payment_method IN ('CASH', 'BANK_TRANSFER')),
+    CHECK (total_amount>0),
     CONSTRAINT fk_receipts_cashier FOREIGN KEY (cashier_id) REFERENCES users(id),
-    CONSTRAINT ck_receipts_amount CHECK (total_amount > 0),
-    CONSTRAINT ck_receipts_disclosure CHECK (allow_public_disclosure IN (0, 1))
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
+    CHECK (allow_public_disclosure IN (0, 1))
+) ENGINE=InnoDB;
+
+CREATE INDEX ix_receipts_apartment_date ON receipts (apartment_id, payment_date);
+CREATE INDEX ix_receipts_date ON receipts (payment_date);
 
 CREATE TABLE receipt_items (
-    id BIGINT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
-    receipt_id BIGINT UNSIGNED NOT NULL,
-    apartment_id BIGINT UNSIGNED NOT NULL COMMENT 'Khóa ghép chống thu nhầm công nợ căn hộ khác',
-    source_kind ENUM('INVOICE', 'UTILITY', 'DONATION') NOT NULL,
-    invoice_id BIGINT UNSIGNED NULL,
-    utility_bill_id BIGINT UNSIGNED NULL,
-    campaign_id BIGINT UNSIGNED NULL,
-    description VARCHAR(255) NOT NULL,
-    period DATE NULL,
-    provider VARCHAR(100) NULL,
-    amount DECIMAL(15,0) NOT NULL,
-    UNIQUE KEY uq_items_invoice (receipt_id, invoice_id),
-    UNIQUE KEY uq_items_utility (receipt_id, utility_bill_id),
-    UNIQUE KEY uq_items_campaign (receipt_id, campaign_id),
+    id bigint AUTO_INCREMENT PRIMARY KEY,
+    receipt_id bigint NOT NULL,
+    apartment_id bigint NOT NULL,
+    source_kind varchar(10) NOT NULL,
+    invoice_id bigint,
+    utility_bill_id bigint,
+    campaign_id bigint,
+    description varchar(255) NOT NULL,
+    period date,
+    provider varchar(100),
+    amount decimal(15,0) NOT NULL,
+    CONSTRAINT uq_items_receipt_invoice UNIQUE (receipt_id, invoice_id),
+    CONSTRAINT uq_items_receipt_utility UNIQUE (receipt_id, utility_bill_id),
+    CONSTRAINT uq_items_receipt_campaign UNIQUE (receipt_id, campaign_id),
     CONSTRAINT fk_items_receipt FOREIGN KEY (receipt_id, apartment_id) REFERENCES receipts(id, apartment_id),
     CONSTRAINT fk_items_invoice FOREIGN KEY (invoice_id, apartment_id) REFERENCES fee_invoices(id, apartment_id),
     CONSTRAINT fk_items_utility FOREIGN KEY (utility_bill_id, apartment_id) REFERENCES utility_bills(id, apartment_id),
+    CONSTRAINT chk_items_source_kind CHECK ((source_kind = 'INVOICE' AND invoice_id IS NOT NULL AND utility_bill_id IS NULL AND campaign_id IS NULL) OR (source_kind = 'UTILITY' AND invoice_id IS NULL AND utility_bill_id IS NOT NULL AND campaign_id IS NULL) OR (source_kind = 'DONATION' AND invoice_id IS NULL AND utility_bill_id IS NULL AND campaign_id IS NOT NULL)),
     CONSTRAINT fk_items_campaign FOREIGN KEY (campaign_id) REFERENCES donation_campaigns(id),
-    CONSTRAINT ck_items_amount CHECK (amount > 0),
-    CONSTRAINT ck_items_period CHECK (period IS NULL OR DAYOFMONTH(period) = 1),
-    CONSTRAINT ck_items_source CHECK (
-        (source_kind = 'INVOICE' AND invoice_id IS NOT NULL AND utility_bill_id IS NULL AND campaign_id IS NULL)
-        OR (source_kind = 'UTILITY' AND invoice_id IS NULL AND utility_bill_id IS NOT NULL AND campaign_id IS NULL)
-        OR (source_kind = 'DONATION' AND invoice_id IS NULL AND utility_bill_id IS NULL AND campaign_id IS NOT NULL)
-    )
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
+    CHECK (DAY(period) = 1),
+    CHECK (amount>0)
+) ENGINE=InnoDB;
+
+CREATE INDEX ix_items_invoice ON receipt_items (invoice_id);
+CREATE INDEX ix_items_utility ON receipt_items (utility_bill_id);
+CREATE INDEX ix_items_campaign ON receipt_items (campaign_id);
