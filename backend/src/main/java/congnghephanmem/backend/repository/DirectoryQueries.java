@@ -58,4 +58,27 @@ public class DirectoryQueries {
     public static ResponseStatusException bad(String field) {
         return new ResponseStatusException(HttpStatus.BAD_REQUEST, "Invalid " + field);
     }
+
+    public int update(String sql, Object... args) {
+        try { return jdbc.update(sql, args); }
+        catch (org.springframework.dao.DuplicateKeyException ex) {
+            throw new ResponseStatusException(HttpStatus.CONFLICT, "Duplicate record", ex);
+        } catch (DataIntegrityViolationException ex) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Invalid record", ex);
+        }
+    }
+
+    /** The caller holds a transaction so LAST_INSERT_ID uses the same connection. */
+    public long insert(String sql, Object... args) {
+        update(sql,args);
+        return jdbc.queryForObject("select last_insert_id()", Long.class);
+    }
+
+    public void patch(String table, long id, Map<String,Object> changes) {
+        if (changes.isEmpty()) return;
+        var values = new ArrayList<>(changes.values());
+        values.add(id);
+        String assignments = String.join("=?, ",changes.keySet()) + "=?";
+        update("update " + table + " set " + assignments + " where id=?",values.toArray());
+    }
 }

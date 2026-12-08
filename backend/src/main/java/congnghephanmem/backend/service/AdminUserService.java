@@ -1,5 +1,8 @@
 package congnghephanmem.backend.service;
 
+import congnghephanmem.backend.dto.Input;
+import org.springframework.security.crypto.password.Pbkdf2PasswordEncoder;
+
 import congnghephanmem.backend.repository.DirectoryQueries;
 import java.util.Map;
 import org.springframework.stereotype.Service;
@@ -27,5 +30,19 @@ public class AdminUserService {
     public Map<String,Object> detail(long id) {
         return db.one("select " + SUMMARY + ", email, phone, locked_reason lockedReason, created_at createdAt,"
                 + " last_login_at lastLoginAt from users where id=?", id);
+    }
+
+    public Object create(Input input) {
+        String password = input.text("initialPassword");
+        if (password.length() < 8 || password.codePoints().noneMatch(Character::isLetter)
+                || password.codePoints().noneMatch(Character::isDigit)) throw DirectoryQueries.bad("initialPassword");
+        String hash = "{pbkdf2@SpringSecurity_v5_8}" +
+                Pbkdf2PasswordEncoder.defaultsForSpringSecurity_v5_8().encode(password);
+        long id = db.insert("""
+                insert into users(username,password_hash,full_name,role_code,email,phone)
+                values(?,?,?,?,?,?)
+                """,input.text("username"), hash, input.text("fullName"), input.text("roleCode"),
+                input.optional("email"),input.optional("phone"));
+        return detail(id);
     }
 }

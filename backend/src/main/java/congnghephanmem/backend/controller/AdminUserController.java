@@ -1,5 +1,7 @@
 package congnghephanmem.backend.controller;
 
+import congnghephanmem.backend.dto.Input;
+
 import congnghephanmem.backend.repository.RoleRepository;
 import congnghephanmem.backend.entity.Role;
 import org.springframework.web.bind.annotation.*;
@@ -33,5 +35,11 @@ public class AdminUserController {
     @GetMapping("/users/{id}")
     public Object detail(@PathVariable long id) {
         return service.detail(id);
+    }
+
+    @PostMapping("/users")
+    @ResponseStatus(HttpStatus.CREATED)
+    public Object create(@RequestBody Input input) {
+        return service.create(input);
     }
 }
