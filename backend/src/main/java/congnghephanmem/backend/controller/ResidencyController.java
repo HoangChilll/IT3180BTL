@@ -1,11 +1,16 @@
 package congnghephanmem.backend.controller;
 
-import congnghephanmem.backend.dto.Input;
+import congnghephanmem.backend.dto.ApiPage;
+import congnghephanmem.backend.dto.request.*;
+import congnghephanmem.backend.dto.response.*;
 import congnghephanmem.backend.service.ResidencyService;
+
+import jakarta.validation.Valid;
+
 import org.springframework.http.HttpStatus;
 import org.springframework.web.bind.annotation.*;
+
 import java.time.LocalDate;
-import java.util.Map;
 
 @RestController
 public class ResidencyController {
@@ -16,108 +21,131 @@ public class ResidencyController {
     }
 
     @GetMapping("/apartments")
-    public Object apartments(@RequestParam Map<String, String> query) {
+    public ApiPage<ApartmentSummaryResponse> apartments(
+            @Valid @ModelAttribute ApartmentSearchRequest query) {
         return service.apartments(query);
     }
 
     @GetMapping("/apartments/{id}")
-    public Object apartment(@PathVariable long id) {
+    public ApartmentResponse apartment(@PathVariable long id) {
         return service.apartment(id);
     }
 
     @PostMapping("/apartments")
     @ResponseStatus(HttpStatus.CREATED)
-    public Object createApartment(@RequestBody Input input) {
+    public ApartmentResponse createApartment(@Valid @RequestBody CreateApartmentRequest input) {
         return service.createApartment(input);
     }
 
     @PatchMapping("/apartments/{id}")
-    public Object editApartment(@PathVariable long id, @RequestBody Input input) {
-        return service.editApartment(id,input);
+    public ApartmentResponse editApartment(
+            @PathVariable long id, @Valid @RequestBody UpdateApartmentRequest input) {
+        return service.editApartment(id, input);
     }
 
     @GetMapping("/apartments/{id}/household-books")
-    public Object books(@PathVariable long id, @RequestParam Map<String, String> query) {
-        return service.books(id,query);
+    public ApiPage<HouseholdBookSummaryResponse> books(
+            @PathVariable long id, @Valid @ModelAttribute PaginationRequest query) {
+        return service.books(id, query);
     }
 
     @GetMapping("/household-books/{id}")
-    public Object book(@PathVariable long id, @RequestParam(required=false) LocalDate asOf) {
-        return service.book(id,asOf);
+    public HouseholdBookResponse book(
+            @PathVariable long id, @RequestParam(required = false) LocalDate asOf) {
+        return service.book(id, asOf);
     }
 
     @PostMapping("/apartments/{id}/household-books")
     @ResponseStatus(HttpStatus.CREATED)
-    public Object createBook(@PathVariable long id, @RequestBody Input input) {
-        return service.createBook(id,input);
+    public HouseholdBookResponse createBook(
+            @PathVariable long id, @Valid @RequestBody OpenHouseholdBookRequest input) {
+        return service.createBook(id, input);
     }
 
     @PatchMapping("/household-books/{id}")
-    public Object editBook(@PathVariable long id, @RequestBody Input input) {
-        return service.editBook(id,input);
+    public HouseholdBookResponse editBook(
+            @PathVariable long id, @Valid @RequestBody UpdateHouseholdBookRequest input) {
+        return service.editBook(id, input);
     }
 
     @GetMapping("/apartments/{id}/representatives")
-    public Object representatives(@PathVariable long id, @RequestParam(required=false) LocalDate asOf, @RequestParam Map<String, String> query) {
-        return service.representatives(id,asOf,query);
+    public ApiPage<RepresentativeResponse> representatives(
+            @PathVariable long id,
+            @RequestParam(required = false) LocalDate asOf,
+            @Valid @ModelAttribute PaginationRequest query) {
+        return service.representatives(id, asOf, query);
     }
 
     @PostMapping("/household-books/{id}/representative-changes")
     @ResponseStatus(HttpStatus.CREATED)
-    public Object changeRepresentative(@PathVariable long id, @RequestBody Input input) {
-        return service.changeRepresentative(id,input);
+    public RepresentativeResponse changeRepresentative(
+            @PathVariable long id, @Valid @RequestBody ChangeRepresentativeRequest input) {
+        return service.changeRepresentative(id, input);
     }
 
     @PostMapping("/household-books/{id}/splits")
     @ResponseStatus(HttpStatus.CREATED)
-    public Object split(@PathVariable long id, @RequestBody Input input) {
-        return service.split(id,input);
+    public SplitHouseholdResponse split(
+            @PathVariable long id, @Valid @RequestBody SplitHouseholdRequest input) {
+        return service.split(id, input);
     }
 
     @GetMapping("/residents")
-    public Object residents(@RequestParam Map<String, String> query) {
+    public ApiPage<ResidentSummaryResponse> residents(
+            @Valid @ModelAttribute ResidentSearchRequest query) {
         return service.residents(query);
     }
 
     @GetMapping("/residents/{id}")
-    public Object resident(@PathVariable long id) {
+    public ResidentResponse resident(@PathVariable long id) {
         return service.resident(id);
     }
 
     @PostMapping("/household-books/{id}/members")
     @ResponseStatus(HttpStatus.CREATED)
-    public Object addMember(@PathVariable long id, @RequestBody Input input) {
-        return service.addMember(id,input);
+    public AddMemberResponse addMember(
+            @PathVariable long id, @Valid @RequestBody AddMemberRequest input) {
+        return service.addMember(id, input);
     }
 
     @PatchMapping("/residents/{id}")
-    public Object editResident(@PathVariable long id, @RequestBody Input input) {
-        return service.editResident(id,input);
+    public ResidentResponse editResident(
+            @PathVariable long id, @Valid @RequestBody UpdateResidentRequest input) {
+        return service.editResident(id, input);
     }
 
     @PostMapping("/residents/{id}/residency-events")
     @ResponseStatus(HttpStatus.CREATED)
-    public Object recordEvent(@PathVariable long id, @RequestBody Input input) {
-        return service.recordEvent(id,input);
+    public ResidencyEventResponse recordEvent(
+            @PathVariable long id, @Valid @RequestBody CreateResidencyEventRequest input) {
+        return service.recordEvent(id, input);
     }
 
     @GetMapping("/residency-events")
-    public Object eventHistory(@RequestParam Map<String, String> query, @RequestParam(required=false) LocalDate fromDate, @RequestParam(required=false) LocalDate toDate) {
-        return service.eventHistory(query,fromDate,toDate);
+    public ApiPage<ResidencyEventResponse> eventHistory(
+            @Valid @ModelAttribute ResidencyEventSearchRequest query,
+            @RequestParam(required = false) LocalDate fromDate,
+            @RequestParam(required = false) LocalDate toDate) {
+        return service.eventHistory(query, fromDate, toDate);
     }
 
     @PatchMapping("/residency-events/{id}")
-    public Object endEvent(@PathVariable long id, @RequestBody Input input) {
-        return service.endEvent(id,input);
+    public ResidencyEventResponse endEvent(
+            @PathVariable long id, @Valid @RequestBody EndResidencyEventRequest input) {
+        return service.endEvent(id, input);
     }
 
     @GetMapping("/residency-events/{id}/declaration")
-    public Object declaration(@PathVariable long id, @RequestParam(defaultValue="pdf") String format) {
-        return service.declaration(id,format);
+    public org.springframework.http.ResponseEntity<byte[]> declaration(
+            @PathVariable long id, @RequestParam(defaultValue = "pdf") String format) {
+        return service.declaration(id, format);
     }
 
     @GetMapping("/residency-reports/roster")
-    public Object roster(@RequestParam(required=false) LocalDate asOf, @RequestParam(defaultValue="json") String format, @RequestParam Map<String, String> query) {
-        return service.roster(asOf,format,query);
+    public org.springframework.http.ResponseEntity<?> roster(
+            @RequestParam(required = false) LocalDate asOf,
+            @RequestParam(defaultValue = "json") String format,
+            @Valid @ModelAttribute RosterSearchRequest query) {
+        return service.roster(asOf, format, query);
     }
 }
