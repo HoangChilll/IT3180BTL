@@ -36,4 +36,12 @@ public class ResidencyService {
     public Map<String,Object> apartment(long id) {
         return db.one(APARTMENT + ",a.notes,a.created_at createdAt from apartments a where a.id=?",id);
     }
+
+    public Object createApartment(Input input) {
+        long id=db.insert("""
+                insert into apartments(code,floor,area,apartment_type,status,notes) values(?,?,?,?,?,?)
+                """,input.text("code"),input.integer("floor"),input.decimal("area"),input.text("apartmentType"),
+                input.containsKey("status") ? input.text("status") : "VACANT",input.optional("notes"));
+        return apartment(id);
+    }
 }

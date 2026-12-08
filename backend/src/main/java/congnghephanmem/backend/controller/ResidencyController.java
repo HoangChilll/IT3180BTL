@@ -24,4 +24,10 @@ public class ResidencyController {
     public Object apartment(@PathVariable long id) {
         return service.apartment(id);
     }
+
+    @PostMapping("/apartments")
+    @ResponseStatus(HttpStatus.CREATED)
+    public Object createApartment(@RequestBody Input input) {
+        return service.createApartment(input);
+    }
 }
