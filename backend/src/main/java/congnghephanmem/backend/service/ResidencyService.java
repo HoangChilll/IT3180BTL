@@ -56,4 +56,14 @@ public class ResidencyService {
         db.patch("apartments",id,fields);
         return apartment(id);
     }
+
+    private static final String BOOK = """
+            select id,book_no bookNo,apartment_id apartmentId,issued_on issuedOn,
+                   closed_on closedOn,source_book_id sourceBookId from household_books
+            """;
+
+    public Object books(long id, Map<String,String> query) {
+        db.one("select id from apartments where id=?",id);
+        return db.page(BOOK + " where apartment_id=?","issued_on desc,id desc",query,id);
+    }
 }

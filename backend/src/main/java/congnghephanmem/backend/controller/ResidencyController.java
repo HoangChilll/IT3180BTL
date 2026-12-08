@@ -35,4 +35,9 @@ public class ResidencyController {
     public Object editApartment(@PathVariable long id, @RequestBody Input input) {
         return service.editApartment(id,input);
     }
+
+    @GetMapping("/apartments/{id}/household-books")
+    public Object books(@PathVariable long id, @RequestParam Map<String, String> query) {
+        return service.books(id,query);
+    }
 }
