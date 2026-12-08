@@ -32,4 +32,8 @@ public class ResidencyService {
                  and (? is null or a.apartment_type=?) and (? is null or a.status=?)
                 ""","a.code,a.id",query,code,code,floor,floor,type,type,status,status);
     }
+
+    public Map<String,Object> apartment(long id) {
+        return db.one(APARTMENT + ",a.notes,a.created_at createdAt from apartments a where a.id=?",id);
+    }
 }
