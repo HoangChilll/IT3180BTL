@@ -115,4 +115,9 @@ public class ResidencyController {
     public Object declaration(@PathVariable long id, @RequestParam(defaultValue="pdf") String format) {
         return service.declaration(id,format);
     }
+
+    @GetMapping("/residency-reports/roster")
+    public Object roster(@RequestParam(required=false) LocalDate asOf, @RequestParam(defaultValue="json") String format, @RequestParam Map<String, String> query) {
+        return service.roster(asOf,format,query);
+    }
 }

@@ -34,4 +34,34 @@ public final class ResidencyExports {
         } catch (IOException ex) { throw new UncheckedIOException(ex); }
         return attachment("declaration-"+e.id+".pdf","application/pdf",output.toByteArray());
     }
+
+    public static ResponseEntity<byte[]> roster(java.time.LocalDate day,
+            java.util.function.Consumer<java.util.function.Consumer<congnghephanmem.backend.dto.ResidencyViews.RosterRow>> rows) {
+        try (var workbook=new org.apache.poi.xssf.streaming.SXSSFWorkbook(); var output=new ByteArrayOutputStream()) {
+            var people=workbook.createSheet("Nhân khẩu");
+            var events=workbook.createSheet("Biến động");
+            writeRow(people,0,"Ngày chốt","Mã cư dân","Họ tên","CCCD","Mã căn hộ","Căn hộ","Sổ hộ","Quan hệ","Trạng thái");
+            writeRow(events,0,"Mã biến động","Mã cư dân","Căn nguồn","Căn đích","Loại","Từ ngày","Đến ngày","Lý do","Cán bộ","Ngày ghi");
+            rows.accept(r -> {
+                writeRow(people,people.getLastRowNum()+1,day,r.residentId(),r.fullName(),r.cccd(),r.apartmentId(),r.apartmentCode(),
+                        r.householdBookId(),r.relationship(),r.residencyStatus());
+                for (var e:r.events()) writeRow(events,events.getLastRowNum()+1,e.id,e.residentId,e.apartmentId,
+                        e.destinationApartmentId,e.eventType,e.fromDate,e.toDate,e.reason,e.recordedBy,e.createdAt);
+            });
+            for (var sheet:java.util.List.of(people,events)) {
+                sheet.createFreezePane(0,1);
+                sheet.setDefaultColumnWidth(18);
+            }
+            workbook.write(output);
+            return attachment("roster-"+day+".xlsx","application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+                    output.toByteArray());
+        } catch (IOException ex) { throw new UncheckedIOException(ex); }
+    }
+
+    private static void writeRow(org.apache.poi.ss.usermodel.Sheet sheet,int index,Object... values) {
+        var row=sheet.createRow(index);
+        for (int i=0;i<values.length;i++) {
+            if (values[i]!=null) row.createCell(i).setCellValue(values[i].toString());
+        }
+    }
 }

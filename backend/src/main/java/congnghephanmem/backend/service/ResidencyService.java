@@ -386,4 +386,35 @@ public class ResidencyService {
         return ResidencyExports.declaration(e,residents.findById(e.residentId).orElseThrow(),
                 apartments.findById(e.apartmentId).orElseThrow());
     }
+
+    private org.springframework.data.domain.Page<RosterRow> rosterPage(LocalDate day,Long apartment,String status,
+            org.springframework.data.domain.Pageable pageable) {
+        var page=residents.snapshots(day,null,null,apartment,null,status,pageable);
+        var ids=page.stream().map(s -> s.resident().id).toList();
+        var history=events.findByResidentIdInAndFromDateLessThanEqualOrderByFromDateDescIdDesc(ids,day)
+                .stream().collect(java.util.stream.Collectors.groupingBy(e -> e.residentId));
+        return page.map(s -> new RosterRow(s.resident().id,s.resident().fullName,s.resident().cccd,s.apartmentId(),
+                s.apartmentCode(),s.bookId(),s.relationship(),s.status(),history.getOrDefault(s.resident().id,List.of())));
+    }
+
+    @Transactional(readOnly=true)
+    public org.springframework.http.ResponseEntity<?> roster(LocalDate asOf,String format,Map<String,String> query) {
+        var day=asOf==null ? LocalDate.now() : asOf;
+        Long apartment=queryId(query,"apartmentId");
+        String status=query.get("residencyStatus");
+        if ("json".equals(format)) {
+            var page=rosterPage(day,apartment,status,ApiPage.request(query,"id"));
+            return org.springframework.http.ResponseEntity.ok(new RosterReport(day,ApiPage.of(page)));
+        }
+        if (!"xlsx".equals(format)) throw bad("format");
+        return ResidencyExports.roster(day,consumer -> {
+            var request=ApiPage.request(Map.of("size","500"),"id");
+            while (true) {
+                var page=rosterPage(day,apartment,status,request);
+                page.forEach(consumer);
+                if (!page.hasNext()) break;
+                request=page.nextPageable();
+            }
+        });
+    }
 }

@@ -45,4 +45,8 @@ public final class ResidencyViews {
                     book,r.phone,r.occupation,r.createdAt);
         }
     }
+
+    public record RosterRow(Long residentId,String fullName,String cccd,Long apartmentId,String apartmentCode,
+                            Long householdBookId,String relationship,String residencyStatus,List<ResidencyEvent> events) {}
+    public record RosterReport(LocalDate asOf,ApiPage<RosterRow> rows) {}
 }
