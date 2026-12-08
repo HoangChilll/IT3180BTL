@@ -29,4 +29,9 @@ public class AdminUserController {
     public Object users(@RequestParam Map<String, String> query) {
         return service.users(query);
     }
+
+    @GetMapping("/users/{id}")
+    public Object detail(@PathVariable long id) {
+        return service.detail(id);
+    }
 }

@@ -23,4 +23,9 @@ public class AdminUserService {
                  and (? is null or role_code=?) and (? is null or status=?)
                 """, "id", query, q,q,q,role,role,status,status);
     }
+
+    public Map<String,Object> detail(long id) {
+        return db.one("select " + SUMMARY + ", email, phone, locked_reason lockedReason, created_at createdAt,"
+                + " last_login_at lastLoginAt from users where id=?", id);
+    }
 }
