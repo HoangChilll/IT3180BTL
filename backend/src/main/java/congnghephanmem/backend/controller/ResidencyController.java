@@ -61,4 +61,10 @@ public class ResidencyController {
     public Object representatives(@PathVariable long id, @RequestParam(required=false) LocalDate asOf, @RequestParam Map<String, String> query) {
         return service.representatives(id,asOf,query);
     }
+
+    @PostMapping("/household-books/{id}/representative-changes")
+    @ResponseStatus(HttpStatus.CREATED)
+    public Object changeRepresentative(@PathVariable long id, @RequestBody Input input, java.security.Principal principal) {
+        return service.changeRepresentative(id,input,principal);
+    }
 }

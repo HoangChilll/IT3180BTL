@@ -169,4 +169,54 @@ public class ResidencyService {
         if (!apartments.existsById(id)) throw new NoSuchElementException();
         return ApiPage.of(representatives.history(id,asOf,ApiPage.request(query,"effectiveDate")).map(Representative::of));
     }
+
+    private HouseholdBook writableBook(long id,LocalDate day) {
+        var b=books.lockById(id).orElseThrow();
+        if (b.closedOn!=null || day.isBefore(b.issuedOn)) throw bad("book date");
+        return b;
+    }
+
+    private void endRepresentative(RepresentativeHistory rep,LocalDate day) {
+        if (!day.isAfter(rep.effectiveDate)) throw bad("effectiveDate");
+        rep.endDate=day;
+        representatives.flush();
+    }
+
+    private HouseholdMembership endMember(long book,long resident,LocalDate day) {
+        var m=members.findByActiveResidentId(resident).orElseThrow(() -> bad("residentId"));
+        if (m.householdBookId!=book || !day.isAfter(m.fromDate)) throw bad("membership date");
+        m.toDate=day;
+        members.flush();
+        return m;
+    }
+
+    private HouseholdMembership join(long book,Resident resident,LocalDate day,String relation,long actor) {
+        if (members.findByActiveResidentId(resident.id).isPresent() || members.existsByResidentIdAndToDateAfter(resident.id,day))
+            throw bad("overlapping memberships");
+        var m=new HouseholdMembership();
+        m.householdBookId=book;
+        m.residentId=resident.id;
+        m.relationship=relation;
+        m.fromDate=day;
+        m.recordedBy=actor;
+        resident.relationship=relation;
+        return members.save(m);
+    }
+
+    public Representative changeRepresentative(long id,Input input,Principal principal) {
+        var day=input.date("effectiveDate");
+        var b=writableBook(id,day);
+        long user=actor(principal);
+        representatives.findByActiveApartmentId(b.apartmentId).ifPresent(r -> endRepresentative(r,day));
+        var rep=registerRepresentative(b.apartmentId,day,input,user);
+        if (input.containsKey("memberRelationships")) {
+            var changes=input.objects("memberRelationships");
+            for (var change:changes) endMember(id,change.integer("residentId"),day);
+            for (var change:changes) {
+                var resident=residents.lockById(change.integer("residentId")).orElseThrow();
+                join(id,resident,day,change.text("relationship"),user);
+            }
+        }
+        return Representative.of(rep);
+    }
 }

@@ -31,4 +31,6 @@ public interface HouseholdMembershipRepository extends JpaRepository<HouseholdMe
     boolean existsByHouseholdBookIdAndFromDateBefore(Long book,LocalDate day);
     boolean existsByHouseholdBookIdAndToDateAfter(Long book,LocalDate day);
     boolean existsByHouseholdBookIdAndToDateIsNull(Long book);
+
+    boolean existsByResidentIdAndToDateAfter(Long resident,LocalDate day);
 }
