@@ -319,4 +319,46 @@ public class ResidencyService {
         applyPersonal(r,input,false);
         return resident(id);
     }
+
+    public ResidencyEvent recordEvent(long id,Input input) {
+        var r=residents.lockById(id).orElseThrow();
+        LocalDate day=input.date("fromDate");
+        String type=input.choice("eventType","TEMPORARY","ABSENT","MOVE");
+        var source=residents.snapshots(day,id,null,null,null,null,org.springframework.data.domain.Pageable.unpaged())
+                .stream().findFirst().orElseThrow(() -> bad("fromDate"));
+        if (source.bookId()==null) throw bad("no membership on fromDate");
+        var event=new ResidencyEvent();
+        event.residentId=id;
+        event.apartmentId=source.apartmentId();
+        event.eventType=type;
+        event.fromDate=day;
+        event.reason=input.text("reason");
+        event.recordedBy=actor();
+        event.createdAt=LocalDateTime.now();
+        if (type.equals("MOVE")) {
+            if (input.containsKey("toDate") || input.containsKey("destinationApartmentId")!=input.containsKey("destinationRelationship"))
+                throw bad("move fields");
+            var b=writableBook(source.bookId(),day);
+            var previous=endMember(b.id,id,day);
+            handleDeparture(b,day,Set.of(r.cccd),input,event.recordedBy);
+            if (input.containsKey("destinationApartmentId")) {
+                long target=input.integer("destinationApartmentId");
+                if (target==b.apartmentId) throw bad("destinationApartmentId");
+                var dest=books.findByActiveApartmentId(target).orElseThrow(() -> bad("destination household"));
+                writableBook(dest.id,day);
+                r.apartmentId=target;
+                r.residencyStatus=previous.entryStatus;
+                join(dest.id,r,day,input.text("destinationRelationship"),event.recordedBy);
+                event.destinationApartmentId=target;
+            } else r.residencyStatus="MOVED_OUT";
+        } else {
+            if (input.containsKey("destinationApartmentId") || input.containsKey("destinationRelationship")
+                    || input.containsKey("replacementRepresentative")) throw bad("event fields");
+            if (input.containsKey("toDate")) {
+                event.toDate=input.date("toDate");
+                if (event.toDate.isBefore(day)) throw bad("toDate");
+            }
+        }
+        return events.save(event);
+    }
 }

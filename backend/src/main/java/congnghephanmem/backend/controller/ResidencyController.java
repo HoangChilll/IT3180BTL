@@ -94,4 +94,10 @@ public class ResidencyController {
     public Object editResident(@PathVariable long id, @RequestBody Input input) {
         return service.editResident(id,input);
     }
+
+    @PostMapping("/residents/{id}/residency-events")
+    @ResponseStatus(HttpStatus.CREATED)
+    public Object recordEvent(@PathVariable long id, @RequestBody Input input) {
+        return service.recordEvent(id,input);
+    }
 }
