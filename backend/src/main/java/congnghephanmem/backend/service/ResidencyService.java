@@ -138,4 +138,30 @@ public class ResidencyService {
         var b=openBook(id,input.text("bookNo"),day,null,input.object("representative"),actor(principal));
         return book(b.id,day);
     }
+
+    public BookDetail editBook(long id,Input input) {
+        var b=books.lockById(id).orElseThrow();
+        apartments.lockById(b.apartmentId).orElseThrow();
+        if (input.containsKey("bookNo")) b.bookNo=input.text("bookNo");
+        if (input.containsKey("issuedOn")) {
+            var next=input.date("issuedOn");
+            if (members.existsByHouseholdBookIdAndFromDateBefore(id,next)) throw bad("issuedOn");
+            if (next.isAfter(b.issuedOn) && representatives.at(b.apartmentId,b.issuedOn).isPresent())
+                throw bad("issuedOn after first representative");
+            b.issuedOn=next;
+        }
+        if (input.containsKey("closedOn")) {
+            var next=input.date("closedOn");
+            if (!next.isAfter(b.issuedOn) || (b.closedOn!=null && !next.equals(b.closedOn))
+                    || members.existsByHouseholdBookIdAndToDateIsNull(id) || members.existsByHouseholdBookIdAndToDateAfter(id,next))
+                throw bad("closedOn");
+            if (b.closedOn==null) representatives.findByActiveApartmentId(b.apartmentId).ifPresent(rep -> {
+                if (!next.isAfter(rep.effectiveDate)) throw bad("closedOn");
+                rep.endDate=next;
+            });
+            b.closedOn=next;
+        }
+        if (books.overlaps(b.apartmentId,id,b.issuedOn,b.closedOn)) throw bad("overlapping books");
+        return book(id,null);
+    }
 }

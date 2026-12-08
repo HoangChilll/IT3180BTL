@@ -21,4 +21,10 @@ public interface HouseholdBookRepository extends JpaRepository<HouseholdBook, Lo
     Optional<HouseholdBook> lockById(long id);
 
     boolean existsByApartmentIdAndClosedOnAfter(Long apartmentId,LocalDate date);
+
+    @Query("""
+            select count(b)>0 from HouseholdBook b where b.apartmentId=:apartment and b.id<>:id
+            and (b.closedOn is null or b.closedOn>:start) and (:end is null or b.issuedOn<:end)
+            """)
+    boolean overlaps(long apartment,long id,LocalDate start,LocalDate end);
 }

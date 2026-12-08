@@ -27,4 +27,8 @@ public interface HouseholdMembershipRepository extends JpaRepository<HouseholdMe
             and (m.toDate is null or m.toDate>:day) order by m.id
             """)
     List<congnghephanmem.backend.dto.ResidencyViews.MemberRow> membersAt(long book, LocalDate day);
+
+    boolean existsByHouseholdBookIdAndFromDateBefore(Long book,LocalDate day);
+    boolean existsByHouseholdBookIdAndToDateAfter(Long book,LocalDate day);
+    boolean existsByHouseholdBookIdAndToDateIsNull(Long book);
 }

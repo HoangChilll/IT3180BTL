@@ -51,4 +51,9 @@ public class ResidencyController {
     public Object createBook(@PathVariable long id, @RequestBody Input input, java.security.Principal principal) {
         return service.createBook(id,input,principal);
     }
+
+    @PatchMapping("/household-books/{id}")
+    public Object editBook(@PathVariable long id, @RequestBody Input input) {
+        return service.editBook(id,input);
+    }
 }
