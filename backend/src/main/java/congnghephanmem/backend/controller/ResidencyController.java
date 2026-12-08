@@ -110,4 +110,9 @@ public class ResidencyController {
     public Object endEvent(@PathVariable long id, @RequestBody Input input) {
         return service.endEvent(id,input);
     }
+
+    @GetMapping("/residency-events/{id}/declaration")
+    public Object declaration(@PathVariable long id, @RequestParam(defaultValue="pdf") String format) {
+        return service.declaration(id,format);
+    }
 }

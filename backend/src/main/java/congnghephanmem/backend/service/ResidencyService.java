@@ -378,4 +378,12 @@ public class ResidencyService {
         e.toDate=end;
         return e;
     }
+
+    public org.springframework.http.ResponseEntity<byte[]> declaration(long id,String format) {
+        if (!"pdf".equalsIgnoreCase(format)) throw bad("format");
+        var e=events.findById(id).orElseThrow();
+        if (e.eventType.equals("MOVE")) throw bad("eventType");
+        return ResidencyExports.declaration(e,residents.findById(e.residentId).orElseThrow(),
+                apartments.findById(e.apartmentId).orElseThrow());
+    }
 }
