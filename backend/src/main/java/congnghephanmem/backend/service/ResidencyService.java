@@ -309,4 +309,10 @@ public class ResidencyService {
         return new JoinedMember(id,new MemberRow(m.id,r.id,r.fullName,m.relationship,day,null),
                 ResidentDetail.of(r,b.apartmentId,m.relationship,r.residencyStatus,id));
     }
+
+    public ResidentDetail editResident(long id,Input input) {
+        var r=residents.lockById(id).orElseThrow();
+        applyPersonal(r,input,false);
+        return resident(id);
+    }
 }

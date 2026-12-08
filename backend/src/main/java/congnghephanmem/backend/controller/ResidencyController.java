@@ -89,4 +89,9 @@ public class ResidencyController {
     public Object addMember(@PathVariable long id, @RequestBody Input input, java.security.Principal principal) {
         return service.addMember(id,input,principal);
     }
+
+    @PatchMapping("/residents/{id}")
+    public Object editResident(@PathVariable long id, @RequestBody Input input) {
+        return service.editResident(id,input);
+    }
 }
