@@ -1,3 +1,5 @@
-public AuthController{
+package congnghephanmem.backend.controller;
+
+public class AuthController {
 
 }

@@ -1,3 +1,5 @@
-public AuthService{
+package congnghephanmem.backend.service;
+
+public class AuthService {
     
 }
