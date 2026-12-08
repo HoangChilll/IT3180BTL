@@ -5,7 +5,6 @@ import congnghephanmem.backend.repository.*;
 import congnghephanmem.backend.dto.*;
 import congnghephanmem.backend.dto.ResidencyViews.*;
 import java.time.*;
-import java.security.Principal;
 import java.util.*;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -102,8 +101,13 @@ public class ResidencyService {
                 live ? members.membersAt(id,day) : List.of());
     }
 
-    private long actor(Principal principal) {
-        return users.findByUsername(principal.getName()).orElseThrow().id;
+    @org.springframework.beans.factory.annotation.Value("${residency.audit-user-id}")
+    private long auditUserId;
+
+    private long actor() {
+        if (!users.existsById(auditUserId)) throw new org.springframework.web.server.ResponseStatusException(
+                org.springframework.http.HttpStatus.SERVICE_UNAVAILABLE,"Configure RESIDENCY_AUDIT_USER_ID with an existing staff ID");
+        return auditUserId;
     }
 
     private RepresentativeHistory registerRepresentative(long apartment,LocalDate day,Input input,long actor) {
@@ -133,9 +137,9 @@ public class ResidencyService {
         return b;
     }
 
-    public BookDetail createBook(long id,Input input,Principal principal) {
+    public BookDetail createBook(long id,Input input) {
         var day=input.date("issuedOn");
-        var b=openBook(id,input.text("bookNo"),day,null,input.object("representative"),actor(principal));
+        var b=openBook(id,input.text("bookNo"),day,null,input.object("representative"),actor());
         return book(b.id,day);
     }
 
@@ -204,10 +208,10 @@ public class ResidencyService {
         return members.save(m);
     }
 
-    public Representative changeRepresentative(long id,Input input,Principal principal) {
+    public Representative changeRepresentative(long id,Input input) {
         var day=input.date("effectiveDate");
         var b=writableBook(id,day);
-        long user=actor(principal);
+        long user=actor();
         representatives.findByActiveApartmentId(b.apartmentId).ifPresent(r -> endRepresentative(r,day));
         var rep=registerRepresentative(b.apartmentId,day,input,user);
         if (input.containsKey("memberRelationships")) {
@@ -234,13 +238,13 @@ public class ResidencyService {
 
     public record SplitResult(long sourceBookId,long newBookId,long targetApartmentId,LocalDate effectiveDate,List<Long> movedResidentIds) {}
 
-    public SplitResult split(long id,Input input,Principal principal) {
+    public SplitResult split(long id,Input input) {
         var day=input.date("effectiveDate");
         var source=writableBook(id,day);
         long target=input.integer("targetApartmentId");
         var selected=input.objects("members");
         if (selected.isEmpty() || target==source.apartmentId) throw bad("split");
-        long user=actor(principal);
+        long user=actor();
         var dest=openBook(target,input.text("bookNo"),day,id,input.object("representative"),user);
         var moved=new ArrayList<Long>();
         var cards=new HashSet<String>();
@@ -290,7 +294,7 @@ public class ResidencyService {
 
     public record JoinedMember(long householdBookId,MemberRow member,ResidentDetail resident) {}
 
-    public JoinedMember addMember(long id,Input input,Principal principal) {
+    public JoinedMember addMember(long id,Input input) {
         var day=input.date("fromDate");
         var b=writableBook(id,day);
         if (input.containsKey("residentId")==input.containsKey("newResident")) throw bad("residentId/newResident");
@@ -305,7 +309,7 @@ public class ResidencyService {
         r.relationship=input.text("relationship");
         r.residencyStatus=input.choice("residencyStatus","PERMANENT","TEMPORARY");
         residents.save(r);
-        var m=join(id,r,day,r.relationship,actor(principal));
+        var m=join(id,r,day,r.relationship,actor());
         return new JoinedMember(id,new MemberRow(m.id,r.id,r.fullName,m.relationship,day,null),
                 ResidentDetail.of(r,b.apartmentId,m.relationship,r.residencyStatus,id));
     }

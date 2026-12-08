@@ -15,9 +15,9 @@ public class AdminUserService {
     private final UserRepository users;
     private final PasswordEncoder passwords;
 
-    public AdminUserService(UserRepository users, PasswordEncoder passwords) {
+    public AdminUserService(UserRepository users) {
         this.users = users;
-        this.passwords = passwords;
+        this.passwords = org.springframework.security.crypto.factory.PasswordEncoderFactories.createDelegatingPasswordEncoder();
     }
 
     public record Summary(Long id,String username,String fullName,String roleCode,String status) {}

@@ -48,8 +48,8 @@ public class ResidencyController {
 
     @PostMapping("/apartments/{id}/household-books")
     @ResponseStatus(HttpStatus.CREATED)
-    public Object createBook(@PathVariable long id, @RequestBody Input input, java.security.Principal principal) {
-        return service.createBook(id,input,principal);
+    public Object createBook(@PathVariable long id, @RequestBody Input input) {
+        return service.createBook(id,input);
     }
 
     @PatchMapping("/household-books/{id}")
@@ -64,14 +64,14 @@ public class ResidencyController {
 
     @PostMapping("/household-books/{id}/representative-changes")
     @ResponseStatus(HttpStatus.CREATED)
-    public Object changeRepresentative(@PathVariable long id, @RequestBody Input input, java.security.Principal principal) {
-        return service.changeRepresentative(id,input,principal);
+    public Object changeRepresentative(@PathVariable long id, @RequestBody Input input) {
+        return service.changeRepresentative(id,input);
     }
 
     @PostMapping("/household-books/{id}/splits")
     @ResponseStatus(HttpStatus.CREATED)
-    public Object split(@PathVariable long id, @RequestBody Input input, java.security.Principal principal) {
-        return service.split(id,input,principal);
+    public Object split(@PathVariable long id, @RequestBody Input input) {
+        return service.split(id,input);
     }
 
     @GetMapping("/residents")
@@ -86,8 +86,8 @@ public class ResidencyController {
 
     @PostMapping("/household-books/{id}/members")
     @ResponseStatus(HttpStatus.CREATED)
-    public Object addMember(@PathVariable long id, @RequestBody Input input, java.security.Principal principal) {
-        return service.addMember(id,input,principal);
+    public Object addMember(@PathVariable long id, @RequestBody Input input) {
+        return service.addMember(id,input);
     }
 
     @PatchMapping("/residents/{id}")

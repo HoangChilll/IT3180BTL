@@ -8,3 +8,7 @@ spring:
   jpa:
     hibernate:
       ddl-auto: validate
+
+residency:
+  # ID 4 is the resident officer in docs/seed.sql.
+  audit-user-id: "${RESIDENCY_AUDIT_USER_ID:4}"
