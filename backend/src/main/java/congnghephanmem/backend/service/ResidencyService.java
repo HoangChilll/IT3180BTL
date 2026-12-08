@@ -1,69 +1,104 @@
 package congnghephanmem.backend.service;
 
-import congnghephanmem.backend.dto.Input;
-import congnghephanmem.backend.repository.DirectoryQueries;
-import static congnghephanmem.backend.repository.DirectoryQueries.bad;
+import congnghephanmem.backend.entity.*;
+import congnghephanmem.backend.repository.*;
+import congnghephanmem.backend.dto.*;
+import congnghephanmem.backend.dto.ResidencyViews.*;
+import java.time.*;
 import java.security.Principal;
-import java.time.LocalDate;
 import java.util.*;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import static congnghephanmem.backend.dto.Input.bad;
 
 @Service
 @Transactional
 public class ResidencyService {
-    private final DirectoryQueries db;
+    private final ApartmentRepository apartments;
+    private final HouseholdBookRepository books;
+    private final HouseholdMembershipRepository members;
+    private final RepresentativeHistoryRepository representatives;
+    private final ResidentRepository residents;
+    private final ResidencyEventRepository events;
+    private final UserRepository users;
 
-    public ResidencyService(DirectoryQueries db) { this.db = db; }
-
-    private static final String APARTMENT = """
-            select a.id,a.code,a.floor,a.area,a.apartment_type apartmentType,a.status,
-              (select resident_name from representative_history r where r.apartment_id=a.id
-               and effective_date<=current_date and (end_date is null or end_date>current_date)) representativeName,
-              (select count(*) from household_books b join household_memberships m on m.household_book_id=b.id
-               where b.apartment_id=a.id and m.from_date<=current_date
-               and (m.to_date is null or m.to_date>current_date)) residentCount
-            """;
-
-    public Object apartments(Map<String,String> query) {
-        String code=query.get("code"), floor=query.get("floor"), type=query.get("apartmentType"), status=query.get("status");
-        return db.page(APARTMENT + """
-                 from apartments a where (? is null or locate(?,a.code)>0) and (? is null or a.floor=?)
-                 and (? is null or a.apartment_type=?) and (? is null or a.status=?)
-                ""","a.code,a.id",query,code,code,floor,floor,type,type,status,status);
+    public ResidencyService(ApartmentRepository apartments,HouseholdBookRepository books,HouseholdMembershipRepository members,
+                            RepresentativeHistoryRepository representatives,ResidentRepository residents,ResidencyEventRepository events,
+                            UserRepository users) {
+        this.apartments=apartments;
+        this.books=books;
+        this.members=members;
+        this.representatives=representatives;
+        this.residents=residents;
+        this.events=events;
+        this.users=users;
     }
 
-    public Map<String,Object> apartment(long id) {
-        return db.one(APARTMENT + ",a.notes,a.created_at createdAt from apartments a where a.id=?",id);
+    private ApartmentRow row(Apartment a) {
+        var day=LocalDate.now();
+        return new ApartmentRow(a.id,a.code,a.floor,a.area,a.apartmentType,a.status,
+                representatives.at(a.id,day).map(r -> r.residentName).orElse(null),members.countAt(a.id,day));
     }
 
-    public Object createApartment(Input input) {
-        long id=db.insert("""
-                insert into apartments(code,floor,area,apartment_type,status,notes) values(?,?,?,?,?,?)
-                """,input.text("code"),input.integer("floor"),input.decimal("area"),input.text("apartmentType"),
-                input.containsKey("status") ? input.text("status") : "VACANT",input.optional("notes"));
+    @Transactional(readOnly=true)
+    public ApiPage<ApartmentRow> apartments(Map<String,String> query) {
+        Short floor=null;
+        if (query.containsKey("floor")) {
+            try { floor=Short.valueOf(query.get("floor")); }
+            catch (NumberFormatException ex) { throw bad("floor"); }
+        }
+        var filter=Filters.<Apartment>contains(query.get("code"),"code").and(Filters.equal("floor",floor))
+                .and(Filters.equal("apartmentType",query.get("apartmentType"))).and(Filters.equal("status",query.get("status")));
+        return ApiPage.of(apartments.findAll(filter,ApiPage.request(query,"code")).map(this::row));
+    }
+
+    public ApartmentDetail apartment(long id) {
+        var a=apartments.findById(id).orElseThrow();
+        var row=row(a);
+        return new ApartmentDetail(a.id,a.code,a.floor,a.area,a.apartmentType,a.status,row.representativeName(),
+                row.residentCount(),a.notes,a.createdAt);
+    }
+
+    private void applyApartment(Apartment a,Input input,boolean create) {
+        if (create || input.containsKey("code")) a.code=input.text("code");
+        if (create || input.containsKey("floor")) {
+            long floor=input.integer("floor");
+            if (floor<1 || floor>30) throw bad("floor");
+            a.floor=(short)floor;
+        }
+        if (create || input.containsKey("area")) {
+            a.area=input.decimal("area");
+            if (a.area.doubleValue()<30 || a.area.doubleValue()>250) throw bad("area");
+        }
+        if (create || input.containsKey("apartmentType")) a.apartmentType=input.choice("apartmentType","1PN","2PN","3PN","Penthouse");
+        if (input.containsKey("status")) a.status=input.choice("status","VACANT","OCCUPIED");
+        if (input.containsKey("notes")) a.notes=input.optional("notes");
+    }
+
+    public ApartmentDetail createApartment(Input input) {
+        var a=new Apartment();
+        a.status="VACANT";
+        a.createdAt=LocalDateTime.now();
+        applyApartment(a,input,true);
+        return apartment(apartments.save(a).id);
+    }
+
+    public ApartmentDetail editApartment(long id,Input input) {
+        applyApartment(apartments.findById(id).orElseThrow(),input,false);
         return apartment(id);
     }
 
-    public Object editApartment(long id, Input input) {
-        var fields = new LinkedHashMap<String,Object>();
-        if (input.containsKey("code")) fields.put("code",input.text("code"));
-        if (input.containsKey("floor")) fields.put("floor",input.integer("floor"));
-        if (input.containsKey("area")) fields.put("area",input.decimal("area"));
-        if (input.containsKey("apartmentType")) fields.put("apartment_type",input.text("apartmentType"));
-        if (input.containsKey("status")) fields.put("status",input.text("status"));
-        if (input.containsKey("notes")) fields.put("notes",input.optional("notes"));
-        db.patch("apartments",id,fields);
-        return apartment(id);
+    public ApiPage<BookRow> books(long id,Map<String,String> query) {
+        if (!apartments.existsById(id)) throw new NoSuchElementException();
+        return ApiPage.of(books.findByApartmentId(id,ApiPage.request(query,"id")).map(BookRow::of));
     }
 
-    private static final String BOOK = """
-            select id,book_no bookNo,apartment_id apartmentId,issued_on issuedOn,
-                   closed_on closedOn,source_book_id sourceBookId from household_books
-            """;
-
-    public Object books(long id, Map<String,String> query) {
-        db.one("select id from apartments where id=?",id);
-        return db.page(BOOK + " where apartment_id=?","issued_on desc,id desc",query,id);
+    public BookDetail book(long id,LocalDate asOf) {
+        var b=books.findById(id).orElseThrow();
+        LocalDate day=asOf==null ? LocalDate.now() : asOf;
+        boolean live=!day.isBefore(b.issuedOn) && (b.closedOn==null || day.isBefore(b.closedOn));
+        return new BookDetail(b.id,b.bookNo,b.apartmentId,b.issuedOn,b.closedOn,b.sourceBookId,day,
+                live ? representatives.at(b.apartmentId,day).map(Representative::of).orElse(null) : null,
+                live ? members.membersAt(id,day) : List.of());
     }
 }

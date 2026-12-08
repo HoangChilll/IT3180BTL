@@ -40,4 +40,9 @@ public class ResidencyController {
     public Object books(@PathVariable long id, @RequestParam Map<String, String> query) {
         return service.books(id,query);
     }
+
+    @GetMapping("/household-books/{id}")
+    public Object book(@PathVariable long id, @RequestParam(required=false) LocalDate asOf) {
+        return service.book(id,asOf);
+    }
 }

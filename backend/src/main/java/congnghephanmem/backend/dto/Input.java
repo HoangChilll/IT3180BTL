@@ -4,7 +4,8 @@ import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.time.format.DateTimeParseException;
 import java.util.*;
-import static congnghephanmem.backend.repository.DirectoryQueries.bad;
+import org.springframework.http.HttpStatus;
+import org.springframework.web.server.ResponseStatusException;
 
 /** Preserves field presence for partial updates and validates JSON scalar types. */
 public class Input extends LinkedHashMap<String,Object> {
@@ -53,5 +54,9 @@ public class Input extends LinkedHashMap<String,Object> {
     public List<Input> objects(String key) {
         if (!(get(key) instanceof List<?> list)) throw bad(key);
         return list.stream().map(value -> object(key,value)).toList();
+    }
+
+    public static ResponseStatusException bad(String field) {
+        return new ResponseStatusException(HttpStatus.BAD_REQUEST,"Invalid " + field);
     }
 }
