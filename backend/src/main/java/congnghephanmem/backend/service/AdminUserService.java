@@ -45,4 +45,14 @@ public class AdminUserService {
                 input.optional("email"),input.optional("phone"));
         return detail(id);
     }
+
+    public Object edit(long id, Input input) {
+        var fields = new java.util.LinkedHashMap<String,Object>();
+        if (input.containsKey("fullName")) fields.put("full_name",input.text("fullName"));
+        if (input.containsKey("roleCode")) fields.put("role_code",input.text("roleCode"));
+        if (input.containsKey("email")) fields.put("email",input.optional("email"));
+        if (input.containsKey("phone")) fields.put("phone",input.optional("phone"));
+        db.patch("users",id,fields);
+        return detail(id);
+    }
 }

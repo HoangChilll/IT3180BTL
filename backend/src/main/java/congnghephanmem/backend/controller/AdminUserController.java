@@ -42,4 +42,9 @@ public class AdminUserController {
     public Object create(@RequestBody Input input) {
         return service.create(input);
     }
+
+    @PatchMapping("/users/{id}")
+    public Object edit(@PathVariable long id, @RequestBody Input input) {
+        return service.edit(id,input);
+    }
 }
