@@ -56,4 +56,9 @@ public class ResidencyController {
     public Object editBook(@PathVariable long id, @RequestBody Input input) {
         return service.editBook(id,input);
     }
+
+    @GetMapping("/apartments/{id}/representatives")
+    public Object representatives(@PathVariable long id, @RequestParam(required=false) LocalDate asOf, @RequestParam Map<String, String> query) {
+        return service.representatives(id,asOf,query);
+    }
 }

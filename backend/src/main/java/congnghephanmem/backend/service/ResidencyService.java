@@ -164,4 +164,9 @@ public class ResidencyService {
         if (books.overlaps(b.apartmentId,id,b.issuedOn,b.closedOn)) throw bad("overlapping books");
         return book(id,null);
     }
+
+    public ApiPage<Representative> representatives(long id,LocalDate asOf,Map<String,String> query) {
+        if (!apartments.existsById(id)) throw new NoSuchElementException();
+        return ApiPage.of(representatives.history(id,asOf,ApiPage.request(query,"effectiveDate")).map(Representative::of));
+    }
 }

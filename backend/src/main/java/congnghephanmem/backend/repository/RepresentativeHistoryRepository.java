@@ -20,4 +20,10 @@ public interface RepresentativeHistoryRepository extends JpaRepository<Represent
             and (r.endDate is null or r.endDate>:day)
             """)
     Optional<RepresentativeHistory> at(long apartment,LocalDate day);
+
+    @Query("""
+            from RepresentativeHistory r where r.apartmentId=:apartment and
+            (:day is null or (r.effectiveDate<=:day and (r.endDate is null or r.endDate>:day)))
+            """)
+    Page<RepresentativeHistory> history(long apartment,LocalDate day,Pageable page);
 }
