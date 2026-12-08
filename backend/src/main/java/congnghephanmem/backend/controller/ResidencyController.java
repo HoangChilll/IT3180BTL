@@ -100,4 +100,9 @@ public class ResidencyController {
     public Object recordEvent(@PathVariable long id, @RequestBody Input input) {
         return service.recordEvent(id,input);
     }
+
+    @GetMapping("/residency-events")
+    public Object eventHistory(@RequestParam Map<String, String> query, @RequestParam(required=false) LocalDate fromDate, @RequestParam(required=false) LocalDate toDate) {
+        return service.eventHistory(query,fromDate,toDate);
+    }
 }

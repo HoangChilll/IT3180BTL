@@ -361,4 +361,13 @@ public class ResidencyService {
         }
         return events.save(event);
     }
+
+    public ApiPage<ResidencyEvent> eventHistory(Map<String,String> query, LocalDate fromDate, LocalDate toDate) {
+        if (fromDate!=null && toDate!=null && toDate.isBefore(fromDate)) throw bad("date range");
+        var filter=Filters.<ResidencyEvent>equal("residentId",queryId(query,"residentId"))
+                .and(Filters.equal("apartmentId",queryId(query,"apartmentId"))).and(Filters.equal("eventType",query.get("eventType")))
+                .and((root,q,cb) -> fromDate==null ? null : cb.greaterThanOrEqualTo(root.get("fromDate"),fromDate))
+                .and((root,q,cb) -> toDate==null ? null : cb.lessThanOrEqualTo(root.get("fromDate"),toDate));
+        return ApiPage.of(events.findAll(filter,ApiPage.request(query,"id")));
+    }
 }
