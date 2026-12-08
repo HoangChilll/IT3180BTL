@@ -1,3 +1,5 @@
-public DataTranform{
+package congnghephanmem.backend.dto;
+
+public class DataTranform {
 
 }

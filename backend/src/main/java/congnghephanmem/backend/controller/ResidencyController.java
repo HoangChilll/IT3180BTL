@@ -1,0 +1,22 @@
+package congnghephanmem.backend.controller;
+
+import congnghephanmem.backend.dto.Input;
+import congnghephanmem.backend.service.ResidencyService;
+import org.springframework.http.HttpStatus;
+import org.springframework.web.bind.annotation.*;
+import java.time.LocalDate;
+import java.util.Map;
+
+@RestController
+public class ResidencyController {
+    private final ResidencyService service;
+
+    public ResidencyController(ResidencyService service) {
+        this.service = service;
+    }
+
+    @GetMapping("/apartments")
+    public Object apartments(@RequestParam Map<String, String> query) {
+        return service.apartments(query);
+    }
+}

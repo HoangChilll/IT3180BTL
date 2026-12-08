@@ -1,0 +1,35 @@
+package congnghephanmem.backend.service;
+
+import congnghephanmem.backend.dto.Input;
+import congnghephanmem.backend.repository.DirectoryQueries;
+import static congnghephanmem.backend.repository.DirectoryQueries.bad;
+import java.security.Principal;
+import java.time.LocalDate;
+import java.util.*;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+
+@Service
+@Transactional
+public class ResidencyService {
+    private final DirectoryQueries db;
+
+    public ResidencyService(DirectoryQueries db) { this.db = db; }
+
+    private static final String APARTMENT = """
+            select a.id,a.code,a.floor,a.area,a.apartment_type apartmentType,a.status,
+              (select resident_name from representative_history r where r.apartment_id=a.id
+               and effective_date<=current_date and (end_date is null or end_date>current_date)) representativeName,
+              (select count(*) from household_books b join household_memberships m on m.household_book_id=b.id
+               where b.apartment_id=a.id and m.from_date<=current_date
+               and (m.to_date is null or m.to_date>current_date)) residentCount
+            """;
+
+    public Object apartments(Map<String,String> query) {
+        String code=query.get("code"), floor=query.get("floor"), type=query.get("apartmentType"), status=query.get("status");
+        return db.page(APARTMENT + """
+                 from apartments a where (? is null or locate(?,a.code)>0) and (? is null or a.floor=?)
+                 and (? is null or a.apartment_type=?) and (? is null or a.status=?)
+                ""","a.code,a.id",query,code,code,floor,floor,type,type,status,status);
+    }
+}
