@@ -105,4 +105,9 @@ public class ResidencyController {
     public Object eventHistory(@RequestParam Map<String, String> query, @RequestParam(required=false) LocalDate fromDate, @RequestParam(required=false) LocalDate toDate) {
         return service.eventHistory(query,fromDate,toDate);
     }
+
+    @PatchMapping("/residency-events/{id}")
+    public Object endEvent(@PathVariable long id, @RequestBody Input input) {
+        return service.endEvent(id,input);
+    }
 }

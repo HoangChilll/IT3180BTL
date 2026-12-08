@@ -370,4 +370,12 @@ public class ResidencyService {
                 .and((root,q,cb) -> toDate==null ? null : cb.lessThanOrEqualTo(root.get("fromDate"),toDate));
         return ApiPage.of(events.findAll(filter,ApiPage.request(query,"id")));
     }
+
+    public ResidencyEvent endEvent(long id,Input input) {
+        var e=events.findById(id).orElseThrow();
+        LocalDate end=input.date("toDate");
+        if (e.eventType.equals("MOVE") || end.isBefore(e.fromDate)) throw bad("toDate");
+        e.toDate=end;
+        return e;
+    }
 }
