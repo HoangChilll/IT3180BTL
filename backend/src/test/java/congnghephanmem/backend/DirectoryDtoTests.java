@@ -56,11 +56,43 @@ class DirectoryDtoTests {
     @Test
     void rejectsInvalidTypedFiltersAndNullRequiredPatchFields() throws Exception {
         mvc.perform(get("/residents").param("residencyStatus", "UNKNOWN"))
-                .andExpect(status().isBadRequest());
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.statusCode").value(400))
+                .andExpect(jsonPath("$.message").value("Invalid residencyStatus"));
         mvc.perform(
                         patch("/apartments/1")
                                 .contentType(MediaType.APPLICATION_JSON)
                                 .content("{\"area\":null}"))
-                .andExpect(status().isBadRequest());
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.statusCode").value(400))
+                .andExpect(jsonPath("$.message").value("Invalid request body"));
+    }
+
+    @Test
+    void missingUserAndInvalidReportFormatReturnJsonErrors() throws Exception {
+        mvc.perform(get("/admin/users/-1"))
+                .andExpect(status().isNotFound())
+                .andExpect(jsonPath("$.statusCode").value(404))
+                .andExpect(jsonPath("$.message").value("User -1 not found"));
+        mvc.perform(get("/residency-events/1/declaration")
+                        .param("format", "docx").accept(MediaType.APPLICATION_PDF))
+                .andExpect(status().isBadRequest())
+                .andExpect(content().contentTypeCompatibleWith(MediaType.APPLICATION_JSON))
+                .andExpect(jsonPath("$.statusCode").value(400))
+                .andExpect(jsonPath("$.message").value("Invalid format"));
+    }
+
+    @Test
+    void duplicateApartmentReturnsConflict() throws Exception {
+        String code = UUID.randomUUID().toString().substring(0, 20);
+        String body = """
+                {"code":"%s","floor":1,"area":70,"apartmentType":"2PN"}
+                """.formatted(code);
+        mvc.perform(post("/apartments").contentType(MediaType.APPLICATION_JSON).content(body))
+                .andExpect(status().isCreated());
+        mvc.perform(post("/apartments").contentType(MediaType.APPLICATION_JSON).content(body))
+                .andExpect(status().isConflict())
+                .andExpect(jsonPath("$.statusCode").value(409))
+                .andExpect(jsonPath("$.message").value("Duplicate record"));
     }
 }

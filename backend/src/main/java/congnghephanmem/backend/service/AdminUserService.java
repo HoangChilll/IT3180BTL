@@ -4,6 +4,8 @@ import congnghephanmem.backend.dto.ApiPage;
 import congnghephanmem.backend.dto.request.*;
 import congnghephanmem.backend.dto.response.*;
 import congnghephanmem.backend.entity.User;
+import congnghephanmem.backend.exception.InvalidRequestException;
+import congnghephanmem.backend.exception.ResourceNotFoundException;
 import congnghephanmem.backend.repository.*;
 
 import org.springframework.security.crypto.password.PasswordEncoder;
@@ -57,8 +59,13 @@ public class AdminUserService {
                                                 u.status)));
     }
 
+    private User findUser(long id) {
+        return users.findById(id)
+                .orElseThrow(() -> new ResourceNotFoundException("User", id));
+    }
+
     public UserResponse detail(long id) {
-        return view(users.findById(id).orElseThrow());
+        return view(findUser(id));
     }
 
     public UserResponse create(CreateUserRequest input) {
@@ -66,7 +73,7 @@ public class AdminUserService {
         if (password.length() < 8
                 || password.codePoints().noneMatch(Character::isLetter)
                 || password.codePoints().noneMatch(Character::isDigit))
-            throw InvalidRequest.bad("initialPassword");
+            throw new InvalidRequestException("initialPassword");
         User u = new User();
         u.username = input.username();
         u.passwordHash = "{pbkdf2@SpringSecurity_v5_8}" + passwords.encode(password);
@@ -81,7 +88,7 @@ public class AdminUserService {
     }
 
     public UserResponse edit(long id, UpdateUserRequest input) {
-        User u = users.findById(id).orElseThrow();
+        User u = findUser(id);
         if (input.fullName != null) u.fullName = input.fullName;
         if (input.roleCode != null) u.roleCode = input.roleCode;
         if (input.email != null) u.email = input.email.orElse(null);
@@ -90,10 +97,10 @@ public class AdminUserService {
     }
 
     public UserResponse status(long id, UpdateUserStatusRequest input) {
-        User u = users.findById(id).orElseThrow();
+        User u = findUser(id);
         u.status = input.status();
         if ("LOCKED".equals(u.status) && (input.reason() == null || input.reason().isBlank()))
-            throw InvalidRequest.bad("reason");
+            throw new InvalidRequestException("reason");
         u.lockedReason = u.status.equals("LOCKED") ? input.reason() : null;
         return view(u);
     }

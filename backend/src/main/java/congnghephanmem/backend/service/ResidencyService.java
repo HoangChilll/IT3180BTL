@@ -1,11 +1,12 @@
 package congnghephanmem.backend.service;
 
-import static congnghephanmem.backend.service.InvalidRequest.bad;
-
 import congnghephanmem.backend.dto.*;
 import congnghephanmem.backend.dto.request.*;
 import congnghephanmem.backend.dto.response.*;
 import congnghephanmem.backend.entity.*;
+import congnghephanmem.backend.exception.InvalidRequestException;
+import congnghephanmem.backend.exception.ResourceNotFoundException;
+import congnghephanmem.backend.exception.ServiceUnavailableException;
 import congnghephanmem.backend.repository.*;
 
 import org.springframework.stereotype.Service;
@@ -69,7 +70,8 @@ public class ResidencyService {
     }
 
     public ApartmentResponse apartment(long id) {
-        var a = apartments.findById(id).orElseThrow();
+        var a = apartments.findById(id)
+                .orElseThrow(() -> new ResourceNotFoundException("Apartment", id));
         var row = row(a);
         return new ApartmentResponse(
                 a.id,
@@ -98,7 +100,8 @@ public class ResidencyService {
     }
 
     public ApartmentResponse editApartment(long id, UpdateApartmentRequest input) {
-        var a = apartments.findById(id).orElseThrow();
+        var a = apartments.findById(id)
+                .orElseThrow(() -> new ResourceNotFoundException("Apartment", id));
         if (input.code != null) a.code = input.code;
         if (input.floor != null) a.floor = input.floor;
         if (input.area != null) a.area = input.area;
@@ -109,14 +112,15 @@ public class ResidencyService {
     }
 
     public ApiPage<HouseholdBookSummaryResponse> books(long id, PaginationRequest query) {
-        if (!apartments.existsById(id)) throw new NoSuchElementException();
+        if (!apartments.existsById(id)) throw new ResourceNotFoundException("Apartment", id);
         return ApiPage.of(
                 books.findByApartmentId(id, ApiPage.request(query.page(), query.size(), "id"))
                         .map(HouseholdBookSummaryResponse::of));
     }
 
     public HouseholdBookResponse book(long id, LocalDate asOf) {
-        var b = books.findById(id).orElseThrow();
+        var b = books.findById(id)
+                .orElseThrow(() -> new ResourceNotFoundException("Household book", id));
         LocalDate day = asOf == null ? LocalDate.now() : asOf;
         boolean live =
                 !day.isBefore(b.issuedOn) && (b.closedOn == null || day.isBefore(b.closedOn));
@@ -142,8 +146,7 @@ public class ResidencyService {
 
     private long actor() {
         if (!users.existsById(auditUserId))
-            throw new org.springframework.web.server.ResponseStatusException(
-                    org.springframework.http.HttpStatus.SERVICE_UNAVAILABLE,
+            throw new ServiceUnavailableException(
                     "Configure RESIDENCY_AUDIT_USER_ID with an existing staff ID");
         return auditUserId;
     }
@@ -168,10 +171,11 @@ public class ResidencyService {
             Long source,
             RepresentativeRequest rep,
             long actor) {
-        apartments.lockById(apartment).orElseThrow();
+        apartments.lockById(apartment)
+                .orElseThrow(() -> new ResourceNotFoundException("Apartment", apartment));
         if (books.findByActiveApartmentId(apartment).isPresent()
                 || books.existsByApartmentIdAndClosedOnAfter(apartment, day))
-            throw bad("overlapping household books");
+            throw new InvalidRequestException("overlapping household books");
         var b = new HouseholdBook();
         b.apartmentId = apartment;
         b.bookNo = number;
@@ -191,17 +195,20 @@ public class ResidencyService {
     }
 
     public HouseholdBookResponse editBook(long id, UpdateHouseholdBookRequest input) {
-        var b = books.lockById(id).orElseThrow();
-        apartments.lockById(b.apartmentId).orElseThrow();
+        var b = books.lockById(id)
+                .orElseThrow(() -> new ResourceNotFoundException("Household book", id));
+        apartments.lockById(b.apartmentId)
+                .orElseThrow(() -> new ResourceNotFoundException("Apartment", b.apartmentId));
         if (input.bookNo != null) b.bookNo = input.bookNo;
         if (input.issuedOn != null) {
             var next = input.issuedOn;
-            if (members.existsByHouseholdBookIdAndFromDateBefore(id, next)) throw bad("issuedOn");
+            if (members.existsByHouseholdBookIdAndFromDateBefore(id, next))
+                throw new InvalidRequestException("issuedOn");
             if (next.isAfter(b.issuedOn)) {
                 representatives.at(b.apartmentId, b.issuedOn).ifPresent(first -> {
                     if (!first.effectiveDate.equals(b.issuedOn)
                             || (first.endDate != null && !next.isBefore(first.endDate))) {
-                        throw bad("issuedOn");
+                        throw new InvalidRequestException("issuedOn");
                     }
                     first.effectiveDate = next;
                 });
@@ -214,25 +221,26 @@ public class ResidencyService {
                     || (b.closedOn != null && !next.equals(b.closedOn))
                     || members.existsByHouseholdBookIdAndToDateIsNull(id)
                     || members.existsByHouseholdBookIdAndToDateAfter(id, next))
-                throw bad("closedOn");
+                throw new InvalidRequestException("closedOn");
             if (b.closedOn == null)
                 representatives
                         .findByActiveApartmentId(b.apartmentId)
                         .ifPresent(
                                 rep -> {
-                                    if (!next.isAfter(rep.effectiveDate)) throw bad("closedOn");
+                                    if (!next.isAfter(rep.effectiveDate))
+                                        throw new InvalidRequestException("closedOn");
                                     rep.endDate = next;
                                 });
             b.closedOn = next;
         }
         if (books.overlaps(b.apartmentId, id, b.issuedOn, b.closedOn))
-            throw bad("overlapping books");
+            throw new InvalidRequestException("overlapping books");
         return book(id, null);
     }
 
     public ApiPage<RepresentativeResponse> representatives(
             long id, LocalDate asOf, PaginationRequest query) {
-        if (!apartments.existsById(id)) throw new NoSuchElementException();
+        if (!apartments.existsById(id)) throw new ResourceNotFoundException("Apartment", id);
         return ApiPage.of(
                 representatives
                         .history(
@@ -243,20 +251,23 @@ public class ResidencyService {
     }
 
     private HouseholdBook writableBook(long id, LocalDate day) {
-        var b = books.lockById(id).orElseThrow();
-        if (b.closedOn != null || day.isBefore(b.issuedOn)) throw bad("book date");
+        var b = books.lockById(id)
+                .orElseThrow(() -> new ResourceNotFoundException("Household book", id));
+        if (b.closedOn != null || day.isBefore(b.issuedOn)) throw new InvalidRequestException("book date");
         return b;
     }
 
     private void endRepresentative(RepresentativeHistory rep, LocalDate day) {
-        if (!day.isAfter(rep.effectiveDate)) throw bad("effectiveDate");
+        if (!day.isAfter(rep.effectiveDate)) throw new InvalidRequestException("effectiveDate");
         rep.endDate = day;
         representatives.flush();
     }
 
     private HouseholdMembership endMember(long book, long resident, LocalDate day) {
-        var m = members.findByActiveResidentId(resident).orElseThrow(() -> bad("residentId"));
-        if (m.householdBookId != book || !day.isAfter(m.fromDate)) throw bad("membership date");
+        var m = members.findByActiveResidentId(resident)
+                .orElseThrow(() -> new InvalidRequestException("residentId"));
+        if (m.householdBookId != book || !day.isAfter(m.fromDate))
+            throw new InvalidRequestException("membership date");
         m.toDate = day;
         members.flush();
         return m;
@@ -266,7 +277,7 @@ public class ResidencyService {
             long book, Resident resident, LocalDate day, String relation, long actor) {
         if (members.findByActiveResidentId(resident.id).isPresent()
                 || members.existsByResidentIdAndToDateAfter(resident.id, day))
-            throw bad("overlapping memberships");
+            throw new InvalidRequestException("overlapping memberships");
         var m = new HouseholdMembership();
         m.householdBookId = book;
         m.residentId = resident.id;
@@ -297,7 +308,8 @@ public class ResidencyService {
             var changes = input.memberRelationships();
             for (var change : changes) endMember(id, change.residentId(), day);
             for (var change : changes) {
-                var resident = residents.lockById(change.residentId()).orElseThrow();
+                var resident = residents.lockById(change.residentId())
+                        .orElseThrow(() -> new ResourceNotFoundException("Resident", change.residentId()));
                 join(id, resident, day, change.relationship(), user);
             }
         }
@@ -314,10 +326,11 @@ public class ResidencyService {
         if (rep.isEmpty() || !moved.contains(rep.get().cccd)) return;
         endRepresentative(rep.get(), day);
         if (replacement != null) {
-            if (moved.contains(replacement.cccd())) throw bad("replacementRepresentative");
+            if (moved.contains(replacement.cccd()))
+                throw new InvalidRequestException("replacementRepresentative");
             registerRepresentative(source.apartmentId, day, replacement, user);
         } else if (members.existsByHouseholdBookIdAndToDateIsNull(source.id))
-            throw bad("replacementRepresentative");
+            throw new InvalidRequestException("replacementRepresentative");
     }
 
     public SplitHouseholdResponse split(long id, SplitHouseholdRequest input) {
@@ -325,13 +338,14 @@ public class ResidencyService {
         var source = writableBook(id, day);
         long target = input.targetApartmentId();
         var selected = input.members();
-        if (selected.isEmpty() || target == source.apartmentId) throw bad("split");
+        if (selected.isEmpty() || target == source.apartmentId) throw new InvalidRequestException("split");
         long user = actor();
         var dest = openBook(target, input.bookNo(), day, id, input.representative(), user);
         var moved = new ArrayList<Long>();
         var cards = new HashSet<String>();
         for (var member : selected) {
-            var r = residents.lockById(member.residentId()).orElseThrow();
+            var r = residents.lockById(member.residentId())
+                    .orElseThrow(() -> new ResourceNotFoundException("Resident", member.residentId()));
             endMember(id, r.id, day);
             join(dest.id, r, day, member.relationship(), user);
             r.apartmentId = target;
@@ -374,7 +388,8 @@ public class ResidencyService {
             return ResidentResponse.of(
                     s.resident(), s.apartmentId(), s.relationship(), s.status(), s.bookId());
         }
-        var r = residents.findById(id).orElseThrow();
+        var r = residents.findById(id)
+                .orElseThrow(() -> new ResourceNotFoundException("Resident", id));
         return ResidentResponse.of(r, r.apartmentId, r.relationship, r.residencyStatus, null);
     }
 
@@ -382,10 +397,12 @@ public class ResidencyService {
         var day = input.fromDate();
         var b = writableBook(id, day);
         if ((input.residentId() != null) == (input.newResident() != null))
-            throw bad("residentId/newResident");
+            throw new InvalidRequestException("residentId/newResident");
         Resident r;
-        if (input.residentId() != null) r = residents.lockById(input.residentId()).orElseThrow();
-        else {
+        if (input.residentId() != null) {
+            r = residents.lockById(input.residentId())
+                    .orElseThrow(() -> new ResourceNotFoundException("Resident", input.residentId()));
+        } else {
             r = new Resident();
             var person = input.newResident();
             r.fullName = person.fullName();
@@ -410,7 +427,8 @@ public class ResidencyService {
     }
 
     public ResidentResponse editResident(long id, UpdateResidentRequest input) {
-        var r = residents.lockById(id).orElseThrow();
+        var r = residents.lockById(id)
+                .orElseThrow(() -> new ResourceNotFoundException("Resident", id));
         if (input.fullName != null) r.fullName = input.fullName;
         if (input.cccd != null) r.cccd = input.cccd;
         if (input.dob != null) r.dob = input.dob;
@@ -421,7 +439,8 @@ public class ResidencyService {
     }
 
     public ResidencyEventResponse recordEvent(long id, CreateResidencyEventRequest input) {
-        var r = residents.lockById(id).orElseThrow();
+        var r = residents.lockById(id)
+                .orElseThrow(() -> new ResourceNotFoundException("Resident", id));
         LocalDate day = input.fromDate();
         String type = input.eventType();
         var source =
@@ -436,8 +455,8 @@ public class ResidencyService {
                                 org.springframework.data.domain.Pageable.unpaged())
                         .stream()
                         .findFirst()
-                        .orElseThrow(() -> bad("fromDate"));
-        if (source.bookId() == null) throw bad("no membership on fromDate");
+                        .orElseThrow(() -> new InvalidRequestException("fromDate"));
+        if (source.bookId() == null) throw new InvalidRequestException("no membership on fromDate");
         var event = new ResidencyEvent();
         event.residentId = id;
         event.apartmentId = source.apartmentId();
@@ -449,17 +468,18 @@ public class ResidencyService {
         if (type.equals("MOVE")) {
             if ((input.toDate() != null)
                     || (input.destinationApartmentId() != null)
-                            != (input.destinationRelationship() != null)) throw bad("move fields");
+                            != (input.destinationRelationship() != null))
+                throw new InvalidRequestException("move fields");
             var b = writableBook(source.bookId(), day);
             endMember(b.id, id, day);
             handleDeparture(
                     b, day, Set.of(r.cccd), input.replacementRepresentative(), event.recordedBy);
             if (input.destinationApartmentId() != null) {
                 long target = input.destinationApartmentId();
-                if (target == b.apartmentId) throw bad("destinationApartmentId");
+                if (target == b.apartmentId) throw new InvalidRequestException("destinationApartmentId");
                 var dest =
                         books.findByActiveApartmentId(target)
-                                .orElseThrow(() -> bad("destination household"));
+                                .orElseThrow(() -> new InvalidRequestException("destination household"));
                 writableBook(dest.id, day);
                 r.apartmentId = target;
                 if (!"TEMPORARY".equals(r.residencyStatus)) r.residencyStatus = "PERMANENT";
@@ -470,10 +490,11 @@ public class ResidencyService {
         } else {
             if ((input.destinationApartmentId() != null)
                     || (input.destinationRelationship() != null)
-                    || (input.replacementRepresentative() != null)) throw bad("event fields");
+                    || (input.replacementRepresentative() != null))
+                throw new InvalidRequestException("event fields");
             if (input.toDate() != null) {
                 event.toDate = input.toDate();
-                if (event.toDate.isBefore(day)) throw bad("toDate");
+                if (event.toDate.isBefore(day)) throw new InvalidRequestException("toDate");
             }
         }
         return ResidencyEventResponse.of(events.save(event));
@@ -482,7 +503,7 @@ public class ResidencyService {
     public ApiPage<ResidencyEventResponse> eventHistory(
             ResidencyEventSearchRequest query, LocalDate fromDate, LocalDate toDate) {
         if (fromDate != null && toDate != null && toDate.isBefore(fromDate))
-            throw bad("date range");
+            throw new InvalidRequestException("date range");
         var filter =
                 Filters.<ResidencyEvent>equal("residentId", query.residentId())
                         .and(Filters.equal("apartmentId", query.apartmentId()))
@@ -505,21 +526,26 @@ public class ResidencyService {
     }
 
     public ResidencyEventResponse endEvent(long id, EndResidencyEventRequest input) {
-        var e = events.findById(id).orElseThrow();
+        var e = events.findById(id)
+                .orElseThrow(() -> new ResourceNotFoundException("Residency event", id));
         LocalDate end = input.toDate();
-        if (e.eventType.equals("MOVE") || end.isBefore(e.fromDate)) throw bad("toDate");
+        if (e.eventType.equals("MOVE") || end.isBefore(e.fromDate))
+            throw new InvalidRequestException("toDate");
         e.toDate = end;
         return ResidencyEventResponse.of(e);
     }
 
     public org.springframework.http.ResponseEntity<byte[]> declaration(long id, String format) {
-        if (!"pdf".equalsIgnoreCase(format)) throw bad("format");
-        var e = events.findById(id).orElseThrow();
-        if (e.eventType.equals("MOVE")) throw bad("eventType");
+        if (!"pdf".equalsIgnoreCase(format)) throw new InvalidRequestException("format");
+        var e = events.findById(id)
+                .orElseThrow(() -> new ResourceNotFoundException("Residency event", id));
+        if (e.eventType.equals("MOVE")) throw new InvalidRequestException("eventType");
         return ResidencyExports.declaration(
                 e,
-                residents.findById(e.residentId).orElseThrow(),
-                apartments.findById(e.apartmentId).orElseThrow());
+                residents.findById(e.residentId)
+                        .orElseThrow(() -> new ResourceNotFoundException("Resident", e.residentId)),
+                apartments.findById(e.apartmentId)
+                        .orElseThrow(() -> new ResourceNotFoundException("Apartment", e.apartmentId)));
     }
 
     private org.springframework.data.domain.Page<RosterRowResponse> rosterPage(
@@ -568,7 +594,7 @@ public class ResidencyService {
             return org.springframework.http.ResponseEntity.ok(
                     new RosterResponse(day, ApiPage.of(page)));
         }
-        if (!"xlsx".equals(format)) throw bad("format");
+        if (!"xlsx".equals(format)) throw new InvalidRequestException("format");
         return ResidencyExports.roster(
                 day,
                 consumer -> {
