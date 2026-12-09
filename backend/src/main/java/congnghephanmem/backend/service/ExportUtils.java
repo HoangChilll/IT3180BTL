@@ -98,8 +98,13 @@ public final class ExportUtils {
             for (int c = 0; c < cols.size(); c++) {
                 String cellRef = colName(c) + (r + 1);
                 String val = cols.get(c) == null ? "" : cols.get(c);
-                sb.append("<c r=\"").append(cellRef).append("\" t=\"inlineStr\"><is><t>")
-                        .append(escapeXml(val)).append("</t></is></c>");
+                if (val.matches("-?\\d+(\\.\\d+)?")) {
+                    sb.append("<c r=\"").append(cellRef).append("\"><v>")
+                            .append(val).append("</v></c>");
+                } else {
+                    sb.append("<c r=\"").append(cellRef).append("\" t=\"inlineStr\"><is><t>")
+                            .append(escapeXml(val)).append("</t></is></c>");
+                }
             }
             sb.append("</row>");
         }

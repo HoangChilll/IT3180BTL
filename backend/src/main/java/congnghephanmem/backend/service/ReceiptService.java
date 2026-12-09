@@ -44,6 +44,7 @@ import org.springframework.data.domain.Pageable;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.transaction.support.TransactionTemplate;
 
 /**
  * Service implementing debt lookup, receipt creation, receipt queries, and PDF printing (C01-C05).
@@ -61,6 +62,7 @@ public class ReceiptService {
     private final ReceiptRepository receiptRepository;
     private final ReceiptItemRepository receiptItemRepository;
     private final ReceiptSequenceRepository receiptSequenceRepository;
+    private final TransactionTemplate transactionTemplate;
 
     public ReceiptService(
             ApartmentRepository apartmentRepository,
@@ -70,7 +72,8 @@ public class ReceiptService {
             DonationCampaignRepository donationCampaignRepository,
             ReceiptRepository receiptRepository,
             ReceiptItemRepository receiptItemRepository,
-            ReceiptSequenceRepository receiptSequenceRepository
+            ReceiptSequenceRepository receiptSequenceRepository,
+            TransactionTemplate transactionTemplate
     ) {
         this.apartmentRepository = apartmentRepository;
         this.representativeHistoryRepository = representativeHistoryRepository;
@@ -80,6 +83,7 @@ public class ReceiptService {
         this.receiptRepository = receiptRepository;
         this.receiptItemRepository = receiptItemRepository;
         this.receiptSequenceRepository = receiptSequenceRepository;
+        this.transactionTemplate = transactionTemplate;
     }
 
     public record CreateReceiptResult(ReceiptResponse receipt, boolean created) {}
@@ -140,8 +144,34 @@ public class ReceiptService {
         );
     }
 
-    @Transactional
     public CreateReceiptResult createReceipt(
+            String idempotencyKey,
+            CreateReceiptRequest request,
+            Long cashierId,
+            String cashierName
+    ) {
+        try {
+            return runCreateReceipt(idempotencyKey, request, cashierId, cashierName);
+        } catch (DataIntegrityViolationException e) {
+            return runCreateReceipt(idempotencyKey, request, cashierId, cashierName);
+        } catch (ApiException e) {
+            if (!"OVERPAYMENT".equals(e.getCode())) {
+                throw e;
+            }
+            return runCreateReceipt(idempotencyKey, request, cashierId, cashierName);
+        }
+    }
+
+    private CreateReceiptResult runCreateReceipt(
+            String idempotencyKey,
+            CreateReceiptRequest request,
+            Long cashierId,
+            String cashierName
+    ) {
+        return transactionTemplate.execute(s -> createReceiptTx(idempotencyKey, request, cashierId, cashierName));
+    }
+
+    private CreateReceiptResult createReceiptTx(
             String idempotencyKey,
             CreateReceiptRequest request,
             Long cashierId,
@@ -193,19 +223,7 @@ public class ReceiptService {
         receipt.note = request.note();
         receipt.allowPublicDisclosure = Boolean.TRUE.equals(request.allowPublicDisclosure());
 
-        Receipt savedReceipt;
-        try {
-            savedReceipt = receiptRepository.save(receipt);
-        } catch (DataIntegrityViolationException ex) {
-            Receipt existing = receiptRepository.findByRequestKey(idempotencyKey)
-                    .orElseThrow(() -> ex);
-            List<ReceiptItem> existingItems = receiptItemRepository.findByReceiptIdOrderByIdAsc(existing.id);
-            if (!matchesPayload(existing, existingItems, request)) {
-                throw new ApiException(HttpStatus.CONFLICT, "IDEMPOTENCY_CONFLICT",
-                        "Idempotency-Key đã được sử dụng cho nội dung khác");
-            }
-            return new CreateReceiptResult(toReceiptResponse(existing, existingItems), false);
-        }
+        Receipt savedReceipt = receiptRepository.save(receipt);
 
         for (ReceiptItem item : pendingItems) {
             item.receiptId = savedReceipt.id;
@@ -358,19 +376,9 @@ public class ReceiptService {
 
     private String nextReceiptNo(YearMonth ym) {
         LocalDate periodDate = ym.atDay(1);
-        ReceiptSequence seq = receiptSequenceRepository.findLockedByPeriod(periodDate).orElse(null);
-        if (seq == null) {
-            try {
-                ReceiptSequence created = new ReceiptSequence();
-                created.period = periodDate;
-                created.lastValue = (short) 0;
-                receiptSequenceRepository.save(created);
-            } catch (DataIntegrityViolationException ignored) {
-                // Concurrent transaction inserted the row first
-            }
-            seq = receiptSequenceRepository.findLockedByPeriod(periodDate)
-                    .orElseThrow(() -> new IllegalStateException("Không thể khóa sequence phiếu thu kỳ " + ym));
-        }
+        receiptSequenceRepository.insertIfAbsent(periodDate);
+        ReceiptSequence seq = receiptSequenceRepository.findLockedByPeriod(periodDate)
+                .orElseThrow(() -> new IllegalStateException("Không thể khóa sequence phiếu thu kỳ " + ym));
         if (seq.lastValue >= 9999) {
             throw new ApiException(HttpStatus.CONFLICT, "RECEIPT_SEQUENCE_EXHAUSTED",
                     "Đã đạt giới hạn 9999 phiếu thu trong tháng " + ym);
@@ -409,6 +417,9 @@ public class ReceiptService {
             if (line.sourceKind() == null || line.sourceId() == null
                     || line.amount() == null || line.amount().compareTo(BigDecimal.ZERO) <= 0) {
                 throw new ApiException(HttpStatus.BAD_REQUEST, "INVALID_AMOUNT", "Số tiền mỗi dòng phải lớn hơn 0");
+            }
+            if (line.amount().stripTrailingZeros().scale() > 0) {
+                throw new ApiException(HttpStatus.BAD_REQUEST, "INVALID_AMOUNT", "Số tiền phải là số nguyên VND");
             }
             String key = line.sourceKind() + ":" + line.sourceId();
             if (!seenKeys.add(key)) {
