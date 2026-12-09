@@ -1,8 +1,10 @@
-public class ErrorRespone {
+package congnghephanmem.backend.dto.response;
+
+public class ErrorResponse {
     private String message;
     private int statusCode;
 
-    public ErrorRespone(String message, int statusCode) {
+    public ErrorResponse(String message, int statusCode) {
         this.message = message;
         this.statusCode = statusCode;
     }

@@ -1,7 +1,10 @@
 package congnghephanmem.backend.entity;
 
+import congnghephanmem.backend.enums.PaymentStatus;
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
+import jakarta.persistence.EnumType;
+import jakarta.persistence.Enumerated;
 import jakarta.persistence.GeneratedValue;
 import jakarta.persistence.GenerationType;
 import jakarta.persistence.Id;
@@ -11,7 +14,9 @@ import java.time.LocalDate;
 import java.time.LocalDateTime;
 import org.hibernate.annotations.DynamicInsert;
 import org.hibernate.annotations.Generated;
+import org.hibernate.annotations.JdbcTypeCode;
 import org.hibernate.generator.EventType;
+import org.hibernate.type.SqlTypes;
 
 @Entity
 @Table(name = "utility_bills")
@@ -41,8 +46,10 @@ public class UtilityBill {
     public BigDecimal paidAmount;
 
     @Generated(event = {EventType.INSERT, EventType.UPDATE})
+    @Enumerated(EnumType.STRING)
+    @JdbcTypeCode(SqlTypes.VARCHAR)
     @Column(name = "status", length = 7, insertable = false, updatable = false)
-    public String status;
+    public PaymentStatus status;
 
     @Column(name = "note", length = 255)
     public String note;
