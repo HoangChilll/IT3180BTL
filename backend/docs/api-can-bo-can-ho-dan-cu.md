@@ -60,7 +60,7 @@ Một căn hộ có thể có nhiều sổ kế tiếp nhau. Người đại di�
 
 Trong A20, `newResident` cần `fullName`, `cccd` (chuỗi 12 chữ số), `dob` và `gender`; có thể thêm `phone`, `occupation`. Trường `relationship` nhận `HEAD`, `SPOUSE`, `CHILD`, `PARENT` hoặc `OTHER`.
 
-## 5. Biến động và báo cáo cư trú
+## 5. Biến động  báo cáo cư trú
 
 | Mã và API | Dùng khi nào | Dữ liệu gửi và kết quả |
 |---|---|---|
