@@ -215,14 +215,17 @@ public class ReceiptService {
             totalAmount = totalAmount.add(line.amount());
         }
 
+        // Cắt về giây như giá trị DB lưu (MySQL làm tròn phần lẻ giây, có thể đẩy sang ngày hoặc tháng sau),
+        // và lấy tháng của số phiếu từ chính thời điểm thu để hai giá trị luôn khớp nhau.
+        LocalDateTime paidAtUtc = LocalDateTime.now(ZoneOffset.UTC).withNano(0);
         Receipt receipt = new Receipt();
-        receipt.receiptNo = nextReceiptNo(YearMonth.now(VN_ZONE));
+        receipt.receiptNo = nextReceiptNo(YearMonth.from(toVnOffsetDateTime(paidAtUtc)));
         receipt.requestKey = idempotencyKey;
         receipt.apartmentId = apartment.id;
         receipt.apartmentCodeSnapshot = apartment.code;
         receipt.payerName = request.payerName().trim();
         receipt.paymentMethod = request.paymentMethod();
-        receipt.paymentDate = LocalDateTime.now(ZoneOffset.UTC);
+        receipt.paymentDate = paidAtUtc;
         receipt.totalAmount = totalAmount;
         receipt.cashierId = cashierId;
         receipt.cashierNameSnapshot = cashierName;
