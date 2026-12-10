@@ -1,6 +1,10 @@
 package congnghephanmem.backend.exception;
 
+import congnghephanmem.backend.controller.ReceiptController;
+import congnghephanmem.backend.controller.ReportController;
 import java.util.Map;
+import org.springframework.core.Ordered;
+import org.springframework.core.annotation.Order;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.MissingRequestHeaderException;
@@ -11,8 +15,13 @@ import org.springframework.web.method.annotation.MethodArgumentTypeMismatchExcep
 
 /**
  * Translates business and request-binding exceptions into {code, message} JSON responses.
+ *
+ * <p>Scoped to the collections/report controllers and ordered first: otherwise the residency branch's
+ * {@code ApiExceptionHandler}, which handles {@code Exception.class}, is consulted first and turns every
+ * {@link ApiException} into a 500.
  */
-@RestControllerAdvice
+@RestControllerAdvice(assignableTypes = {ReceiptController.class, ReportController.class})
+@Order(Ordered.HIGHEST_PRECEDENCE)
 public class GlobalExceptionHandler {
 
     @ExceptionHandler(ApiException.class)
