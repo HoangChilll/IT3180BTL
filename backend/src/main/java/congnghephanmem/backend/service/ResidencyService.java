@@ -8,6 +8,7 @@ import congnghephanmem.backend.exception.InvalidRequestException;
 import congnghephanmem.backend.exception.ResourceNotFoundException;
 import congnghephanmem.backend.exception.ServiceUnavailableException;
 import congnghephanmem.backend.repository.*;
+import congnghephanmem.backend.util.VnTime;
 
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -44,7 +45,7 @@ public class ResidencyService {
     }
 
     private ApartmentSummaryResponse row(Apartment a) {
-        var day = LocalDate.now();
+        var day = VnTime.today();
         return new ApartmentSummaryResponse(
                 a.id,
                 a.code,
@@ -83,13 +84,13 @@ public class ResidencyService {
                 row.representativeName(),
                 row.residentCount(),
                 a.notes,
-                a.createdAt);
+                VnTime.fromUtc(a.createdAt));
     }
 
     public ApartmentResponse createApartment(CreateApartmentRequest input) {
         var a = new Apartment();
         a.status = "VACANT";
-        a.createdAt = LocalDateTime.now();
+        a.createdAt = VnTime.nowUtc();
         a.code = input.code();
         a.floor = input.floor();
         a.area = input.area();
@@ -121,7 +122,7 @@ public class ResidencyService {
     public HouseholdBookResponse book(long id, LocalDate asOf) {
         var b = books.findById(id)
                 .orElseThrow(() -> new ResourceNotFoundException("Household book", id));
-        LocalDate day = asOf == null ? LocalDate.now() : asOf;
+        LocalDate day = asOf == null ? VnTime.today() : asOf;
         boolean live =
                 !day.isBefore(b.issuedOn) && (b.closedOn == null || day.isBefore(b.closedOn));
         return new HouseholdBookResponse(
@@ -182,7 +183,7 @@ public class ResidencyService {
         b.issuedOn = day;
         b.sourceBookId = source;
         b.createdBy = actor;
-        b.createdAt = LocalDateTime.now();
+        b.createdAt = VnTime.nowUtc();
         books.save(b);
         registerRepresentative(apartment, day, rep, actor);
         return b;
@@ -309,7 +310,7 @@ public class ResidencyService {
         m.fromDate = day;
 
         m.recordedBy = actor;
-        m.createdAt = LocalDateTime.now();
+        m.createdAt = VnTime.nowUtc();
         resident.relationship = relation;
         return members.save(m);
     }
@@ -384,7 +385,7 @@ public class ResidencyService {
     public ApiPage<ResidentSummaryResponse> residents(ResidentSearchRequest query) {
         var result =
                 residents.snapshots(
-                        LocalDate.now(),
+                        VnTime.today(),
                         null,
                         query.q(),
                         query.apartmentId(),
@@ -398,7 +399,7 @@ public class ResidencyService {
         var snapshot =
                 residents
                         .snapshots(
-                                LocalDate.now(),
+                                VnTime.today(),
                                 id,
                                 null,
                                 null,
@@ -435,7 +436,7 @@ public class ResidencyService {
             r.gender = person.gender();
             r.phone = person.phone();
             r.occupation = person.occupation();
-            r.createdAt = LocalDateTime.now();
+            r.createdAt = VnTime.nowUtc();
         }
         r.apartmentId = b.apartmentId;
         r.relationship = input.relationship();
@@ -488,7 +489,7 @@ public class ResidencyService {
         event.fromDate = day;
         event.reason = input.reason();
         event.recordedBy = actor();
-        event.createdAt = LocalDateTime.now();
+        event.createdAt = VnTime.nowUtc();
         if (type.equals("MOVE")) {
             if ((input.toDate() != null)
                     || (input.destinationApartmentId() != null)
@@ -605,7 +606,7 @@ public class ResidencyService {
     @Transactional(readOnly = true)
     public org.springframework.http.ResponseEntity<?> roster(
             LocalDate asOf, String format, RosterSearchRequest query) {
-        var day = asOf == null ? LocalDate.now() : asOf;
+        var day = asOf == null ? VnTime.today() : asOf;
         Long apartment = query.apartmentId();
         String status = query.residencyStatus();
         if ("json".equals(format)) {
@@ -641,7 +642,7 @@ public class ResidencyService {
         entry.fromDate = day;
         entry.reason = "Đăng ký thành viên tạm trú";
         entry.recordedBy = actor;
-        entry.createdAt = LocalDateTime.now();
+        entry.createdAt = VnTime.nowUtc();
         events.save(entry);
     }
 }

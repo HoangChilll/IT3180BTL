@@ -1,7 +1,7 @@
 package congnghephanmem.backend.dto.response;
 
 import java.math.BigDecimal;
-import java.time.LocalDateTime;
+import java.time.OffsetDateTime;
 
 public record ApartmentResponse(
         Long id,
@@ -13,4 +13,4 @@ public record ApartmentResponse(
         String representativeName,
         long residentCount,
         String notes,
-        LocalDateTime createdAt) {}
+        OffsetDateTime createdAt) {}

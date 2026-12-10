@@ -4,10 +4,10 @@ Trên nhánh `feat/residency-admin`, `AdminUserController` phụ trách tài kho
 
 ## Quy ước khi gọi
 
-- Các đường dẫn dưới đây tính từ địa chỉ backend, ví dụ `http://localhost:8080/admin/roles` khi chạy local với cổng mặc định. Phiên bản hiện tại cho phép gọi trực tiếp, chưa yêu cầu đăng nhập.
+- Mọi đường dẫn dưới đây có thêm tiền tố chung `/api/v1` như các nhánh khác, ví dụ A01 là `http://localhost:8080/api/v1/admin/roles` khi chạy local với cổng mặc định. Phiên bản hiện tại cho phép gọi trực tiếp, chưa yêu cầu đăng nhập.
 - `GET` nhận bộ lọc qua query string. `POST` và `PATCH` nhận body JSON với `Content-Type: application/json`. Khi thành công, `POST` trả `201`; các thao tác đọc và cập nhật trả `200`.
-- Ngày dùng định dạng `YYYY-MM-DD`. Danh sách phân trang nhận `page` từ 0 và `size` từ 1, mặc định là `page=0&size=20`. Kết quả gồm `items`, `page`, `size`, `totalItems` và `totalPages`.
-- Khi có lỗi, API trả JSON gồm `statusCode` và `message`, kể cả khi tải PDF hoặc Excel. Ví dụ, tạo căn hộ có mã đã tồn tại trả HTTP `409` với `{"statusCode":409,"message":"Duplicate record"}`.
+- Ngày dùng định dạng `YYYY-MM-DD`. Thời điểm như `createdAt`, `lastLoginAt` trả theo giờ Việt Nam, dạng `2026-12-08T10:30:00+07:00`. Danh sách phân trang nhận `page` từ 0 và `size` từ 1, mặc định là `page=0&size=20`. Kết quả gồm `items`, `page`, `size`, `totalElements` và `totalPages`.
+- Khi có lỗi, API trả JSON gồm `code`, `message` và `statusCode`, kể cả khi tải PDF hoặc Excel. `code` là `INVALID_REQUEST` cho lỗi `400`, `DUPLICATE_RECORD` khi trùng dữ liệu, còn lại là tên trạng thái HTTP như `NOT_FOUND`. Ví dụ, tạo căn hộ có mã đã tồn tại trả HTTP `409` với `{"code":"DUPLICATE_RECORD","message":"Duplicate record","statusCode":409}`.
 - Khi sửa một phần bằng `PATCH`, chỉ gửi các trường cần đổi. Ví dụ, `{"phone":null}` trong A05 sẽ xóa số điện thoại, còn `{"fullName":"Nguyễn Minh An"}` chỉ đổi họ tên.
 - Các thao tác cần lưu cán bộ thực hiện lấy ID từ `RESIDENCY_AUDIT_USER_ID`. Mặc định là `4` theo dữ liệu mẫu. ID này phải tồn tại trong bảng `users`.
 
@@ -82,6 +82,6 @@ Với cả hai trường hợp `MOVE`, dùng `replacementRepresentative` khi ng�
 
 - **Bàn giao một căn mới** · Tạo căn bằng A09 → lấy ID căn để mở sổ bằng A13 → lấy ID sổ để thêm từng thành viên bằng A20 → dùng A12 kiểm tra sổ sau khi nhập.
 - **In phiếu tạm vắng** · Tìm người bằng A18 → dùng ID cư dân để ghi sự kiện `ABSENT` bằng A22 → dùng **ID sự kiện** để tải PDF bằng A25 → khi người đó trở về, cập nhật ngày kết thúc bằng A24.
-- **Chốt danh sách cuối tháng** · Gọi `GET /residency-reports/roster?asOf=2026-11-30&apartmentId=1` để xem danh sách. Thêm `&format=xlsx` vào cùng URL để tải Excel với đúng bộ lọc đó.
+- **Chốt danh sách cuối tháng** · Gọi `GET /api/v1/residency-reports/roster?asOf=2026-11-30&apartmentId=1` để xem danh sách. Thêm `&format=xlsx` vào cùng URL để tải Excel với đúng bộ lọc đó.
 
 **Lỗi đã ghi nhận trên bản `cb214cd`.** Với cư dân vào sổ theo diện tạm trú, A24 có thể đã kết thúc đợt tạm trú và A19 hiển thị `PERMANENT`. Nếu sau đó tách sổ bằng A17, trạng thái có thể trở lại `TEMPORARY` dù cán bộ chưa khai báo đợt mới. Cần đối chiếu trường hợp này khi kiểm tra báo cáo sau tách sổ.

@@ -7,12 +7,12 @@ import congnghephanmem.backend.entity.User;
 import congnghephanmem.backend.exception.InvalidRequestException;
 import congnghephanmem.backend.exception.ResourceNotFoundException;
 import congnghephanmem.backend.repository.*;
+import congnghephanmem.backend.util.VnTime;
 
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
-import java.time.LocalDateTime;
 
 @Service
 @Transactional
@@ -37,8 +37,8 @@ public class AdminUserService {
                 u.email,
                 u.phone,
                 u.lockedReason,
-                u.createdAt,
-                u.lastLoginAt);
+                VnTime.fromUtc(u.createdAt),
+                VnTime.fromUtc(u.lastLoginAt));
     }
 
     @Transactional(readOnly = true)
@@ -81,7 +81,7 @@ public class AdminUserService {
         u.roleCode = input.roleCode();
         u.status = "ACTIVE";
         u.failedAttempts = 0;
-        u.createdAt = LocalDateTime.now();
+        u.createdAt = VnTime.nowUtc();
         u.email = input.email();
         u.phone = input.phone();
         return view(users.saveAndFlush(u));

@@ -4,6 +4,7 @@ import com.lowagie.text.*;
 import com.lowagie.text.pdf.*;
 
 import congnghephanmem.backend.entity.*;
+import congnghephanmem.backend.util.VnTime;
 
 import org.springframework.http.*;
 
@@ -49,7 +50,7 @@ public final class ResidencyExports {
             document.add(
                     new Paragraph(
                             "Ngày ghi nhận: "
-                                    + e.createdAt.toLocalDate()
+                                    + VnTime.fromUtc(e.createdAt).toLocalDate()
                                     + "     Cán bộ ghi nhận: "
                                     + e.recordedBy,
                             body));
