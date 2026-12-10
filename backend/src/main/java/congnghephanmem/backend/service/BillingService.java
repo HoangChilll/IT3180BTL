@@ -128,9 +128,11 @@ public class BillingService {
         this.auditUserId = auditUserId;
     }
 
-    /** Trang mặc định 0, 20 dòng; tối đa 100 dòng mỗi trang. */
+    /** Trang mặc định 0, 20 dòng; tối đa 100 dòng mỗi trang. Số trang được giới hạn để offset không tràn {@code int}. */
     public static Pageable pageable(int page, int size) {
-        return PageRequest.of(Math.max(0, page), Math.min(MAX_PAGE_SIZE, Math.max(1, size)));
+        int safeSize = Math.min(MAX_PAGE_SIZE, Math.max(1, size));
+        int safePage = Math.min(Math.max(0, page), Integer.MAX_VALUE / safeSize - 1);
+        return PageRequest.of(safePage, safeSize);
     }
 
     // =====================================================================
@@ -408,8 +410,11 @@ public class BillingService {
     }
 
     /**
-     * V2-B04: sửa chủ xe, nhãn hiệu hoặc ngừng gửi xe. Ngừng gửi cần cả {@code status=INACTIVE} và {@code endDate};
-     * gửi {@code status=ACTIVE} cho xe đã ngừng sẽ gửi lại xe và xóa {@code endDate}.
+     * V2-B04: sửa chủ xe, nhãn hiệu hoặc ngừng gửi xe. Ngừng gửi cần cả {@code status=INACTIVE} và {@code endDate}.
+     *
+     * <p>Gửi {@code status=ACTIVE} cho xe đã ngừng là gửi lại xe: {@code registeredDate} thành ngày hôm nay và
+     * {@code endDate} được xóa. Bảng {@code vehicles} chỉ lưu một khoảng gửi xe, nên giữ ngày đăng ký cũ sẽ làm các
+     * tháng đã ngừng bị tính phí khi B07 lập bù những kỳ đó.
      */
     @Transactional
     public VehicleDetail updateVehicle(long id, UpdateVehicle input) {
@@ -424,7 +429,8 @@ public class BillingService {
             throw invalid("Ngừng gửi xe cần có endDate");
         }
 
-        Vehicle vehicle = findVehicle(id);
+        Vehicle vehicle = Optional.ofNullable(em.find(Vehicle.class, id, LockModeType.PESSIMISTIC_WRITE))
+                .orElseThrow(() -> vehicleNotFound(id));
         if (input.ownerName() != null) {
             vehicle.ownerName = requireText(input.ownerName(), "ownerName", 100);
         }
@@ -439,6 +445,7 @@ public class BillingService {
             vehicle.endDate = input.endDate();
         } else if (input.status() == VehicleStatus.ACTIVE && INACTIVE.equals(vehicle.status)) {
             vehicle.status = ACTIVE;
+            vehicle.registeredDate = LocalDate.now(VN_ZONE);
             vehicle.endDate = null;
         }
         em.flush();
@@ -619,8 +626,7 @@ public class BillingService {
     }
 
     private Vehicle findVehicle(long id) {
-        return vehicles.findById(id).orElseThrow(() -> new ApiException(HttpStatus.NOT_FOUND,
-                "VEHICLE_NOT_FOUND", "Không tìm thấy xe " + id));
+        return vehicles.findById(id).orElseThrow(() -> vehicleNotFound(id));
     }
 
     private Map<Long, String> apartmentCodes(List<Long> ids) {
@@ -735,6 +741,10 @@ public class BillingService {
 
     private static ApiException campaignNotFound(long id) {
         return new ApiException(HttpStatus.NOT_FOUND, "CAMPAIGN_NOT_FOUND", "Không tìm thấy đợt đóng góp " + id);
+    }
+
+    private static ApiException vehicleNotFound(long id) {
+        return new ApiException(HttpStatus.NOT_FOUND, "VEHICLE_NOT_FOUND", "Không tìm thấy xe " + id);
     }
 
     private static ApiException utilityNotFound(long id) {

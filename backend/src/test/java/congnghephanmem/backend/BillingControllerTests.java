@@ -23,6 +23,9 @@ import congnghephanmem.backend.dto.PageResponse;
 import congnghephanmem.backend.enums.RateCategory;
 import congnghephanmem.backend.exception.ApiException;
 import congnghephanmem.backend.service.BillingService;
+import jakarta.persistence.LockTimeoutException;
+import java.sql.SQLException;
+import java.sql.SQLIntegrityConstraintViolationException;
 import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.time.OffsetDateTime;
@@ -30,10 +33,13 @@ import java.time.YearMonth;
 import java.time.ZoneOffset;
 import java.util.List;
 import org.junit.jupiter.api.Test;
+import org.hibernate.exception.ConstraintViolationException;
 import org.mockito.ArgumentCaptor;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.webmvc.test.autoconfigure.WebMvcTest;
+import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.data.domain.PageRequest;
+import org.springframework.data.domain.Pageable;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
@@ -155,5 +161,43 @@ class BillingControllerTests {
         mvc.perform(patch("/api/v1/utility-bills/3").contentType(MediaType.APPLICATION_JSON).content("{\"amount\":5}"));
         verify(billing).updateUtilityBill(eq(3L), utility.capture());
         assertThat(utility.getValue().notePresent()).isFalse();
+    }
+
+    @Test
+    void lockTimeoutFromEntityManagerIsConcurrentUpdate() throws Exception {
+        when(billing.updateUtilityBill(eq(1L), any())).thenThrow(new LockTimeoutException("Lock wait timeout"));
+
+        mvc.perform(patch("/api/v1/utility-bills/1").contentType(MediaType.APPLICATION_JSON).content("{\"amount\":1}"))
+                .andExpect(status().isConflict())
+                .andExpect(jsonPath("$.code").value("CONCURRENT_UPDATE"));
+    }
+
+    @Test
+    void untranslatedDuplicateKeyMapsToSpecificCode() throws Exception {
+        SQLException duplicate = new SQLIntegrityConstraintViolationException(
+                "Duplicate entry '29A1-123.45' for key 'vehicles.uq_vehicles_plate'", "23000", 1062);
+        when(billing.createVehicle(any())).thenThrow(
+                new ConstraintViolationException("could not execute statement", duplicate, "uq_vehicles_plate"));
+
+        mvc.perform(post("/api/v1/vehicles").contentType(MediaType.APPLICATION_JSON).content("{}"))
+                .andExpect(status().isConflict())
+                .andExpect(jsonPath("$.code").value("LICENSE_PLATE_EXISTS"));
+    }
+
+    @Test
+    void checkConstraintIsBadRequest() throws Exception {
+        when(billing.createUtilityBill(any())).thenThrow(new DataIntegrityViolationException("check",
+                new SQLException("Check constraint is violated", "HY000", 3819)));
+
+        mvc.perform(post("/api/v1/utility-bills").contentType(MediaType.APPLICATION_JSON).content("{}"))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.code").value("CONSTRAINT_VIOLATION"));
+    }
+
+    @Test
+    void hugePageNumberDoesNotOverflowOffset() {
+        Pageable pageable = BillingService.pageable(Integer.MAX_VALUE, 100);
+        assertThat(pageable.getOffset()).isLessThanOrEqualTo(Integer.MAX_VALUE);
+        assertThat(BillingService.pageable(-5, 0)).isEqualTo(PageRequest.of(0, 1));
     }
 }
