@@ -194,6 +194,25 @@ public class ResidencyService {
         return book(b.id, day);
     }
 
+    /**
+     * Khi lùi ngày cấp sổ từ {@code issuedOn} về {@code next}, cho người đại diện đầu tiên của sổ bắt đầu sớm hơn để
+     * những ngày được thêm vẫn có người đại diện. Chỉ lùi đến ngày kết thúc muộn nhất của các người đại diện trước đó
+     * còn giao với khoảng mới, để lịch sử đại diện không bị chồng lên nhau.
+     */
+    private void extendFirstRepresentative(long apartmentId, LocalDate issuedOn, LocalDate next) {
+        var first = representatives.at(apartmentId, issuedOn)
+                .filter(rep -> rep.effectiveDate.equals(issuedOn));
+        if (first.isEmpty()) return;
+        var from = next;
+        for (var rep : representatives.findByApartmentIdOrderByEffectiveDateDesc(apartmentId)) {
+            if (!rep.effectiveDate.isBefore(issuedOn) || (rep.endDate != null && !rep.endDate.isAfter(next)))
+                continue;
+            if (rep.endDate == null) return;
+            if (rep.endDate.isAfter(from)) from = rep.endDate;
+        }
+        if (from.isBefore(issuedOn)) first.get().effectiveDate = from;
+    }
+
     public HouseholdBookResponse editBook(long id, UpdateHouseholdBookRequest input) {
         var b = books.lockById(id)
                 .orElseThrow(() -> new ResourceNotFoundException("Household book", id));
@@ -204,6 +223,11 @@ public class ResidencyService {
             var next = input.issuedOn;
             if (members.existsByHouseholdBookIdAndFromDateBefore(id, next))
                 throw new InvalidRequestException("issuedOn");
+            // Ngày cấp phải trước ngày đóng sổ và không được chồng lên sổ khác của cùng căn hộ.
+            if ((b.closedOn != null && !next.isBefore(b.closedOn))
+                    || books.overlaps(b.apartmentId, id, next, b.closedOn))
+                throw new InvalidRequestException("issuedOn");
+            if (next.isBefore(b.issuedOn)) extendFirstRepresentative(b.apartmentId, b.issuedOn, next);
             if (next.isAfter(b.issuedOn)) {
                 representatives.at(b.apartmentId, b.issuedOn).ifPresent(first -> {
                     if (!first.effectiveDate.equals(b.issuedOn)

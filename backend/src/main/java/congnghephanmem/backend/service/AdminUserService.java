@@ -102,6 +102,11 @@ public class AdminUserService {
         if ("LOCKED".equals(u.status) && (input.reason() == null || input.reason().isBlank()))
             throw new InvalidRequestException("reason");
         u.lockedReason = u.status.equals("LOCKED") ? input.reason() : null;
+        if ("ACTIVE".equals(u.status)) {
+            // Mở khóa cũng xóa bộ đếm đăng nhập sai và hạn khóa tạm thời.
+            u.failedAttempts = 0;
+            u.lockedUntil = null;
+        }
         return view(u);
     }
 }
