@@ -87,7 +87,7 @@ public class ReportService {
             throw new ApiException(HttpStatus.BAD_REQUEST, "INVALID_PERIOD_RANGE",
                     "fromPeriod không được sau toPeriod");
         }
-        if (fromPeriod.plusMonths(MAX_REPORT_MONTHS).isBefore(toPeriod)) {
+        if (fromPeriod.plusMonths(MAX_REPORT_MONTHS - 1).isBefore(toPeriod)) {
             throw new ApiException(HttpStatus.BAD_REQUEST, "INVALID_PERIOD_RANGE",
                     "Khoảng kỳ báo cáo tối đa " + MAX_REPORT_MONTHS + " tháng");
         }
