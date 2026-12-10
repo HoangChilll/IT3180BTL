@@ -1,0 +1,64 @@
+package congnghephanmem.backend.exception;
+
+import congnghephanmem.backend.dto.response.ErrorResponse;
+
+import org.springframework.dao.DataIntegrityViolationException;
+import org.springframework.http.*;
+import org.springframework.http.converter.HttpMessageNotReadableException;
+import org.springframework.web.bind.MethodArgumentNotValidException;
+import org.springframework.web.bind.annotation.ExceptionHandler;
+import org.springframework.web.bind.annotation.RestControllerAdvice;
+import org.springframework.web.context.request.WebRequest;
+import org.springframework.web.method.annotation.MethodArgumentTypeMismatchException;
+import org.springframework.web.server.ResponseStatusException;
+import org.springframework.web.servlet.mvc.method.annotation.ResponseEntityExceptionHandler;
+
+import java.sql.SQLException;
+
+@RestControllerAdvice
+public class ApiExceptionHandler extends ResponseEntityExceptionHandler {
+    @Override
+    protected ResponseEntity<Object> handleExceptionInternal(
+            Exception ex, Object body, HttpHeaders headers, HttpStatusCode status, WebRequest request) {
+        HttpHeaders responseHeaders = new HttpHeaders();
+        responseHeaders.putAll(headers);
+        responseHeaders.setContentType(MediaType.APPLICATION_JSON);
+        return super.handleExceptionInternal(ex,
+                new ErrorResponse(message(ex, status), status.value()), responseHeaders, status, request);
+    }
+
+    private String message(Exception ex, HttpStatusCode status) {
+        if (ex instanceof MethodArgumentNotValidException validation
+                && validation.getBindingResult().getFieldError() != null) {
+            return "Invalid " + validation.getBindingResult().getFieldError().getField();
+        }
+        if (ex instanceof MethodArgumentTypeMismatchException mismatch) {
+            return "Invalid " + mismatch.getName();
+        }
+        if (ex instanceof HttpMessageNotReadableException) return "Invalid request body";
+        if (ex instanceof ResponseStatusException failure && failure.getReason() != null) {
+            return failure.getReason();
+        }
+        HttpStatus httpStatus = HttpStatus.resolve(status.value());
+        return httpStatus == null ? "Request failed" : httpStatus.getReasonPhrase();
+    }
+
+    @ExceptionHandler(DataIntegrityViolationException.class)
+    public ResponseEntity<ErrorResponse> constraint(DataIntegrityViolationException ex) {
+        if (ex.getMostSpecificCause() instanceof SQLException sql && sql.getErrorCode() == 1062) {
+            return error(HttpStatus.CONFLICT, "Duplicate record");
+        }
+        return error(HttpStatus.BAD_REQUEST, "Record violates a data constraint");
+    }
+
+    @ExceptionHandler(Exception.class)
+    public ResponseEntity<ErrorResponse> unexpected(Exception ex) {
+        logger.error("Unexpected API error", ex);
+        return error(HttpStatus.INTERNAL_SERVER_ERROR, "Internal server error");
+    }
+
+    private ResponseEntity<ErrorResponse> error(HttpStatus status, String message) {
+        return ResponseEntity.status(status).contentType(MediaType.APPLICATION_JSON)
+                .body(new ErrorResponse(message, status.value()));
+    }
+}
