@@ -1,0 +1,76 @@
+# Chạy toàn bộ BlueMoon: MySQL, backend Spring Boot, nạp dữ liệu mẫu và giao diện.
+#   docker compose up -d --build
+# Giao diện: http://localhost:3000, API: http://localhost:8081/api/v1 (hoặc qua giao diện tại /api/v1).
+# Đổi mật khẩu và cổng bằng file .env, xem .env.example.
+name: bluemoon
+
+services:
+  db:
+    image: mysql:8.4
+    restart: unless-stopped
+    environment:
+      MYSQL_ROOT_PASSWORD: ${MYSQL_ROOT_PASSWORD:-bluemoon-root}
+      MYSQL_DATABASE: bluemoon_design
+      MYSQL_USER: ${DB_USERNAME:-bluemoon}
+      MYSQL_PASSWORD: ${DB_PASSWORD:-bluemoon}
+    # DB lưu giờ UTC; backend đổi sang giờ Việt Nam khi trả API.
+    command:
+      - --character-set-server=utf8mb4
+      - --collation-server=utf8mb4_0900_ai_ci
+      - --default-time-zone=+00:00
+    volumes:
+      - db-data:/var/lib/mysql
+    healthcheck:
+      test: ["CMD-SHELL", "mysqladmin ping -h 127.0.0.1 -u root -p\"$$MYSQL_ROOT_PASSWORD\" --silent"]
+      interval: 5s
+      timeout: 5s
+      retries: 30
+      start_period: 30s
+
+  backend:
+    build: ./backend
+    image: bluemoon-backend
+    restart: unless-stopped
+    depends_on:
+      db:
+        condition: service_healthy
+    environment:
+      DB_URL: jdbc:mysql://db:3306/bluemoon_design
+      DB_USERNAME: ${DB_USERNAME:-bluemoon}
+      DB_PASSWORD: ${DB_PASSWORD:-bluemoon}
+      TZ: UTC
+    ports:
+      - "127.0.0.1:${API_PORT:-8081}:8080"
+    healthcheck:
+      test: ["CMD-SHELL", "curl -fsS -o /dev/null http://127.0.0.1:8080/api/v1/admin/roles"]
+      interval: 10s
+      timeout: 5s
+      retries: 30
+      start_period: 60s
+
+  seed:
+    image: mysql:8.4
+    depends_on:
+      backend:
+        condition: service_healthy
+    environment:
+      DB_USERNAME: ${DB_USERNAME:-bluemoon}
+      MYSQL_PWD: ${DB_PASSWORD:-bluemoon}
+      SEED_DEMO_DATA: ${SEED_DEMO_DATA:-true}
+    volumes:
+      - ./docs/seed.sql:/seed/seed.sql:ro
+      - ./deploy/seed-demo.sh:/seed/seed-demo.sh:ro
+    entrypoint: ["sh", "/seed/seed-demo.sh"]
+    restart: "no"
+
+  ui:
+    build: ./ui
+    image: bluemoon-ui
+    restart: unless-stopped
+    depends_on:
+      - backend
+    ports:
+      - "${BIND_ADDRESS:-127.0.0.1}:${UI_PORT:-3000}:80"
+
+volumes:
+  db-data:
