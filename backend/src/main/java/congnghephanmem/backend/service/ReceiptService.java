@@ -25,19 +25,22 @@ import congnghephanmem.backend.repository.ReceiptSequenceRepository;
 import congnghephanmem.backend.repository.RepresentativeHistoryRepository;
 import congnghephanmem.backend.repository.UtilityBillRepository;
 import java.math.BigDecimal;
+import java.text.NumberFormat;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.time.OffsetDateTime;
 import java.time.YearMonth;
 import java.time.ZoneId;
 import java.time.ZoneOffset;
+import java.time.format.DateTimeFormatter;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.HashSet;
 import java.util.List;
+import java.util.Locale;
 import java.util.Objects;
 import java.util.Set;
-import java.util.UUID;
+import java.util.regex.Pattern;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
@@ -53,6 +56,9 @@ import org.springframework.transaction.support.TransactionTemplate;
 public class ReceiptService {
 
     public static final ZoneId VN_ZONE = ZoneId.of("Asia/Ho_Chi_Minh");
+    private static final Pattern CANONICAL_UUID =
+            Pattern.compile("[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}");
+    private static final DateTimeFormatter PRINT_TIME = DateTimeFormatter.ofPattern("dd/MM/yyyy HH:mm");
 
     private final ApartmentRepository apartmentRepository;
     private final RepresentativeHistoryRepository representativeHistoryRepository;
@@ -273,23 +279,24 @@ public class ReceiptService {
     @Transactional(readOnly = true)
     public byte[] generateReceiptPdf(Long id) {
         ReceiptResponse receipt = getReceipt(id);
+        NumberFormat money = NumberFormat.getIntegerInstance(Locale.forLanguageTag("vi-VN"));
         List<String> lines = new ArrayList<>();
-        lines.add("Receipt No: " + receipt.receiptNo());
-        lines.add("Apartment: " + receipt.apartmentCode());
-        lines.add("Payer: " + receipt.payerName());
-        lines.add("Method: " + receipt.paymentMethod());
-        lines.add("Date: " + receipt.paymentDate());
-        lines.add("Cashier: " + receipt.cashierName());
+        lines.add("Số phiếu: " + receipt.receiptNo());
+        lines.add("Căn hộ: " + receipt.apartmentCode());
+        lines.add("Người nộp: " + receipt.payerName());
+        lines.add("Hình thức: " + receipt.paymentMethod());
+        lines.add("Thời gian: " + receipt.paymentDate().format(PRINT_TIME));
+        lines.add("Thu ngân: " + receipt.cashierName());
         lines.add("------------------------------------------------------------");
         for (ReceiptLineDto item : receipt.items()) {
-            lines.add(item.sourceKind() + " | " + item.description() + " | " + item.amount() + " VND");
+            lines.add(item.description() + ": " + money.format(item.amount()) + " đ");
         }
         lines.add("------------------------------------------------------------");
-        lines.add("Total: " + receipt.totalAmount() + " VND");
+        lines.add("Tổng cộng: " + money.format(receipt.totalAmount()) + " đ");
         if (receipt.note() != null && !receipt.note().isBlank()) {
-            lines.add("Note: " + receipt.note());
+            lines.add("Ghi chú: " + receipt.note());
         }
-        return ExportUtils.toPdf("PHIEU THU BLUEMOON", lines);
+        return ExportUtils.toPdf("PHIẾU THU BLUEMOON", lines);
     }
 
     public static LocalDateTime toUtcStartOfDay(LocalDate vnDate) {
@@ -365,6 +372,12 @@ public class ReceiptService {
                     throw new ApiException(HttpStatus.CONFLICT, "CAMPAIGN_CLOSED",
                             "Đợt đóng góp đã đóng, không thể tiếp nhận khoản thu");
                 }
+                LocalDate today = LocalDate.now(VN_ZONE);
+                if (today.isBefore(campaign.startDate) || today.isAfter(campaign.endDate)) {
+                    throw new ApiException(HttpStatus.CONFLICT, "CAMPAIGN_NOT_IN_PERIOD",
+                            "Hôm nay nằm ngoài thời gian của đợt đóng góp (" + campaign.startDate
+                                    + " đến " + campaign.endDate + ")");
+                }
                 item.campaignId = campaign.id;
                 item.description = campaign.name;
             }
@@ -393,11 +406,10 @@ public class ReceiptService {
             throw new ApiException(HttpStatus.BAD_REQUEST, "MISSING_IDEMPOTENCY_KEY",
                     "Thiếu header Idempotency-Key");
         }
-        try {
-            UUID.fromString(key);
-        } catch (IllegalArgumentException ex) {
+        // Cùng dạng với CHECK chk_request_key của bảng receipts: UUID đầy đủ 36 ký tự, chữ thường.
+        if (!CANONICAL_UUID.matcher(key).matches()) {
             throw new ApiException(HttpStatus.BAD_REQUEST, "INVALID_IDEMPOTENCY_KEY",
-                    "Idempotency-Key phải là UUID hợp lệ");
+                    "Idempotency-Key phải là UUID dạng xxxxxxxx-xxxx-xxxx-xxxx-xxxxxxxxxxxx, chữ thường");
         }
     }
 

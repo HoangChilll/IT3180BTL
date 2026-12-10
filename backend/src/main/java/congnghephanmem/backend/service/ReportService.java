@@ -43,6 +43,8 @@ import org.springframework.transaction.annotation.Transactional;
  */
 @Service
 public class ReportService {
+    /** Giới hạn khoảng kỳ của C06 để một request không tạo hàng triệu nhóm. */
+    static final int MAX_REPORT_MONTHS = 120;
 
     private static final Set<String> VALID_BALANCE_STATUSES = Set.of(
             "NOT_BILLED", "UNPAID", "PARTIAL", "PAID"
@@ -80,6 +82,14 @@ public class ReportService {
         String effectiveGroupBy = (groupBy == null || groupBy.isBlank()) ? "month" : groupBy;
         if (!"month".equals(effectiveGroupBy) && !"quarter".equals(effectiveGroupBy)) {
             throw new ApiException(HttpStatus.BAD_REQUEST, "INVALID_GROUP_BY", "groupBy phải là month hoặc quarter");
+        }
+        if (fromPeriod.isAfter(toPeriod)) {
+            throw new ApiException(HttpStatus.BAD_REQUEST, "INVALID_PERIOD_RANGE",
+                    "fromPeriod không được sau toPeriod");
+        }
+        if (fromPeriod.plusMonths(MAX_REPORT_MONTHS).isBefore(toPeriod)) {
+            throw new ApiException(HttpStatus.BAD_REQUEST, "INVALID_PERIOD_RANGE",
+                    "Khoảng kỳ báo cáo tối đa " + MAX_REPORT_MONTHS + " tháng");
         }
         LocalDate effectiveAsOf = asOf != null ? asOf : LocalDate.now(ReceiptService.VN_ZONE);
         LocalDateTime asOfEndUtc = ReceiptService.toUtcEndOfDay(effectiveAsOf);
@@ -131,8 +141,12 @@ public class ReportService {
             List<ReceiptItem> items = receiptItemRepository.findByReceiptIdIn(new ArrayList<>(receiptMap.keySet()));
             for (ReceiptItem item : items) {
                 Receipt r = receiptMap.get(item.receiptId);
-                LocalDate vnDate = ReceiptService.toVnOffsetDateTime(r.paymentDate).toLocalDate();
-                String key = toBucketKey(YearMonth.from(vnDate), effectiveGroupBy);
+                YearMonth paidIn = YearMonth.from(ReceiptService.toVnOffsetDateTime(r.paymentDate));
+                if (paidIn.isAfter(toPeriod)) {
+                    // Một quý có thể kéo dài quá toPeriod; tiền thu sau toPeriod không thuộc khoảng báo cáo.
+                    continue;
+                }
+                String key = toBucketKey(paidIn, effectiveGroupBy);
                 BucketAccumulator acc = buckets.get(key);
                 if (acc == null) {
                     continue;
@@ -237,9 +251,14 @@ public class ReportService {
             totalOutstanding = totalOutstanding.add(outstanding);
         }
 
-        int start = (int) Math.min(pageable.getOffset(), allRows.size());
-        int end = Math.min(start + pageable.getPageSize(), allRows.size());
-        PageImpl<BalanceRowDto> page = new PageImpl<>(allRows.subList(start, end), pageable, allRows.size());
+        PageImpl<BalanceRowDto> page;
+        if (pageable.isUnpaged()) {
+            page = new PageImpl<>(allRows);
+        } else {
+            int start = (int) Math.min(pageable.getOffset(), allRows.size());
+            int end = Math.min(start + pageable.getPageSize(), allRows.size());
+            page = new PageImpl<>(allRows.subList(start, end), pageable, allRows.size());
+        }
 
         return new ApartmentBalanceReportResponse(
                 period.toString(),
@@ -305,7 +324,7 @@ public class ReportService {
     }
 
     public byte[] exportCollections(CollectionReportResponse report, String format) {
-        List<String> headers = List.of("Bucket", "Billed", "Allocated", "Outstanding", "Percent", "CashTotal");
+        List<String> headers = List.of("Kỳ", "Phải thu", "Đã phân bổ", "Còn nợ", "Tỷ lệ thu (%)", "Thu phí", "Thu hộ", "Đóng góp", "Tổng thực thu");
         List<List<String>> rows = new ArrayList<>();
         rows.add(headers);
         for (CollectionBucketDto r : report.rows()) {
@@ -315,14 +334,18 @@ public class ReportService {
                     r.allocatedToInvoices().toPlainString(),
                     r.outstanding().toPlainString(),
                     r.collectionPercent() == null ? "" : r.collectionPercent().toPlainString(),
+                    r.cashFees().toPlainString(),
+                    r.cashUtilities().toPlainString(),
+                    r.cashDonations().toPlainString(),
                     r.cashTotal().toPlainString()
             ));
         }
-        return exportTable("Bao cao thu tien", "Collections", rows, format);
+        return exportTable("Báo cáo thu tiền " + report.fromPeriod() + " đến " + report.toPeriod()
+                + " (chốt " + report.asOf() + ")", "Collections", rows, format);
     }
 
     public byte[] exportBalances(ApartmentBalanceReportResponse report, String format) {
-        List<String> headers = List.of("Apartment", "Floor", "Type", "Billed", "Paid", "Outstanding", "Status");
+        List<String> headers = List.of("Căn hộ", "Tầng", "Loại", "Phải thu", "Đã nộp", "Còn nợ", "Trạng thái");
         List<List<String>> rows = new ArrayList<>();
         rows.add(headers);
         for (BalanceRowDto r : report.rows().items()) {
@@ -336,11 +359,17 @@ public class ReportService {
                     r.status()
             ));
         }
-        return exportTable("Cong no can ho " + report.period(), "Balances", rows, format);
+        rows.add(List.of("Tổng cộng", "", "",
+                report.totalBilled().toPlainString(),
+                report.totalPaid().toPlainString(),
+                report.totalOutstanding().toPlainString(),
+                ""));
+        return exportTable("Công nợ căn hộ kỳ " + report.period() + " (chốt " + report.asOf() + ")",
+                "Balances", rows, format);
     }
 
     public byte[] exportDonations(DonationReportResponse report, String format) {
-        List<String> headers = List.of("Apartment", "Payer", "Date", "Amount");
+        List<String> headers = List.of("Căn hộ", "Người nộp", "Ngày nộp", "Số tiền");
         List<List<String>> rows = new ArrayList<>();
         rows.add(headers);
         for (DonorRowDto r : report.entries()) {
@@ -351,15 +380,15 @@ public class ReportService {
                     r.amount().toPlainString()
             ));
         }
-        return exportTable("Dong gop: " + report.campaignName(), "Donations", rows, format);
+        rows.add(List.of("Tổng cộng", "", "", report.totalAmount().toPlainString()));
+        return exportTable("Đóng góp: " + report.campaignName(), "Donations", rows, format);
     }
 
     private byte[] exportTable(String title, String sheetName, List<List<String>> rows, String format) {
         if ("xlsx".equalsIgnoreCase(format)) {
             return ExportUtils.toXlsx(sheetName, rows);
         }
-        List<String> lines = rows.stream().map(r -> String.join(" | ", r)).toList();
-        return ExportUtils.toPdf(title, lines);
+        return ExportUtils.toPdfTable(title, rows);
     }
 
     private List<Apartment> filterApartments(Short floor, String apartmentType) {

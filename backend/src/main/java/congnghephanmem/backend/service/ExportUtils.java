@@ -1,55 +1,105 @@
 package congnghephanmem.backend.service;
 
+import com.lowagie.text.Document;
+import com.lowagie.text.DocumentException;
+import com.lowagie.text.Element;
+import com.lowagie.text.Font;
+import com.lowagie.text.PageSize;
+import com.lowagie.text.Paragraph;
+import com.lowagie.text.Phrase;
+import com.lowagie.text.pdf.BaseFont;
+import com.lowagie.text.pdf.PdfPCell;
+import com.lowagie.text.pdf.PdfPTable;
+import com.lowagie.text.pdf.PdfWriter;
+
+import java.awt.Color;
 import java.io.ByteArrayOutputStream;
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
-import java.util.ArrayList;
 import java.util.List;
 import java.util.zip.ZipEntry;
 import java.util.zip.ZipOutputStream;
 
 /**
- * Pure-Java minimal PDF 1.4 and XLSX generators for receipt printing and report exports.
+ * PDF (OpenPDF) and minimal XLSX generators for receipt printing and report exports.
+ *
+ * <p>PDF text uses Liberation Sans from {@code openpdf-fonts-extra}, embedded as Unicode, so Vietnamese renders
+ * correctly; content flows onto as many pages as needed.
  */
 public final class ExportUtils {
+    private static final String FONT_REGULAR = "liberation/LiberationSans-Regular.ttf";
+    private static final String FONT_BOLD = "liberation/LiberationSans-Bold.ttf";
+
     private ExportUtils() {}
 
-    /**
-     * Generates a valid single-page PDF 1.4 document from plain text lines.
-     */
+    /** Generates a PDF with a title followed by one paragraph per line. */
     public static byte[] toPdf(String title, List<String> lines) {
-        StringBuilder content = new StringBuilder();
-        content.append("BT\n/F1 14 Tf\n50 780 Td\n(")
-                .append(escapePdf(title))
-                .append(") Tj\n/F1 10 Tf\n0 -24 Td\n");
-        for (String line : lines) {
-            content.append("(").append(escapePdf(line)).append(") Tj\n0 -15 Td\n");
-        }
-        content.append("ET\n");
-        byte[] streamBytes = content.toString().getBytes(StandardCharsets.ISO_8859_1);
+        return writePdf(PageSize.A4, (document, regular, bold) -> {
+            document.add(title(title, bold));
+            Font body = new Font(regular, 11);
+            for (String line : lines) {
+                document.add(new Paragraph(line == null ? "" : line, body));
+            }
+        });
+    }
 
-        List<String> objects = new ArrayList<>();
-        objects.add("1 0 obj\n<< /Type /Catalog /Pages 2 0 R >>\nendobj\n");
-        objects.add("2 0 obj\n<< /Type /Pages /Kids [3 0 R] /Count 1 >>\nendobj\n");
-        objects.add("3 0 obj\n<< /Type /Page /Parent 2 0 R /MediaBox [0 0 595 842] /Resources << /Font << /F1 4 0 R >> >> /Contents 5 0 R >>\nendobj\n");
-        objects.add("4 0 obj\n<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>\nendobj\n");
-        objects.add("5 0 obj\n<< /Length " + streamBytes.length + " >>\nstream\n"
-                + new String(streamBytes, StandardCharsets.ISO_8859_1) + "endstream\nendobj\n");
+    /**
+     * Generates a landscape PDF with a title and a table. The first row is the header and repeats on every page.
+     */
+    public static byte[] toPdfTable(String title, List<List<String>> rows) {
+        return writePdf(PageSize.A4.rotate(), (document, regular, bold) -> {
+            document.add(title(title, bold));
+            if (rows.isEmpty()) {
+                return;
+            }
+            int columns = rows.getFirst().size();
+            PdfPTable table = new PdfPTable(columns);
+            table.setWidthPercentage(100);
+            table.setHeaderRows(1);
+            Font headerFont = new Font(bold, 10);
+            Font cellFont = new Font(regular, 10);
+            for (int r = 0; r < rows.size(); r++) {
+                List<String> row = rows.get(r);
+                for (int c = 0; c < columns; c++) {
+                    String value = c < row.size() && row.get(c) != null ? row.get(c) : "";
+                    PdfPCell cell = new PdfPCell(new Phrase(value, r == 0 ? headerFont : cellFont));
+                    cell.setPadding(4);
+                    if (r == 0) {
+                        cell.setBackgroundColor(new Color(230, 230, 230));
+                    } else if (value.matches("-?\\d+(\\.\\d+)?")) {
+                        cell.setHorizontalAlignment(Element.ALIGN_RIGHT);
+                    }
+                    table.addCell(cell);
+                }
+            }
+            document.add(table);
+        });
+    }
 
+    @FunctionalInterface
+    private interface PdfBody {
+        void write(Document document, BaseFont regular, BaseFont bold) throws DocumentException;
+    }
+
+    private static byte[] writePdf(com.lowagie.text.Rectangle pageSize, PdfBody body) {
         ByteArrayOutputStream out = new ByteArrayOutputStream();
-        writeAscii(out, "%PDF-1.4\n");
-        List<Integer> offsets = new ArrayList<>();
-        for (String obj : objects) {
-            offsets.add(out.size());
-            writeAscii(out, obj);
+        try (Document document = new Document(pageSize, 40, 40, 40, 40)) {
+            PdfWriter.getInstance(document, out);
+            document.open();
+            body.write(document,
+                    BaseFont.createFont(FONT_REGULAR, BaseFont.IDENTITY_H, BaseFont.EMBEDDED),
+                    BaseFont.createFont(FONT_BOLD, BaseFont.IDENTITY_H, BaseFont.EMBEDDED));
+        } catch (IOException | DocumentException e) {
+            throw new IllegalStateException("Failed to build PDF", e);
         }
-        int xrefPos = out.size();
-        writeAscii(out, "xref\n0 " + (objects.size() + 1) + "\n0000000000 65535 f \n");
-        for (int offset : offsets) {
-            writeAscii(out, String.format("%010d 00000 n \n", offset));
-        }
-        writeAscii(out, "trailer\n<< /Size " + (objects.size() + 1) + " /Root 1 0 R >>\nstartxref\n" + xrefPos + "\n%%EOF\n");
         return out.toByteArray();
+    }
+
+    private static Paragraph title(String text, BaseFont bold) {
+        Paragraph title = new Paragraph(text, new Font(bold, 16));
+        title.setAlignment(Element.ALIGN_CENTER);
+        title.setSpacingAfter(12);
+        return title;
     }
 
     /**
@@ -126,14 +176,6 @@ public final class ExportUtils {
         zos.putNextEntry(new ZipEntry(name));
         zos.write(content.getBytes(StandardCharsets.UTF_8));
         zos.closeEntry();
-    }
-
-    private static void writeAscii(ByteArrayOutputStream out, String s) {
-        out.writeBytes(s.getBytes(StandardCharsets.ISO_8859_1));
-    }
-
-    private static String escapePdf(String s) {
-        return s == null ? "" : s.replace("\\", "\\\\").replace("(", "\\(").replace(")", "\\)");
     }
 
     private static String escapeXml(String s) {
