@@ -111,7 +111,7 @@ public class ReceiptService {
                     inv.amount,
                     inv.paidAmount,
                     outstanding,
-                    inv.status
+                    inv.status.name()
             ));
         }
 
@@ -125,7 +125,7 @@ public class ReceiptService {
                     bill.amount,
                     bill.paidAmount,
                     outstanding,
-                    bill.status
+                    bill.status.name()
             ));
         }
 
