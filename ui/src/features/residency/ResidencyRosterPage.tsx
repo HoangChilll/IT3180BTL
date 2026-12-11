@@ -53,8 +53,8 @@ export const ResidencyRosterPage: React.FC = () => {
     <div className="space-y-5">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
-          <h1 className="text-xl font-bold text-slate-900">Báo cáo nhân khẩu (A26)</h1>
-          <p className="text-xs text-slate-500 mt-0.5">
+          <h1 className="bm-page-title">Báo cáo nhân khẩu</h1>
+          <p className="bm-page-subtitle">
             Danh sách nhân khẩu kèm biến động cư trú liên quan tại ngày chốt, hỗ trợ xuất Excel (.xlsx)
           </p>
         </div>
@@ -107,7 +107,7 @@ export const ResidencyRosterPage: React.FC = () => {
           </select>
         </div>
         <div>
-          <label className="bm-label">Ngày chốt báo cáo (asOf)</label>
+          <label className="bm-label">Ngày chốt báo cáo</label>
           <input
             type="date"
             value={asOf}

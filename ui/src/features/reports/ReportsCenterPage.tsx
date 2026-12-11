@@ -109,7 +109,7 @@ export const ReportsCenterPage: React.FC = () => {
       const blob = await collectionsService.exportCollectionReport(c06Query, format);
       const name = `doi-chieu-thu-phi-${fromPeriod}-${toPeriod}.${format}`;
       if (format === 'pdf') {
-        setPdfTitle('Báo cáo đối chiếu thu phí (C06)');
+        setPdfTitle('Báo cáo đối chiếu thu phí');
         setPdfFilename(name);
         setPdfBlob(blob);
       } else {
@@ -120,7 +120,7 @@ export const ReportsCenterPage: React.FC = () => {
       const blob = await collectionsService.exportApartmentBalances(c07Query, format);
       const name = `cong-no-can-ho-${c07Period}.${format}`;
       if (format === 'pdf') {
-        setPdfTitle(`Báo cáo công nợ căn hộ kỳ ${c07Period} (C07)`);
+        setPdfTitle(`Báo cáo công nợ căn hộ kỳ ${c07Period}`);
         setPdfFilename(name);
         setPdfBlob(blob);
       } else {
@@ -145,8 +145,8 @@ export const ReportsCenterPage: React.FC = () => {
     <div className="space-y-5">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
-          <h1 className="text-xl font-bold text-slate-900">Trung tâm Báo cáo Tài chính (C06–C08)</h1>
-          <p className="text-xs text-slate-500 mt-0.5">
+          <h1 className="bm-page-title">Trung tâm Báo cáo Tài chính</h1>
+          <p className="bm-page-subtitle">
             Đối chiếu công nợ hóa đơn, dòng tiền thực thu và tổng hợp đóng góp tự nguyện (hỗ trợ xuất Excel & PDF)
           </p>
         </div>
@@ -165,9 +165,9 @@ export const ReportsCenterPage: React.FC = () => {
       {/* 3 Tabs */}
       <div className="border-b border-slate-200 flex items-center gap-1">
         {[
-          { key: 'collections', label: 'Tab 1 · Đối chiếu thu phí (C06)' },
-          { key: 'balances', label: 'Tab 2 · Công nợ theo căn hộ (C07)' },
-          { key: 'donations', label: 'Tab 3 · Tổng hợp đóng góp (C08)' },
+          { key: 'collections', label: 'Đối chiếu thu phí' },
+          { key: 'balances', label: 'Công nợ theo căn hộ' },
+          { key: 'donations', label: 'Tổng hợp đóng góp' },
         ].map((t) => (
           <button
             key={t.key}
@@ -199,12 +199,12 @@ export const ReportsCenterPage: React.FC = () => {
             <div>
               <label className="bm-label">Nhóm theo</label>
               <select value={groupBy} onChange={(e) => setGroupBy(e.target.value as GroupBy)} className="bm-select">
-                <option value="month">Theo tháng (month)</option>
-                <option value="quarter">Theo quý (quarter)</option>
+                <option value="month">Theo tháng</option>
+                <option value="quarter">Theo quý</option>
               </select>
             </div>
             <div>
-              <label className="bm-label">Ngày chốt (asOf)</label>
+              <label className="bm-label">Ngày chốt</label>
               <input type="date" value={c06AsOf} onChange={(e) => setC06AsOf(e.target.value)} className="bm-input" />
             </div>
             <div>
@@ -301,7 +301,7 @@ export const ReportsCenterPage: React.FC = () => {
               <input type="month" value={c07Period} onChange={(e) => { setC07Period(e.target.value); setC07Page(0); }} className="bm-input" />
             </div>
             <div>
-              <label className="bm-label">Ngày chốt (asOf)</label>
+              <label className="bm-label">Ngày chốt</label>
               <input type="date" value={c07AsOf} onChange={(e) => { setC07AsOf(e.target.value); setC07Page(0); }} className="bm-input" />
             </div>
             <div>
@@ -322,10 +322,10 @@ export const ReportsCenterPage: React.FC = () => {
               <label className="bm-label">Trạng thái công nợ</label>
               <select value={c07Status} onChange={(e) => { setC07Status(e.target.value as BalanceStatus | ''); setC07Page(0); }} className="bm-select">
                 <option value="">Tất cả</option>
-                <option value="UNPAID">Chưa nộp (UNPAID)</option>
-                <option value="PARTIAL">Còn thiếu (PARTIAL)</option>
-                <option value="PAID">Đã đủ (PAID)</option>
-                <option value="NOT_BILLED">Chưa lập hóa đơn (NOT_BILLED)</option>
+                <option value="UNPAID">Chưa nộp</option>
+                <option value="PARTIAL">Còn thiếu</option>
+                <option value="PAID">Đã đủ</option>
+                <option value="NOT_BILLED">Chưa lập hóa đơn</option>
               </select>
             </div>
           </div>
@@ -333,19 +333,19 @@ export const ReportsCenterPage: React.FC = () => {
           {/* 3 thẻ tổng toàn bộ */}
           <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
             <div className="bm-card p-4">
-              <div className="text-xs text-slate-500">Tổng phải thu toàn bộ (totalBilled)</div>
+              <div className="text-xs text-slate-500">Tổng phải thu toàn bộ</div>
               <div className="text-xl font-bold text-slate-900 mt-1 tabular-nums">
                 {formatVND(balanceResult?.totalBilled ?? 0)}
               </div>
             </div>
             <div className="bm-card p-4">
-              <div className="text-xs text-slate-500">Tổng đã nộp toàn bộ (totalPaid)</div>
+              <div className="text-xs text-slate-500">Tổng đã nộp toàn bộ</div>
               <div className="text-xl font-bold text-emerald-700 mt-1 tabular-nums">
                 {formatVND(balanceResult?.totalPaid ?? 0)}
               </div>
             </div>
             <div className="bm-card p-4">
-              <div className="text-xs text-slate-500">Tổng còn nợ toàn bộ (totalOutstanding)</div>
+              <div className="text-xs text-slate-500">Tổng còn nợ toàn bộ</div>
               <div className="text-xl font-bold text-rose-700 mt-1 tabular-nums">
                 {formatVND(balanceResult?.totalOutstanding ?? 0)}
               </div>
@@ -430,7 +430,7 @@ export const ReportsCenterPage: React.FC = () => {
                     audience === 'internal' ? 'bg-white text-indigo-800 shadow-sm' : 'text-slate-600'
                   }`}
                 >
-                  Nội bộ (internal)
+                  Nội bộ
                 </button>
                 <button
                   type="button"
@@ -439,7 +439,7 @@ export const ReportsCenterPage: React.FC = () => {
                     audience === 'bulletin' ? 'bg-white text-emerald-800 shadow-sm' : 'text-slate-600'
                   }`}
                 >
-                  Bảng tin công khai (bulletin)
+                  Bảng tin công khai
                 </button>
               </div>
             </div>
@@ -455,7 +455,7 @@ export const ReportsCenterPage: React.FC = () => {
 
           <div className="grid grid-cols-1 lg:grid-cols-3 gap-5">
             {/* Bảng con 1: Chi tiết từng lượt đóng (entries) */}
-            <div className="bm-card overflow-hidden lg:col-span-2">
+            <div className="bm-card overflow-x-auto lg:col-span-2">
               <div className="px-4 py-3 border-b border-slate-100 font-semibold text-sm text-slate-900">
                 Chi tiết từng lượt đóng góp ({donationReport?.entries.length ?? 0} lượt)
               </div>
@@ -492,7 +492,7 @@ export const ReportsCenterPage: React.FC = () => {
             </div>
 
             {/* Bảng con 2: Tổng theo căn hộ (byApartment) */}
-            <div className="bm-card overflow-hidden">
+            <div className="bm-card overflow-x-auto">
               <div className="px-4 py-3 border-b border-slate-100 font-semibold text-sm text-slate-900">
                 Tổng hợp theo căn hộ ({donationReport?.byApartment.length ?? 0} căn)
               </div>

@@ -117,9 +117,9 @@ export const ResidencyEventsPage: React.FC = () => {
     <div className="space-y-5">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
-          <h1 className="text-xl font-bold text-slate-900">Biến động cư trú</h1>
-          <p className="text-xs text-slate-500 mt-0.5">
-            Ghi nhận tạm trú, tạm vắng, chuyển căn/chuyển đi, kết thúc sự kiện và in phiếu khai báo PDF (A22–A25)
+          <h1 className="bm-page-title">Biến động cư trú</h1>
+          <p className="bm-page-subtitle">
+            Ghi nhận tạm trú, tạm vắng, chuyển căn/chuyển đi, kết thúc sự kiện và in phiếu khai báo PDF
           </p>
         </div>
         <button type="button" onClick={() => setRecordOpen(true)} className="bm-btn-primary">
@@ -139,9 +139,9 @@ export const ResidencyEventsPage: React.FC = () => {
           className="bm-select"
         >
           <option value="">Tất cả loại biến động</option>
-          <option value="TEMPORARY">Tạm trú (TEMPORARY)</option>
-          <option value="ABSENT">Tạm vắng (ABSENT)</option>
-          <option value="MOVE">Chuyển đi / Chuyển căn (MOVE)</option>
+          <option value="TEMPORARY">Tạm trú</option>
+          <option value="ABSENT">Tạm vắng</option>
+          <option value="MOVE">Chuyển đi / Chuyển căn</option>
         </select>
         <select
           value={apartmentFilter}
@@ -273,7 +273,7 @@ export const ResidencyEventsPage: React.FC = () => {
       <Modal
         open={recordOpen}
         onClose={() => setRecordOpen(false)}
-        title="Ghi nhận biến động cư trú (A22)"
+        title="Ghi nhận biến động cư trú"
         size="lg"
         footer={
           <>
@@ -320,16 +320,16 @@ export const ResidencyEventsPage: React.FC = () => {
                 onChange={(e) => setEventType(e.target.value as ResidencyEventType)}
                 className="bm-select"
               >
-                <option value="TEMPORARY">Khai báo tạm trú (TEMPORARY)</option>
-                <option value="ABSENT">Khai báo tạm vắng (ABSENT)</option>
-                <option value="MOVE">Chuyển đi / Chuyển căn (MOVE)</option>
+                <option value="TEMPORARY">Khai báo tạm trú</option>
+                <option value="ABSENT">Khai báo tạm vắng</option>
+                <option value="MOVE">Chuyển đi / Chuyển căn</option>
               </select>
             </div>
           </div>
 
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
             <div>
-              <label className="bm-label">Từ ngày (fromDate) *</label>
+              <label className="bm-label">Từ ngày *</label>
               <input type="date" value={fromDate} onChange={(e) => setFromDate(e.target.value)} className="bm-input" />
             </div>
             {eventType !== 'MOVE' && (
@@ -364,7 +364,7 @@ export const ResidencyEventsPage: React.FC = () => {
               {moveScope === 'internal' && (
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                   <div>
-                    <label className="bm-label">Căn hộ đích (destinationApartmentId) *</label>
+                    <label className="bm-label">Căn hộ đích *</label>
                     <select
                       value={destAptId}
                       onChange={(e) => setDestAptId(Number(e.target.value))}
@@ -404,7 +404,7 @@ export const ResidencyEventsPage: React.FC = () => {
                     checked={needReplRep}
                     onChange={(e) => setNeedReplRep(e.target.checked)}
                   />
-                  Chỉ định người đại diện thay thế cho sổ nguồn (replacementRepresentative)
+                  Chỉ định người đại diện thay thế cho sổ nguồn
                 </label>
                 {needReplRep && (
                   <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5 mt-2.5">
@@ -434,7 +434,7 @@ export const ResidencyEventsPage: React.FC = () => {
       <Modal
         open={!!endingEvent}
         onClose={() => setEndingEvent(null)}
-        title="Kết thúc sự kiện tạm trú / tạm vắng (A24)"
+        title="Kết thúc sự kiện tạm trú / tạm vắng"
         size="sm"
         footer={
           <>
@@ -457,7 +457,7 @@ export const ResidencyEventsPage: React.FC = () => {
             Ngày bắt đầu: <strong>{formatDate(endingEvent?.fromDate)}</strong>. Ngày kết thúc phải bằng hoặc sau ngày bắt đầu.
           </p>
           <div>
-            <label className="bm-label">Ngày kết thúc thực tế (toDate) *</label>
+            <label className="bm-label">Ngày kết thúc thực tế *</label>
             <input
               type="date"
               min={endingEvent?.fromDate}

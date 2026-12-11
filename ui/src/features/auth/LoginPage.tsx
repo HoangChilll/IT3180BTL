@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { AlertCircle, KeyRound, Lock, Moon, ShieldCheck } from 'lucide-react';
+import { AlertCircle, Check, KeyRound, Lock, Moon, ShieldCheck } from 'lucide-react';
 import { authService } from '@/services/authService';
 import { AppApiError } from '@/lib/axios';
 import { useRole } from '@/context/RoleContext';
@@ -46,21 +46,63 @@ export const LoginPage: React.FC = () => {
   };
 
   return (
-    <div className="min-h-screen bg-gradient-to-br from-bluemoon-950 via-bluemoon-900 to-indigo-950 flex items-center justify-center p-4">
-      <div className="w-full max-w-md bg-white rounded-2xl shadow-2xl border border-slate-200/80 overflow-hidden">
-        <div className="bg-bluemoon-900 px-6 py-6 text-white flex items-center gap-3">
-          <div className="h-11 w-11 rounded-xl bg-indigo-600 flex items-center justify-center shadow-lg">
-            <Moon className="h-6 w-6" />
+    <div className="grid min-h-screen bg-white lg:grid-cols-[1.05fr_1fr]">
+      {/* Cột giới thiệu (ẩn trên điện thoại) */}
+      <aside className="relative hidden overflow-hidden bm-sidebar p-12 text-white lg:flex lg:flex-col lg:justify-between">
+        <div
+          className="pointer-events-none absolute -right-32 -top-32 h-[28rem] w-[28rem] rounded-full bg-indigo-500/20 blur-3xl"
+          aria-hidden="true"
+        />
+        <div
+          className="pointer-events-none absolute -bottom-40 -left-24 h-[26rem] w-[26rem] rounded-full bg-violet-600/20 blur-3xl"
+          aria-hidden="true"
+        />
+        <div className="relative flex items-center gap-3">
+          <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-gradient-to-br from-indigo-400 to-violet-600 shadow-lg ring-1 ring-white/20">
+            <Moon className="h-5 w-5" />
           </div>
-          <div>
-            <h1 className="text-lg font-bold tracking-tight">BlueMoon Admin</h1>
-            <p className="text-xs text-indigo-200">
-              Hệ thống Quản trị Chung cư · UC001 / US-01
-            </p>
-          </div>
+          <span className="text-lg font-semibold tracking-tight">BlueMoon</span>
         </div>
 
-        <form onSubmit={handleSubmit} className="p-6 space-y-4">
+        <div className="relative max-w-md">
+          <h2 className="text-3xl font-semibold leading-tight tracking-tight">
+            Quản lý chung cư gọn gàng, minh bạch từng khoản thu.
+          </h2>
+          <p className="mt-4 text-[15px] leading-relaxed text-slate-300">
+            Cư dân, sổ hộ khẩu, hóa đơn phí, thu tiền và báo cáo tài chính trong một hệ thống dành cho Ban Quản trị.
+          </p>
+          <ul className="mt-8 space-y-3 text-sm text-slate-300">
+            {[
+              'Hồ sơ căn hộ, nhân khẩu và biến động cư trú',
+              'Lập hóa đơn theo đơn giá, thu tiền không lo trùng',
+              'Báo cáo công nợ, đối chiếu thu phí, xuất Excel và PDF',
+            ].map((t) => (
+              <li key={t} className="flex items-start gap-3">
+                <span className="mt-0.5 flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-indigo-400/15 text-indigo-300">
+                  <Check className="h-3.5 w-3.5" />
+                </span>
+                {t}
+              </li>
+            ))}
+          </ul>
+        </div>
+
+        <p className="relative text-xs text-slate-500">© {new Date().getFullYear()} BlueMoon · Ban Quản trị chung cư</p>
+      </aside>
+
+      {/* Cột đăng nhập */}
+      <div className="flex items-center justify-center px-5 py-10 sm:px-8">
+        <div className="w-full max-w-sm">
+          <div className="mb-8 flex items-center gap-3 lg:hidden">
+            <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-gradient-to-br from-indigo-500 to-violet-600 text-white shadow-lg">
+              <Moon className="h-5 w-5" />
+            </div>
+            <span className="text-lg font-semibold tracking-tight text-slate-900">BlueMoon</span>
+          </div>
+          <h1 className="text-2xl font-semibold tracking-tight text-slate-900">Đăng nhập</h1>
+          <p className="mt-1.5 text-sm text-slate-500">Dùng tài khoản cán bộ do Ban Quản trị cấp.</p>
+
+        <form onSubmit={handleSubmit} className="mt-7 space-y-4">
           {errorMsg && (
             <div
               className={`rounded-xl border p-3 text-xs flex items-start gap-2.5 ${
@@ -100,7 +142,7 @@ export const LoginPage: React.FC = () => {
               className="bm-input"
             />
             <p className="text-[11px] text-slate-500 mt-1">
-              Bảo mật UML: Nhập sai mật khẩu 5 lần liên tiếp sẽ tự động tạm khóa 15 phút.
+              Nhập sai mật khẩu 5 lần liên tiếp, tài khoản sẽ bị tạm khóa 15 phút.
             </p>
           </div>
 
@@ -110,7 +152,7 @@ export const LoginPage: React.FC = () => {
             className="bm-btn-primary w-full py-2.5 text-sm font-semibold"
           >
             <KeyRound className="h-4 w-4" />
-            {loading ? 'Đang xác thực...' : 'Đăng nhập hệ thống'}
+            {loading ? 'Đang đăng nhập...' : 'Đăng nhập'}
           </button>
 
           <div className="flex items-center justify-between text-[11px] text-slate-500">
@@ -134,7 +176,7 @@ export const LoginPage: React.FC = () => {
           <div className="pt-3 border-t border-slate-100 space-y-2">
             <div className="flex items-center gap-1.5 text-[11px] font-semibold text-slate-500 uppercase">
               <ShieldCheck className="h-3.5 w-3.5 text-indigo-600" />
-              Điền nhanh tài khoản mẫu (MK: BlueMoon2026)
+              Tài khoản dùng thử (mật khẩu BlueMoon2026)
             </div>
             <div className="grid grid-cols-2 gap-1.5">
               {QUICK_ACCOUNTS.map((acc) => (
@@ -156,6 +198,7 @@ export const LoginPage: React.FC = () => {
           </div>
           )}
         </form>
+        </div>
       </div>
     </div>
   );

@@ -106,10 +106,10 @@ export const UtilityBillsPage: React.FC = () => {
     <div className="space-y-5">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
-          <h1 className="text-xl font-bold text-slate-900">
-            Hóa đơn thu hộ Điện / Nước / Internet · V2 (V2-B05–V2-B08)
+          <h1 className="bm-page-title">
+            Hóa đơn thu hộ Điện / Nước / Internet
           </h1>
-          <p className="text-xs text-slate-500 mt-0.5">
+          <p className="bm-page-subtitle">
             Quản lý hóa đơn thu hộ nhà cung cấp. Hóa đơn đã phát sinh thanh toán sẽ tự động khóa sửa nhà cung cấp & số tiền.
           </p>
         </div>
@@ -130,9 +130,9 @@ export const UtilityBillsPage: React.FC = () => {
           className="bm-select"
         >
           <option value="">Tất cả tiện ích</option>
-          <option value="ELECTRICITY">Tiền điện (ELECTRICITY)</option>
-          <option value="WATER">Tiền nước (WATER)</option>
-          <option value="INTERNET">Internet (INTERNET)</option>
+          <option value="ELECTRICITY">Tiền điện</option>
+          <option value="WATER">Tiền nước</option>
+          <option value="INTERNET">Internet</option>
         </select>
         <input
           value={provider}
@@ -256,7 +256,7 @@ export const UtilityBillsPage: React.FC = () => {
       <Modal
         open={createOpen}
         onClose={() => setCreateOpen(false)}
-        title="Nhập hóa đơn thu hộ mới (V2-B06)"
+        title="Nhập hóa đơn thu hộ mới"
         footer={
           <>
             <button type="button" onClick={() => setCreateOpen(false)} className="bm-btn-secondary">
@@ -349,7 +349,7 @@ export const UtilityBillsPage: React.FC = () => {
               <Lock className="h-4 w-4 text-amber-700 shrink-0 mt-0.5" />
               <div>
                 <strong>Đã khóa trường Nhà cung cấp & Số tiền:</strong> Hóa đơn này đã thu{' '}
-                <strong>{formatVND(editing?.paidAmount)}</strong> (<code>paidAmount &gt; 0</code>). Theo quy định nghiệp vụ V2-B08, bạn chỉ được phép sửa trường <strong>Ghi chú</strong>.
+                <strong>{formatVND(editing?.paidAmount)}</strong>. Theo quy định, hóa đơn đã thu tiền chỉ được sửa <strong>Ghi chú</strong>.
               </div>
             </div>
           )}

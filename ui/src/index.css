@@ -3,50 +3,97 @@
 @tailwind utilities;
 
 @layer base {
-  body {
-    @apply bg-slate-50 text-slate-900 font-sans text-sm;
+  html {
+    -webkit-tap-highlight-color: transparent;
   }
 
-  /* Tabular numerals for financial tables */
+  body {
+    @apply bg-slate-50 text-slate-900 font-sans text-sm antialiased;
+    font-feature-settings: 'cv11', 'ss01';
+  }
+
+  ::selection {
+    @apply bg-indigo-500/20;
+  }
+
+  /* Số trong bảng tiền thẳng cột */
   .tabular-nums {
     font-variant-numeric: tabular-nums;
+  }
+
+  /* Thanh cuộn mảnh, không lấn nội dung */
+  * {
+    scrollbar-width: thin;
+    scrollbar-color: rgb(148 163 184 / 0.5) transparent;
+  }
+
+  :focus-visible {
+    @apply outline-none ring-2 ring-indigo-500/40 ring-offset-1;
   }
 }
 
 @layer components {
+  .bm-app-bg {
+    background-image: radial-gradient(1200px 400px at 50% -200px, rgb(99 102 241 / 0.07), transparent);
+  }
+
+  .bm-sidebar {
+    background: linear-gradient(180deg, #0b1120 0%, #0f172a 55%, #111a35 100%);
+    box-shadow: inset -1px 0 0 rgb(255 255 255 / 0.04);
+  }
+
+  .bm-page-title {
+    @apply text-[22px] font-semibold leading-tight tracking-tight text-slate-900 sm:text-2xl;
+  }
+
+  .bm-page-subtitle {
+    @apply mt-1 max-w-3xl text-[13px] leading-relaxed text-slate-500;
+  }
+
   .bm-card {
-    @apply bg-white rounded-xl border border-slate-200/80 shadow-sm;
+    @apply rounded-2xl border border-slate-200/70 bg-white;
+    box-shadow: 0 1px 2px rgb(15 23 42 / 0.04), 0 1px 3px rgb(15 23 42 / 0.03);
   }
 
   .bm-input {
-    @apply w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 placeholder:text-slate-400 focus:border-indigo-600 focus:outline-none focus:ring-2 focus:ring-indigo-600/15 disabled:bg-slate-100 disabled:text-slate-500 disabled:cursor-not-allowed transition;
+    @apply w-full rounded-xl border border-slate-300/80 bg-white px-3 py-2 text-sm text-slate-900 shadow-sm shadow-slate-900/[0.02] transition placeholder:text-slate-400 hover:border-slate-400/80 focus:border-indigo-500 focus:outline-none focus:ring-4 focus:ring-indigo-500/10 disabled:cursor-not-allowed disabled:bg-slate-100 disabled:text-slate-500;
   }
 
   .bm-select {
-    @apply w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 focus:border-indigo-600 focus:outline-none focus:ring-2 focus:ring-indigo-600/15 disabled:bg-slate-100 disabled:text-slate-500 transition;
+    @apply w-full cursor-pointer rounded-xl border border-slate-300/80 bg-white px-3 py-2 text-sm text-slate-900 shadow-sm shadow-slate-900/[0.02] transition hover:border-slate-400/80 focus:border-indigo-500 focus:outline-none focus:ring-4 focus:ring-indigo-500/10 disabled:bg-slate-100 disabled:text-slate-500;
   }
 
   .bm-label {
-    @apply block text-xs font-medium text-slate-700 mb-1;
+    @apply mb-1.5 block text-xs font-medium text-slate-600;
   }
 
   .bm-btn-primary {
-    @apply inline-flex items-center justify-center gap-2 rounded-lg bg-indigo-700 px-4 py-2 text-sm font-medium text-white shadow-sm hover:bg-indigo-800 focus:outline-none focus:ring-2 focus:ring-indigo-600/30 disabled:opacity-50 disabled:cursor-not-allowed transition;
+    @apply inline-flex items-center justify-center gap-2 whitespace-nowrap rounded-xl bg-indigo-600 px-4 py-2 text-sm font-medium text-white transition hover:bg-indigo-700 focus:outline-none focus-visible:ring-4 focus-visible:ring-indigo-500/25 active:translate-y-px disabled:cursor-not-allowed disabled:opacity-50;
+    box-shadow: 0 1px 2px rgb(49 46 129 / 0.25), inset 0 1px 0 rgb(255 255 255 / 0.12);
   }
 
   .bm-btn-secondary {
-    @apply inline-flex items-center justify-center gap-2 rounded-lg border border-slate-300 bg-white px-3.5 py-2 text-sm font-medium text-slate-700 hover:bg-slate-50 focus:outline-none focus:ring-2 focus:ring-indigo-600/20 disabled:opacity-50 disabled:cursor-not-allowed transition;
+    @apply inline-flex items-center justify-center gap-2 whitespace-nowrap rounded-xl border border-slate-300/80 bg-white px-3.5 py-2 text-sm font-medium text-slate-700 shadow-sm shadow-slate-900/[0.03] transition hover:border-slate-400/80 hover:bg-slate-50 focus:outline-none focus-visible:ring-4 focus-visible:ring-indigo-500/15 active:translate-y-px disabled:cursor-not-allowed disabled:opacity-50;
   }
 
   .bm-btn-danger {
-    @apply inline-flex items-center justify-center gap-2 rounded-lg bg-rose-600 px-3.5 py-2 text-sm font-medium text-white hover:bg-rose-700 focus:outline-none focus:ring-2 focus:ring-rose-500/30 disabled:opacity-50 disabled:cursor-not-allowed transition;
+    @apply inline-flex items-center justify-center gap-2 whitespace-nowrap rounded-xl bg-rose-600 px-3.5 py-2 text-sm font-medium text-white shadow-sm transition hover:bg-rose-700 focus:outline-none focus-visible:ring-4 focus-visible:ring-rose-500/25 active:translate-y-px disabled:cursor-not-allowed disabled:opacity-50;
   }
 
   .bm-th {
-    @apply px-3.5 py-2.5 text-left text-xs font-semibold uppercase tracking-wider text-slate-500 bg-slate-50/80 border-b border-slate-200;
+    @apply whitespace-nowrap border-b border-slate-200/80 bg-slate-50/70 px-4 py-2.5 text-left text-[11px] font-semibold uppercase tracking-[0.06em] text-slate-500;
   }
 
   .bm-td {
-    @apply px-3.5 py-2.5 text-sm text-slate-700 border-b border-slate-100;
+    @apply border-b border-slate-100 px-4 py-3 text-sm text-slate-700 max-md:whitespace-nowrap;
+  }
+
+  /* Hàng bảng sáng nhẹ khi rê chuột */
+  tbody tr:has(> .bm-td) {
+    @apply transition-colors hover:bg-slate-50/80;
+  }
+
+  tbody tr:last-child > .bm-td {
+    @apply border-b-0;
   }
 }

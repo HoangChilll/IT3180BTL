@@ -82,8 +82,14 @@ apiClient.interceptors.response.use(
     const suppressToast = (error.config as AxiosRequestConfig & { suppressErrorToast?: boolean })
       ?.suppressErrorToast;
 
+    // Máy chủ chưa sẵn sàng (đang khởi động, mất kết nối): báo một câu dễ hiểu thay vì mã HTTP
+    if (status === 0 || status === 502 || status === 503 || status === 504) {
+      code = status === 0 ? 'NETWORK_ERROR' : 'SERVER_UNAVAILABLE';
+      message = 'Không kết nối được máy chủ. Vui lòng thử lại sau ít phút.';
+    }
+
     if (!suppressToast) {
-      toast.error(`Lỗi nghiệp vụ (${code})`, message);
+      toast.error(code === 'NETWORK_ERROR' || code === 'SERVER_UNAVAILABLE' ? 'Mất kết nối máy chủ' : 'Không thực hiện được', message);
     }
 
     return Promise.reject(new AppApiError(status, code, message));
@@ -121,7 +127,7 @@ export async function fetchBinaryBlob(
     } catch {
       // bỏ qua nếu không phải JSON
     }
-    toast.error(`Lỗi tải tệp (${code})`, message);
+    toast.error('Không tải được tệp', message);
     throw new AppApiError(response.status, code, message);
   }
 

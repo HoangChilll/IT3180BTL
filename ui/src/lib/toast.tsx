@@ -56,7 +56,13 @@ export const ToastContainer: React.FC = () => {
 
   useEffect(() => {
     const handler: Listener = (item) => {
-      setItems((prev) => [...prev, item]);
+      setItems((prev) => {
+        // Bỏ thông báo trùng đang hiển thị (nhiều request lỗi cùng lúc) và giữ tối đa 4 cái mới nhất
+        if (prev.some((x) => x.variant === item.variant && x.title === item.title && x.description === item.description)) {
+          return prev;
+        }
+        return [...prev, item].slice(-4);
+      });
       setTimeout(() => {
         setItems((prev) => prev.filter((x) => x.id !== item.id));
       }, 4800);
@@ -70,13 +76,13 @@ export const ToastContainer: React.FC = () => {
   if (items.length === 0) return null;
 
   return (
-    <div className="fixed top-20 right-4 z-50 flex flex-col gap-2 w-full max-w-sm pointer-events-none">
+    <div className="pointer-events-none fixed inset-x-3 top-[4.5rem] z-50 flex flex-col gap-2 sm:inset-x-auto sm:right-5 sm:w-full sm:max-w-sm" role="status" aria-live="polite">
       {items.map((item) => {
         const Icon = ICON_MAP[item.variant];
         return (
           <div
             key={item.id}
-            className={`pointer-events-auto flex items-start gap-3 rounded-xl border p-3.5 shadow-lg transition-all ${STYLE_MAP[item.variant]}`}
+            className={`pointer-events-auto flex items-start gap-3 rounded-xl border bg-white/95 p-3.5 shadow-xl shadow-slate-900/10 backdrop-blur transition-all ${STYLE_MAP[item.variant]}`}
           >
             <Icon className={`h-5 w-5 shrink-0 mt-0.5 ${ICON_COLOR_MAP[item.variant]}`} />
             <div className="flex-1 min-w-0">

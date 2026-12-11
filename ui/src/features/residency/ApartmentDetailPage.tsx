@@ -340,7 +340,7 @@ export const ApartmentDetailPage: React.FC = () => {
           </Link>
           <div>
             <div className="flex items-center gap-2.5">
-              <h1 className="text-xl font-bold text-slate-900">Căn hộ {apartment.code}</h1>
+              <h1 className="bm-page-title">Căn hộ {apartment.code}</h1>
               <Badge meta={APARTMENT_STATUS_LABELS[apartment.status]} />
             </div>
             <p className="text-xs text-slate-500 mt-0.5">
@@ -387,7 +387,7 @@ export const ApartmentDetailPage: React.FC = () => {
       {/* TAB 1: Thông tin chung (A08, A10) */}
       {activeTab === 'general' && (
         <div className="bm-card p-6 max-w-3xl space-y-4">
-          <h2 className="text-sm font-semibold text-slate-900">Hồ sơ căn hộ (A08 / A10)</h2>
+          <h2 className="text-sm font-semibold text-slate-900">Hồ sơ căn hộ</h2>
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
             <div>
               <label className="bm-label">Mã căn hộ</label>
@@ -416,7 +416,7 @@ export const ApartmentDetailPage: React.FC = () => {
                 className="bm-input"
               />
               <p className="text-[11px] text-slate-400 mt-1">
-                Lưu ý: Diện tích trên các hóa đơn đã lập trước đó vẫn giữ nguyên (areaSnapshot).
+                Lưu ý: Diện tích trên các hóa đơn đã lập trước đó vẫn giữ nguyên.
               </p>
             </div>
             <div>
@@ -439,8 +439,8 @@ export const ApartmentDetailPage: React.FC = () => {
                 onChange={(e) => setEditStatus(e.target.value as ApartmentStatus)}
                 className="bm-select"
               >
-                <option value="OCCUPIED">Đang ở (OCCUPIED)</option>
-                <option value="VACANT">Đang trống (VACANT)</option>
+                <option value="OCCUPIED">Đang ở</option>
+                <option value="VACANT">Đang trống</option>
               </select>
             </div>
           </div>
@@ -546,7 +546,7 @@ export const ApartmentDetailPage: React.FC = () => {
                   <div className="flex flex-wrap items-center gap-2">
                     <div className="flex items-center gap-1.5 text-xs">
                       <Calendar className="h-3.5 w-3.5 text-slate-400" />
-                      <span className="text-slate-500">Ngày chốt (asOf):</span>
+                      <span className="text-slate-500">Ngày chốt:</span>
                       <input
                         type="date"
                         value={bookAsOf}
@@ -566,7 +566,7 @@ export const ApartmentDetailPage: React.FC = () => {
                       className="bm-btn-primary text-xs !py-1.5"
                     >
                       <UserPlus className="h-3.5 w-3.5" />
-                      Thêm nhân khẩu (A20)
+                      Thêm nhân khẩu
                     </button>
                     <button
                       type="button"
@@ -574,7 +574,7 @@ export const ApartmentDetailPage: React.FC = () => {
                       className="bm-btn-secondary text-xs !py-1.5"
                     >
                       <UserCheck className="h-3.5 w-3.5" />
-                      Đổi người đại diện (A16)
+                      Đổi người đại diện
                     </button>
                     <button
                       type="button"
@@ -586,7 +586,7 @@ export const ApartmentDetailPage: React.FC = () => {
                       className="bm-btn-secondary text-xs !py-1.5"
                     >
                       <GitFork className="h-3.5 w-3.5" />
-                      Tách sổ hộ khẩu (A17)
+                      Tách sổ hộ khẩu
                     </button>
                     <button
                       type="button"
@@ -594,7 +594,7 @@ export const ApartmentDetailPage: React.FC = () => {
                       className="inline-flex items-center gap-1.5 rounded-lg border border-rose-200 bg-rose-50 px-3 py-1.5 text-xs font-medium text-rose-700 hover:bg-rose-100"
                     >
                       <XCircle className="h-3.5 w-3.5" />
-                      Đóng sổ (A14)
+                      Đóng sổ
                     </button>
                   </div>
                 )}
@@ -644,14 +644,14 @@ export const ApartmentDetailPage: React.FC = () => {
           <div className="flex items-center justify-between">
             <div>
               <h2 className="text-sm font-semibold text-slate-900">
-                Timeline Người đại diện chịu trách nhiệm thanh toán (A15)
+                Timeline Người đại diện chịu trách nhiệm thanh toán
               </h2>
               <p className="text-xs text-slate-500">Theo dõi đầy đủ lịch sử thay đổi đại diện theo ngày hiệu lực</p>
             </div>
             {selectedBookId && !bookDetail?.closedOn && (
               <button type="button" onClick={openChangeRep} className="bm-btn-primary text-xs">
                 <UserCheck className="h-4 w-4" />
-                Đổi người đại diện (A16)
+                Đổi người đại diện
               </button>
             )}
           </div>
@@ -694,7 +694,7 @@ export const ApartmentDetailPage: React.FC = () => {
       <Modal
         open={openBookModal}
         onClose={() => setOpenBookModal(false)}
-        title="Mở sổ hộ khẩu mới (A13)"
+        title="Mở sổ hộ khẩu mới"
         subtitle="Ghi nhận số sổ mới cùng thông tin người đại diện đầu tiên của căn hộ."
         footer={
           <>
@@ -784,7 +784,7 @@ export const ApartmentDetailPage: React.FC = () => {
       <Modal
         open={changeRepModal}
         onClose={() => setChangeRepModal(false)}
-        title="Đổi người đại diện (A16 · US-05)"
+        title="Đổi người đại diện"
         subtitle="Hiệu lực [effectiveDate, endDate). V1.0 chỉ nhận ngày hiện tại hoặc quá khứ hợp lệ và lớn hơn ngày bắt đầu đại diện cũ."
         size="lg"
         footer={
@@ -836,7 +836,7 @@ export const ApartmentDetailPage: React.FC = () => {
           {bookDetail && bookDetail.members.length > 0 && (
             <div className="border-t border-slate-100 pt-3">
               <h4 className="text-xs font-semibold text-slate-700 uppercase mb-2">
-                Cập nhật quan hệ các thành viên (memberRelationships)
+                Cập nhật quan hệ các thành viên
               </h4>
               <div className="space-y-2">
                 {bookDetail.members.map((m) => (
@@ -870,7 +870,7 @@ export const ApartmentDetailPage: React.FC = () => {
       <Modal
         open={splitModal}
         onClose={() => setSplitModal(false)}
-        title="Tách sổ hộ khẩu sang căn đích (A17)"
+        title="Tách sổ hộ khẩu sang căn đích"
         size="lg"
         footer={
           <>
@@ -986,7 +986,7 @@ export const ApartmentDetailPage: React.FC = () => {
           {needsReplacementRep && (
             <div className="rounded-xl border border-amber-300 bg-amber-50 p-3.5 space-y-2.5">
               <h4 className="text-xs font-bold text-amber-900 uppercase">
-                Người đại diện thay thế cho sổ nguồn (replacementRepresentative) *
+                Người đại diện thay thế cho sổ nguồn *
               </h4>
               <p className="text-xs text-amber-800">
                 Người đại diện hiện tại ({currentRepName}) nằm trong nhóm chuyển đi và sổ nguồn vẫn còn {remainingCount} thành viên.
@@ -1005,7 +1005,7 @@ export const ApartmentDetailPage: React.FC = () => {
       <Modal
         open={addMemberModal}
         onClose={() => setAddMemberModal(false)}
-        title="Thêm nhân khẩu vào sổ hộ khẩu (A20)"
+        title="Thêm nhân khẩu vào sổ hộ khẩu"
         size="lg"
         footer={
           <>
@@ -1035,7 +1035,7 @@ export const ApartmentDetailPage: React.FC = () => {
                 memberMode === 'new' ? 'bg-white text-indigo-800 shadow-sm' : 'text-slate-600'
               }`}
             >
-              Tạo hồ sơ cư dân mới (newResident)
+              Tạo hồ sơ cư dân mới
             </button>
             <button
               type="button"
@@ -1044,7 +1044,7 @@ export const ApartmentDetailPage: React.FC = () => {
                 memberMode === 'existing' ? 'bg-white text-indigo-800 shadow-sm' : 'text-slate-600'
               }`}
             >
-              Chọn cư dân đã có hồ sơ (residentId)
+              Chọn cư dân đã có hồ sơ
             </button>
           </div>
 
@@ -1066,8 +1066,8 @@ export const ApartmentDetailPage: React.FC = () => {
             <div>
               <label className="bm-label">Trạng thái cư trú *</label>
               <select value={addStatus} onChange={(e) => setAddStatus(e.target.value as EntryStatus)} className="bm-select">
-                <option value="PERMANENT">Thường trú (PERMANENT)</option>
-                <option value="TEMPORARY">Tạm trú (TEMPORARY)</option>
+                <option value="PERMANENT">Thường trú</option>
+                <option value="TEMPORARY">Tạm trú</option>
               </select>
             </div>
           </div>

@@ -78,8 +78,8 @@ export const DashboardPage: React.FC = () => {
     <div className="space-y-6">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
-          <h1 className="text-xl font-bold text-slate-900">Tổng quan vận hành BlueMoon</h1>
-          <p className="text-xs text-slate-500 mt-0.5">
+          <h1 className="bm-page-title">Tổng quan vận hành BlueMoon</h1>
+          <p className="bm-page-subtitle">
             Kỳ kế toán hiện tại: <span className="font-semibold text-indigo-700">{formatPeriod(period)}</span>
           </p>
         </div>
@@ -166,7 +166,7 @@ export const DashboardPage: React.FC = () => {
           <div className="flex items-center justify-between mb-4">
             <div>
               <h2 className="text-sm font-semibold text-slate-900">
-                Đối chiếu Phải thu vs Thực thu theo tháng (C06)
+                Đối chiếu Phải thu vs Thực thu theo tháng
               </h2>
               <p className="text-xs text-slate-500">
                 So sánh tổng hóa đơn phát sinh và dòng tiền thực nhận (Phí + Thu hộ + Đóng góp)
@@ -203,7 +203,7 @@ export const DashboardPage: React.FC = () => {
         <div className="bm-card flex flex-col">
           <div className="px-5 py-4 border-b border-slate-100 flex items-center justify-between">
             <div>
-              <h2 className="text-sm font-semibold text-slate-900">Căn hộ còn công nợ (C07)</h2>
+              <h2 className="text-sm font-semibold text-slate-900">Căn hộ còn công nợ</h2>
               <p className="text-xs text-slate-500">Kỳ {formatPeriod(period)}</p>
             </div>
             {canCollect && (
