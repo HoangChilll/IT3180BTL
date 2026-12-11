@@ -72,6 +72,10 @@ services:
     restart: unless-stopped
     depends_on:
       - backend
+    environment:
+      # Đặt cả hai để bắt đăng nhập HTTP Basic (nên bật khi mở ra Internet qua tunnel)
+      BASIC_AUTH_USER: ${BASIC_AUTH_USER:-}
+      BASIC_AUTH_PASSWORD: ${BASIC_AUTH_PASSWORD:-}
     ports:
       - "${BIND_ADDRESS:-127.0.0.1}:${UI_PORT:-3000}:80"
 
