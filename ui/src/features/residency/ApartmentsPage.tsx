@@ -15,7 +15,7 @@ import { Pagination } from '@/components/ui/Pagination';
 import { toast } from '@/lib/toast';
 
 const createApartmentSchema = z.object({
-  code: z.string().min(2, 'Vui lòng nhập mã căn hộ (VD: A-1201)'),
+  code: z.string().min(2, 'Vui lòng nhập mã căn hộ (VD: P501)'),
   floor: z.coerce.number().int().min(1, 'Tầng từ 1 đến 30').max(30, 'Tầng từ 1 đến 30'),
   area: z.coerce.number().min(30, 'Diện tích từ 30 đến 250 m²').max(250, 'Diện tích từ 30 đến 250 m²'),
   apartmentType: z.enum(['1PN', '2PN', '3PN', 'Penthouse']),
@@ -67,9 +67,9 @@ export const ApartmentsPage: React.FC = () => {
     <div className="space-y-5">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
-          <h1 className="text-xl font-bold text-slate-900">Quản lý Căn hộ</h1>
-          <p className="text-xs text-slate-500 mt-0.5">
-            Danh sách căn hộ toàn tòa nhà, sổ hộ khẩu và người đại diện thanh toán (A07–A10)
+          <h1 className="bm-page-title">Quản lý Căn hộ</h1>
+          <p className="bm-page-subtitle">
+            Danh sách căn hộ toàn tòa nhà, sổ hộ khẩu và người đại diện thanh toán
           </p>
         </div>
         <button type="button" onClick={() => setCreateOpen(true)} className="bm-btn-primary">
@@ -88,7 +88,7 @@ export const ApartmentsPage: React.FC = () => {
               setCode(e.target.value);
               setPage(0);
             }}
-            placeholder="Tìm theo mã căn (VD: A-1201)..."
+            placeholder="Tìm theo mã căn, ví dụ P501"
             className="bm-input pl-9"
           />
         </div>
@@ -127,8 +127,8 @@ export const ApartmentsPage: React.FC = () => {
           className="bm-select"
         >
           <option value="">Tất cả trạng thái</option>
-          <option value="OCCUPIED">Đang ở (OCCUPIED)</option>
-          <option value="VACANT">Đang trống (VACANT)</option>
+          <option value="OCCUPIED">Đang ở</option>
+          <option value="VACANT">Đang trống</option>
         </select>
       </div>
 
@@ -281,8 +281,8 @@ export const ApartmentsPage: React.FC = () => {
             <div>
               <label className="bm-label">Trạng thái</label>
               <select {...form.register('status')} className="bm-select">
-                <option value="VACANT">Đang trống (VACANT)</option>
-                <option value="OCCUPIED">Đang ở (OCCUPIED)</option>
+                <option value="VACANT">Đang trống</option>
+                <option value="OCCUPIED">Đang ở</option>
               </select>
             </div>
           </div>

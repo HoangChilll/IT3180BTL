@@ -162,9 +162,24 @@ Giao diện có hai nguồn dữ liệu, chuyển bằng nút **Mock Data / Live
 | `BIND_ADDRESS` | `127.0.0.1` | `0.0.0.0` để máy khác trong mạng truy cập được |
 | `SEED_DEMO_DATA` | `true` | Nạp dữ liệu mẫu vào DB trống |
 | `UI_USE_MOCK` | `false` | `true` để bản build giao diện mặc định dùng dữ liệu giả |
+| `BASIC_AUTH_USER`, `BASIC_AUTH_PASSWORD` | trống | Đặt cả hai để bắt đăng nhập HTTP Basic cho toàn bộ trang và API qua nginx |
 
 > [!WARNING]
-> Backend chưa có đăng nhập. Chỉ đặt `BIND_ADDRESS=0.0.0.0` hoặc đưa lên máy chủ công khai sau khi đã có xác thực.
+> Backend chưa có đăng nhập. Khi mở ra ngoài máy (`BIND_ADDRESS=0.0.0.0`, tunnel, máy chủ công khai), luôn đặt `BASIC_AUTH_USER` và `BASIC_AUTH_PASSWORD`.
+
+### Chia sẻ tạm qua tunnel
+
+Dùng [Cloudflare Tunnel](https://developers.cloudflare.com/cloudflare-one/connections/connect-networks/do-more-with-tunnels/trycloudflare/) để có địa chỉ HTTPS công khai mà không cần mở cổng:
+
+```bash
+# 1. Đặt BASIC_AUTH_USER và BASIC_AUTH_PASSWORD trong .env, rồi khởi động lại giao diện
+docker compose up -d ui
+
+# 2. Mở tunnel tới cổng giao diện (UI_PORT)
+cloudflared tunnel --url http://localhost:3000
+```
+
+Lệnh in ra địa chỉ dạng `https://<tên-ngẫu-nhiên>.trycloudflare.com`. Địa chỉ đổi mỗi lần chạy và hết hiệu lực khi dừng lệnh. Chỉ cổng giao diện được chia sẻ; nginx bắt đăng nhập, giới hạn 20 request/giây mỗi IP cho `/api/` và chặn nhúng trang vào iframe.
 
 ## API
 
@@ -223,6 +238,7 @@ DB_URL=jdbc:mysql://127.0.0.1:33061/bluemoon_design DB_USERNAME=root DB_PASSWORD
   - hóa đơn dùng cấu hình, ID 2;
   - thu tiền lấy từ header `X-User-Id` (giao diện gửi ID của cán bộ đang chọn), mặc định ID 1.
 - **Đăng nhập ở giao diện chỉ là tạm thời.** Ở chế độ Live API, giao diện chỉ kiểm tra tài khoản có tồn tại và chưa bị khóa, chưa kiểm tra mật khẩu. 4 tài khoản trong dữ liệu mẫu đều đang khóa: mở khóa ở trang *Tài khoản cán bộ* trước khi đăng nhập.
+- **Thư viện `zod` 3.x có cảnh báo bảo mật** (GHSA-mrhx-c7xc-m3w5, chỉ ảnh hưởng trình duyệt khi kiểm tra dữ liệu rất lớn). Bản sửa nằm ở zod 4, cần nâng `@hookform/resolvers` cùng lúc.
 - **Mã vai trò khác tài liệu API.** Cơ sở dữ liệu và giao diện dùng `RESIDENT_OFFICER`, tài liệu API ghi `RESIDENCY_OFFICER`.
 
 ## Nhóm thực hiện

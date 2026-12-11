@@ -3,6 +3,7 @@ package congnghephanmem.backend.controller;
 import congnghephanmem.backend.dto.ReportDtos.ApartmentBalanceReportResponse;
 import congnghephanmem.backend.dto.ReportDtos.CollectionReportResponse;
 import congnghephanmem.backend.dto.ReportDtos.DonationReportResponse;
+import congnghephanmem.backend.exception.ApiException;
 import congnghephanmem.backend.service.ReportService;
 import java.time.LocalDate;
 import java.time.YearMonth;
@@ -10,6 +11,7 @@ import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
 import org.springframework.format.annotation.DateTimeFormat;
 import org.springframework.http.HttpHeaders;
+import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -44,6 +46,7 @@ public class ReportController {
             @RequestParam(required = false) String apartmentType,
             @RequestParam(defaultValue = "json") String format
     ) {
+        checkFormat(format);
         CollectionReportResponse report = reportService.getCollectionsReport(
                 fromPeriod, toPeriod, groupBy, asOf, floor, apartmentType);
         if ("pdf".equalsIgnoreCase(format) || "xlsx".equalsIgnoreCase(format)) {
@@ -64,6 +67,7 @@ public class ReportController {
             @RequestParam(defaultValue = "0") int page,
             @RequestParam(defaultValue = "20") int size
     ) {
+        checkFormat(format);
         boolean exporting = "pdf".equalsIgnoreCase(format) || "xlsx".equalsIgnoreCase(format);
         // File xuất chứa mọi căn khớp bộ lọc, không chỉ trang đang xem.
         Pageable pageable = exporting
@@ -84,11 +88,18 @@ public class ReportController {
             @RequestParam(defaultValue = "internal") String audience,
             @RequestParam(defaultValue = "json") String format
     ) {
+        checkFormat(format);
         DonationReportResponse report = reportService.getDonationsReport(campaignId, audience);
         if ("pdf".equalsIgnoreCase(format) || "xlsx".equalsIgnoreCase(format)) {
             return buildFileResponse(reportService.exportDonations(report, format), "donations", format);
         }
         return ResponseEntity.ok(report);
+    }
+
+    private static void checkFormat(String format) {
+        if (!"json".equalsIgnoreCase(format) && !"pdf".equalsIgnoreCase(format) && !"xlsx".equalsIgnoreCase(format)) {
+            throw new ApiException(HttpStatus.BAD_REQUEST, "INVALID_FORMAT", "format chỉ nhận json, pdf hoặc xlsx");
+        }
     }
 
     private ResponseEntity<byte[]> buildFileResponse(byte[] content, String baseName, String format) {

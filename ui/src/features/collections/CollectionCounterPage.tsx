@@ -223,7 +223,7 @@ export const CollectionCounterPage: React.FC = () => {
         if (err.status === 409) {
           setConflict409(
             err.message ||
-              'Nội dung phiếu thu đã thay đổi trên cùng mã Idempotency-Key (HTTP 409). Vui lòng sinh mã giao dịch mới.',
+              'Nội dung phiếu thu đã thay đổi so với lần gửi trước của cùng mã giao dịch. Vui lòng tạo mã giao dịch mới.',
           );
           toast.error('Xung đột giao dịch (409)', err.message);
         } else if (err.status === 0 || err.status >= 500) {
@@ -235,7 +235,7 @@ export const CollectionCounterPage: React.FC = () => {
         }
       } else {
         setRetryableError(
-          `Lỗi kết nối mạng${isRetry ? ' khi thử lại' : ''}. Bạn có thể bấm "Thử lại" với cùng Idempotency-Key.`,
+          `Lỗi kết nối mạng${isRetry ? ' khi thử lại' : ''}. Bấm "Thử lại" để gửi lại đúng giao dịch này mà không bị thu trùng.`,
         );
       }
     } finally {
@@ -246,9 +246,9 @@ export const CollectionCounterPage: React.FC = () => {
   return (
     <div className="space-y-5">
       <div>
-        <h1 className="text-xl font-bold text-slate-900">Quầy thu tiền & Lập phiếu thu (C01–C02)</h1>
-        <p className="text-xs text-slate-500 mt-0.5">
-          Tra công nợ bắt buộc đến kỳ chọn, kết hợp thu hộ tiện ích & đóng góp tự nguyện, bảo vệ chống thu trùng bằng Idempotency-Key (UUID v4)
+        <h1 className="bm-page-title">Quầy thu tiền & Lập phiếu thu</h1>
+        <p className="bm-page-subtitle">
+          Tra công nợ đến kỳ đã chọn, thu kèm tiền điện nước và đóng góp tự nguyện. Mỗi giao dịch có mã riêng nên bấm lại không bị thu trùng.
         </p>
       </div>
 
@@ -261,16 +261,16 @@ export const CollectionCounterPage: React.FC = () => {
         className="bm-card p-4 flex flex-wrap items-end gap-3"
       >
         <div className="w-full sm:w-56">
-          <label className="bm-label">Mã căn hộ (apartmentCode) *</label>
+          <label className="bm-label">Mã căn hộ *</label>
           <input
             value={apartmentCode}
             onChange={(e) => setApartmentCode(e.target.value)}
-            placeholder="VD: A-1201"
+            placeholder="VD: P501"
             className="bm-input font-semibold uppercase"
           />
         </div>
         <div className="w-full sm:w-48">
-          <label className="bm-label">Tính nợ đến hết kỳ (throughPeriod)</label>
+          <label className="bm-label">Tính nợ đến hết kỳ</label>
           <input
             type="month"
             value={throughPeriod}
@@ -328,7 +328,7 @@ export const CollectionCounterPage: React.FC = () => {
                         <th className="bm-th">Kỳ</th>
                         <th className="bm-th">Nội dung khoản nợ</th>
                         <th className="bm-th text-right">Còn nợ</th>
-                        <th className="bm-th text-right w-44">Số tiền thu lần này</th>
+                        <th className="bm-th text-right w-36">Thu lần này</th>
                       </tr>
                     </thead>
                     <tbody>
@@ -358,12 +358,16 @@ export const CollectionCounterPage: React.FC = () => {
                               <td className="bm-td">
                                 <Badge meta={SOURCE_KIND_LABELS[item.sourceKind]} />
                               </td>
-                              <td className="bm-td tabular-nums text-xs">{formatPeriod(item.period)}</td>
-                              <td className="bm-td">
-                                <div className="font-medium text-slate-900">{item.label}</div>
-                                <div className="text-[11px] text-slate-500">
-                                  Phải nộp: {formatVND(item.amount)} · Đã nộp: {formatVND(item.paidAmount)}{' '}
-                                  <Badge meta={PAYMENT_STATUS_LABELS[item.status]} className="ml-1" />
+                              <td className="bm-td tabular-nums text-xs whitespace-nowrap">{formatPeriod(item.period)}</td>
+                              <td className="bm-td min-w-[200px]">
+                                <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
+                                  <span className="font-medium text-slate-900">{item.label}</span>
+                                  <Badge meta={PAYMENT_STATUS_LABELS[item.status]} />
+                                </div>
+                                <div className="mt-0.5 text-[11px] text-slate-500">
+                                  <span className="whitespace-nowrap">Phải nộp {formatVND(item.amount)}</span>
+                                  {' · '}
+                                  <span className="whitespace-nowrap">Đã nộp {formatVND(item.paidAmount)}</span>
                                 </div>
                               </td>
                               <td className="bm-td text-right tabular-nums font-semibold text-rose-700 whitespace-nowrap">
@@ -403,7 +407,7 @@ export const CollectionCounterPage: React.FC = () => {
                 </div>
                 <div className="flex flex-wrap items-end gap-3">
                   <div className="flex-1 min-w-[220px]">
-                    <label className="bm-label">Đợt đóng góp (ACTIVE)</label>
+                    <label className="bm-label">Đợt đóng góp</label>
                     <select
                       value={pickCampaignId}
                       onChange={(e) => setPickCampaignId(Number(e.target.value))}
@@ -480,7 +484,7 @@ export const CollectionCounterPage: React.FC = () => {
 
           <div className="space-y-3">
             <div>
-              <label className="bm-label">Tên người nộp tiền (payerName) *</label>
+              <label className="bm-label">Tên người nộp tiền *</label>
               <input
                 value={payerName}
                 onChange={(e) => setPayerName(e.target.value)}
@@ -522,10 +526,10 @@ export const CollectionCounterPage: React.FC = () => {
                 className="mt-0.5"
               />
               <span className="text-xs text-slate-700 leading-relaxed">
-                <strong>Đồng ý công khai trên bảng tin</strong> (<code>allowPublicDisclosure</code>)
+                <strong>Đồng ý công khai trên bảng tin</strong>
                 <br />
                 <span className="text-slate-500">
-                  Mặc định không chọn; dùng cho báo cáo đóng góp chế độ Bảng tin (C08).
+                  Mặc định không chọn; dùng cho báo cáo đóng góp chế độ Bảng tin.
                 </span>
               </span>
             </label>
@@ -545,7 +549,7 @@ export const CollectionCounterPage: React.FC = () => {
           {/* Idempotency-Key indicator */}
           <div className="rounded-lg bg-slate-100/80 px-3 py-2 text-[11px] text-slate-600 flex items-center justify-between gap-2">
             <span className="truncate">
-              <strong>Idempotency-Key:</strong> <code className="font-mono">{idempotencyKey}</code>
+              <strong>Mã giao dịch:</strong> <code className="font-mono">{idempotencyKey}</code>
             </span>
             <button
               type="button"
@@ -555,9 +559,9 @@ export const CollectionCounterPage: React.FC = () => {
                 setRetryableError(null);
               }}
               className="text-indigo-700 hover:underline shrink-0 font-semibold"
-              title="Sinh UUID v4 mới cho giao dịch mới"
+              title="Tạo mã giao dịch mới"
             >
-              Đổi UUID
+              Mã mới
             </button>
           </div>
 
@@ -567,7 +571,7 @@ export const CollectionCounterPage: React.FC = () => {
               <div className="flex items-start gap-2">
                 <AlertTriangle className="h-4 w-4 text-rose-600 shrink-0 mt-0.5" />
                 <div>
-                  <strong>Lỗi 409 · Xung đột Idempotency-Key:</strong> {conflict409}
+                  <strong>Trùng mã giao dịch:</strong> {conflict409}
                 </div>
               </div>
               <button
@@ -578,7 +582,7 @@ export const CollectionCounterPage: React.FC = () => {
                 }}
                 className="bm-btn-danger !py-1.5 text-xs w-full"
               >
-                Sinh mã giao dịch (UUID) mới
+                Tạo mã giao dịch mới
               </button>
             </div>
           )}
@@ -594,7 +598,7 @@ export const CollectionCounterPage: React.FC = () => {
                 className="bm-btn-secondary !py-1.5 text-xs w-full border-amber-400 bg-white"
               >
                 <RefreshCw className="h-3.5 w-3.5" />
-                Thử lại với cùng Idempotency-Key
+                Thử lại giao dịch này
               </button>
             </div>
           )}

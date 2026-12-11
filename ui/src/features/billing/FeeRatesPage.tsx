@@ -94,8 +94,8 @@ export const FeeRatesPage: React.FC = () => {
     <div className="space-y-5">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
-          <h1 className="text-xl font-bold text-slate-900">Đơn giá dịch vụ (B01–B02)</h1>
-          <p className="text-xs text-slate-500 mt-0.5">
+          <h1 className="bm-page-title">Đơn giá dịch vụ</h1>
+          <p className="bm-page-subtitle">
             Quản lý lịch sử đơn giá dịch vụ, quản lý vận hành và gửi xe theo quyết định của Ban Quản trị
           </p>
         </div>
@@ -217,7 +217,7 @@ export const FeeRatesPage: React.FC = () => {
       <Modal
         open={createOpen}
         onClose={() => setCreateOpen(false)}
-        title="Ban hành quyết định đơn giá mới (B02)"
+        title="Ban hành quyết định đơn giá mới"
         subtitle="Ngưỡng quy định: SERVICE (2.500–16.500 đ/m²), MANAGEMENT (≥ 7.000 đ/m²), Xe (> 0 đ/xe)."
         footer={
           <>
@@ -265,7 +265,7 @@ export const FeeRatesPage: React.FC = () => {
           </div>
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
             <div>
-              <label className="bm-label">Ngày áp dụng (effectiveDate) *</label>
+              <label className="bm-label">Ngày áp dụng *</label>
               <input type="date" {...form.register('effectiveDate')} className="bm-input" />
             </div>
             <div>

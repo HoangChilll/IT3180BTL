@@ -30,10 +30,16 @@ public class GlobalExceptionHandler {
                 .body(Map.of("code", ex.getCode(), "message", ex.getMessage()));
     }
 
+    @ExceptionHandler(MethodArgumentTypeMismatchException.class)
+    public ResponseEntity<Map<String, String>> handleTypeMismatch(MethodArgumentTypeMismatchException ex) {
+        // Không trả thông báo nội bộ của Spring (tên lớp Java) cho người dùng
+        return ResponseEntity.status(HttpStatus.BAD_REQUEST)
+                .body(Map.of("code", "BAD_REQUEST", "message", "Tham số " + ex.getName() + " không hợp lệ"));
+    }
+
     @ExceptionHandler({
             MissingRequestHeaderException.class,
             MissingServletRequestParameterException.class,
-            MethodArgumentTypeMismatchException.class,
             IllegalArgumentException.class
     })
     public ResponseEntity<Map<String, String>> handleBadRequest(Exception ex) {

@@ -102,8 +102,8 @@ export const VehiclesPage: React.FC = () => {
     <div className="space-y-5">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
-          <h1 className="text-xl font-bold text-slate-900">Quản lý Xe gửi hầm · V2 (V2-B01–V2-B04)</h1>
-          <p className="text-xs text-slate-500 mt-0.5">
+          <h1 className="bm-page-title">Quản lý xe gửi hầm</h1>
+          <p className="bm-page-subtitle">
             Đăng ký phương tiện ô tô/xe máy theo căn hộ và ghi nhận ngày ngừng gửi xe
           </p>
         </div>
@@ -151,8 +151,8 @@ export const VehiclesPage: React.FC = () => {
           className="bm-select"
         >
           <option value="">Tất cả loại xe</option>
-          <option value="MOTORBIKE">Xe máy (MOTORBIKE)</option>
-          <option value="CAR">Ô tô (CAR)</option>
+          <option value="MOTORBIKE">Xe máy</option>
+          <option value="CAR">Ô tô</option>
         </select>
         <select
           value={status}
@@ -163,8 +163,8 @@ export const VehiclesPage: React.FC = () => {
           className="bm-select"
         >
           <option value="">Tất cả trạng thái</option>
-          <option value="ACTIVE">Đang gửi (ACTIVE)</option>
-          <option value="INACTIVE">Đã ngừng gửi (INACTIVE)</option>
+          <option value="ACTIVE">Đang gửi</option>
+          <option value="INACTIVE">Đã ngừng gửi</option>
         </select>
       </div>
 
@@ -248,7 +248,7 @@ export const VehiclesPage: React.FC = () => {
       <Modal
         open={createOpen}
         onClose={() => setCreateOpen(false)}
-        title="Đăng ký xe gửi hầm mới (V2-B02)"
+        title="Đăng ký xe gửi hầm mới"
         footer={
           <>
             <button type="button" onClick={() => setCreateOpen(false)} className="bm-btn-secondary">
@@ -307,7 +307,7 @@ export const VehiclesPage: React.FC = () => {
         open={!!editing}
         onClose={() => setEditing(null)}
         title={`Cập nhật xe · ${editing?.licensePlate ?? ''}`}
-        subtitle="Khi chuyển sang INACTIVE (ngừng gửi xe) bắt buộc nhập ngày kết thúc (endDate)."
+        subtitle="Khi chuyển sang ngừng gửi xe, bắt buộc nhập ngày kết thúc."
         footer={
           <>
             <button type="button" onClick={() => setEditing(null)} className="bm-btn-secondary">
@@ -337,8 +337,8 @@ export const VehiclesPage: React.FC = () => {
             <div>
               <label className="bm-label">Trạng thái gửi xe</label>
               <select value={eStatus} onChange={(e) => setEStatus(e.target.value as VehicleStatus)} className="bm-select">
-                <option value="ACTIVE">Đang gửi (ACTIVE)</option>
-                <option value="INACTIVE">Ngừng gửi xe (INACTIVE)</option>
+                <option value="ACTIVE">Đang gửi</option>
+                <option value="INACTIVE">Ngừng gửi xe</option>
               </select>
             </div>
             {eStatus === 'INACTIVE' && (

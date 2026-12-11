@@ -97,8 +97,8 @@ export const DonationCampaignsPage: React.FC = () => {
     <div className="space-y-5">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
-          <h1 className="text-xl font-bold text-slate-900">Đợt đóng góp tự nguyện (B03–B06)</h1>
-          <p className="text-xs text-slate-500 mt-0.5">
+          <h1 className="bm-page-title">Đợt đóng góp tự nguyện</h1>
+          <p className="bm-page-subtitle">
             Quản lý các quỹ vận động, thời hạn tiếp nhận và đóng đợt khi kết thúc
           </p>
         </div>
@@ -121,12 +121,12 @@ export const DonationCampaignsPage: React.FC = () => {
             className="bm-select"
           >
             <option value="">Tất cả trạng thái</option>
-            <option value="ACTIVE">Đang mở (ACTIVE)</option>
-            <option value="CLOSED">Đã đóng (CLOSED)</option>
+            <option value="ACTIVE">Đang mở</option>
+            <option value="CLOSED">Đã đóng</option>
           </select>
         </div>
         <div>
-          <label className="bm-label">Đang mở vào ngày (activeOn)</label>
+          <label className="bm-label">Đang mở vào ngày</label>
           <input
             type="date"
             value={activeOn}
@@ -226,7 +226,7 @@ export const DonationCampaignsPage: React.FC = () => {
       <Modal
         open={formOpen}
         onClose={() => setFormOpen(false)}
-        title={editing ? 'Cập nhật đợt đóng góp (B06)' : 'Tạo đợt đóng góp mới (B05)'}
+        title={editing ? 'Cập nhật đợt đóng góp' : 'Tạo đợt đóng góp mới'}
         footer={
           <>
             <button type="button" onClick={() => setFormOpen(false)} className="bm-btn-secondary">
@@ -289,7 +289,7 @@ export const DonationCampaignsPage: React.FC = () => {
               onClick={() => closingTarget && closeMutation.mutate(closingTarget.id)}
               className="bm-btn-danger"
             >
-              Xác nhận đóng đợt (CLOSED)
+              Xác nhận đóng đợt
             </button>
           </>
         }

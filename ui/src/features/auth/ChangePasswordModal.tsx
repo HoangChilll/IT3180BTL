@@ -56,7 +56,7 @@ export const ChangePasswordModal: React.FC<ChangePasswordModalProps> = ({ open, 
     <Modal
       open={open}
       onClose={onClose}
-      title="Đổi mật khẩu tài khoản (UC001 / US-02)"
+      title="Đổi mật khẩu tài khoản"
       subtitle={`Tài khoản: ${session?.username ?? ''}`}
       size="sm"
       footer={

@@ -81,14 +81,14 @@ export const FeeInvoicesPage: React.FC = () => {
     <div className="space-y-5">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
-          <h1 className="text-xl font-bold text-slate-900">Hóa đơn phí & Bảng kê tháng (B07–B10)</h1>
-          <p className="text-xs text-slate-500 mt-0.5">
+          <h1 className="bm-page-title">Hóa đơn phí & Bảng kê tháng</h1>
+          <p className="bm-page-subtitle">
             Phát hành hóa đơn định kỳ theo diện tích căn hộ và tra cứu bảng kê công nợ từng tháng
           </p>
         </div>
         <button type="button" onClick={() => setGenOpen(true)} className="bm-btn-primary">
           <Sparkles className="h-4 w-4" />
-          Lập hóa đơn theo kỳ (B07)
+          Lập hóa đơn theo kỳ
         </button>
       </div>
 
@@ -103,7 +103,7 @@ export const FeeInvoicesPage: React.FC = () => {
               : 'border-transparent text-slate-500 hover:text-slate-800'
           }`}
         >
-          Danh sách hóa đơn (B08–B09)
+          Danh sách hóa đơn
         </button>
         <button
           type="button"
@@ -115,7 +115,7 @@ export const FeeInvoicesPage: React.FC = () => {
           }`}
         >
           <FileSpreadsheet className="h-4 w-4" />
-          Bảng kê phí tháng căn hộ (B10)
+          Bảng kê phí tháng căn hộ
         </button>
       </div>
 
@@ -155,9 +155,9 @@ export const FeeInvoicesPage: React.FC = () => {
               className="bm-select"
             >
               <option value="">Tất cả loại phí</option>
-              <option value="SERVICE">Phí dịch vụ (SERVICE)</option>
-              <option value="MANAGEMENT">Phí quản lý (MANAGEMENT)</option>
-              <option value="PARKING">Phí gửi xe (PARKING)</option>
+              <option value="SERVICE">Phí dịch vụ</option>
+              <option value="MANAGEMENT">Phí quản lý</option>
+              <option value="PARKING">Phí gửi xe</option>
             </select>
             <select
               value={status}
@@ -168,9 +168,9 @@ export const FeeInvoicesPage: React.FC = () => {
               className="bm-select"
             >
               <option value="">Tất cả trạng thái</option>
-              <option value="UNPAID">Chưa thanh toán (UNPAID)</option>
-              <option value="PARTIAL">Thanh toán một phần (PARTIAL)</option>
-              <option value="PAID">Đã thanh toán (PAID)</option>
+              <option value="UNPAID">Chưa thanh toán</option>
+              <option value="PARTIAL">Thanh toán một phần</option>
+              <option value="PAID">Đã thanh toán</option>
             </select>
           </div>
 
@@ -307,7 +307,7 @@ export const FeeInvoicesPage: React.FC = () => {
                 </div>
               </div>
 
-              <div className="bm-card overflow-hidden">
+              <div className="bm-card overflow-x-auto">
                 <table className="w-full border-collapse">
                   <thead>
                     <tr>
@@ -358,8 +358,8 @@ export const FeeInvoicesPage: React.FC = () => {
       <Modal
         open={genOpen}
         onClose={() => setGenOpen(false)}
-        title="Lập hóa đơn phí theo kỳ (B07)"
-        subtitle="Hệ thống tự tính theo diện tích căn hộ và đơn giá hiệu lực. Hóa đơn đã tồn tại sẽ được bỏ qua (skippedCount)."
+        title="Lập hóa đơn phí theo kỳ"
+        subtitle="Hệ thống tự tính theo diện tích căn hộ và đơn giá hiệu lực. Hóa đơn đã tồn tại sẽ được bỏ qua."
         size="sm"
         footer={
           <>

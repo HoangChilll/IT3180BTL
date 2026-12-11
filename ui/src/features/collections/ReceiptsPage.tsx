@@ -57,8 +57,8 @@ export const ReceiptsPage: React.FC = () => {
   return (
     <div className="space-y-5">
       <div>
-        <h1 className="text-xl font-bold text-slate-900">Tra cứu Phiếu thu (C03–C05)</h1>
-        <p className="text-xs text-slate-500 mt-0.5">
+        <h1 className="bm-page-title">Tra cứu Phiếu thu</h1>
+        <p className="bm-page-subtitle">
           Tìm kiếm phiếu thu theo mã phiếu, căn hộ, khoảng ngày thanh toán; xem chi tiết từng dòng thu và in lại PDF
         </p>
       </div>

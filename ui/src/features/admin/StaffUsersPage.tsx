@@ -150,9 +150,9 @@ export const StaffUsersPage: React.FC = () => {
     <div className="space-y-5">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
-          <h1 className="text-xl font-bold text-slate-900">Tài khoản cán bộ</h1>
-          <p className="text-xs text-slate-500 mt-0.5">
-            Quản lý tài khoản nhân sự vận hành, phân quyền vai trò và trạng thái khóa/mở khóa (A01–A06)
+          <h1 className="bm-page-title">Tài khoản cán bộ</h1>
+          <p className="bm-page-subtitle">
+            Quản lý tài khoản nhân sự vận hành, phân quyền vai trò và trạng thái khóa/mở khóa
           </p>
         </div>
         <button type="button" onClick={() => setCreateOpen(true)} className="bm-btn-primary">
@@ -200,8 +200,8 @@ export const StaffUsersPage: React.FC = () => {
           className="bm-select"
         >
           <option value="">Tất cả trạng thái</option>
-          <option value="ACTIVE">Đang hoạt động (ACTIVE)</option>
-          <option value="LOCKED">Đã khóa (LOCKED)</option>
+          <option value="ACTIVE">Đang hoạt động</option>
+          <option value="LOCKED">Đã khóa</option>
         </select>
       </div>
 
@@ -488,8 +488,8 @@ export const StaffUsersPage: React.FC = () => {
               onChange={(e) => setNextStatus(e.target.value as AccountStatus)}
               className="bm-select"
             >
-              <option value="LOCKED">Khóa tài khoản (LOCKED)</option>
-              <option value="ACTIVE">Kích hoạt lại (ACTIVE)</option>
+              <option value="LOCKED">Khóa tài khoản</option>
+              <option value="ACTIVE">Kích hoạt lại</option>
             </select>
           </div>
           {nextStatus === 'LOCKED' ? (

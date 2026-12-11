@@ -76,9 +76,9 @@ export const ResidentsPage: React.FC = () => {
   return (
     <div className="space-y-5">
       <div>
-        <h1 className="text-xl font-bold text-slate-900">Hồ sơ Cư dân</h1>
-        <p className="text-xs text-slate-500 mt-0.5">
-          Tra cứu nhân khẩu theo họ tên, số CCCD 12 chữ số, căn hộ và trạng thái cư trú (A18–A19, A21)
+        <h1 className="bm-page-title">Hồ sơ Cư dân</h1>
+        <p className="bm-page-subtitle">
+          Tra cứu nhân khẩu theo họ tên, số CCCD 12 chữ số, căn hộ và trạng thái cư trú
         </p>
       </div>
 
@@ -120,10 +120,10 @@ export const ResidentsPage: React.FC = () => {
           className="bm-select"
         >
           <option value="">Tất cả trạng thái cư trú</option>
-          <option value="PERMANENT">Thường trú (PERMANENT)</option>
-          <option value="TEMPORARY">Tạm trú (TEMPORARY)</option>
-          <option value="ABSENT">Tạm vắng (ABSENT)</option>
-          <option value="MOVED_OUT">Đã chuyển đi (MOVED_OUT)</option>
+          <option value="PERMANENT">Thường trú</option>
+          <option value="TEMPORARY">Tạm trú</option>
+          <option value="ABSENT">Tạm vắng</option>
+          <option value="MOVED_OUT">Đã chuyển đi</option>
         </select>
       </div>
 
