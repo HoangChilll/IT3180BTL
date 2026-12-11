@@ -16,7 +16,7 @@ export type ISODateTime = string;
 // Bảng giá trị Enum (đúng chính xác chữ hoa/thường)
 // ============================================================================
 
-export type RoleCode = 'ADMIN' | 'ACCOUNTANT' | 'CASHIER' | 'RESIDENCY_OFFICER';
+export type RoleCode = 'ADMIN' | 'ACCOUNTANT' | 'CASHIER' | 'RESIDENT_OFFICER';
 export type AccountStatus = 'ACTIVE' | 'LOCKED';
 export type ApartmentType = '1PN' | '2PN' | '3PN' | 'Penthouse';
 export type ApartmentStatus = 'VACANT' | 'OCCUPIED';
@@ -108,6 +108,8 @@ export interface SessionDTO {
   fullName: string;
   roleCode: RoleCode;
   lastLoginAt: ISODateTime | null;
+  /** true khi phiên gắn với tài khoản cán bộ có thật trên backend (chế độ Live API) */
+  live?: boolean;
 }
 
 export interface LoginCommand {

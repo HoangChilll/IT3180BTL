@@ -20,14 +20,14 @@ const createStaffSchema = z.object({
     .regex(/[A-Za-z]/, 'Mật khẩu phải chứa ít nhất 1 chữ cái')
     .regex(/[0-9]/, 'Mật khẩu phải chứa ít nhất 1 chữ số'),
   fullName: z.string().min(2, 'Vui lòng nhập họ tên'),
-  roleCode: z.enum(['ADMIN', 'ACCOUNTANT', 'CASHIER', 'RESIDENCY_OFFICER']),
+  roleCode: z.enum(['ADMIN', 'ACCOUNTANT', 'CASHIER', 'RESIDENT_OFFICER']),
   email: z.string().email('Email không hợp lệ').optional().or(z.literal('')),
   phone: z.string().optional(),
 });
 
 const editStaffSchema = z.object({
   fullName: z.string().min(2, 'Vui lòng nhập họ tên'),
-  roleCode: z.enum(['ADMIN', 'ACCOUNTANT', 'CASHIER', 'RESIDENCY_OFFICER']),
+  roleCode: z.enum(['ADMIN', 'ACCOUNTANT', 'CASHIER', 'RESIDENT_OFFICER']),
   email: z.string().email('Email không hợp lệ').optional().or(z.literal('')),
   phone: z.string().optional(),
 });

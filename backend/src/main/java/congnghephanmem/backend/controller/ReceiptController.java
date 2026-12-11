@@ -57,7 +57,8 @@ public class ReceiptController {
     ) {
         // TODO: lấy từ người đăng nhập khi ghép nhánh Auth
         Long effectiveCashierId = cashierId != null ? cashierId : 1L;
-        String effectiveCashierName = (cashierName != null && !cashierName.isBlank()) ? cashierName : "System Cashier";
+        // Không có X-User-Name thì dùng họ tên của cán bộ theo X-User-Id (header HTTP không mang được tiếng Việt)
+        String effectiveCashierName = cashierName;
         CreateReceiptResult result = receiptService.createReceipt(
                 idempotencyKey, request, effectiveCashierId, effectiveCashierName);
         HttpStatus status = result.created() ? HttpStatus.CREATED : HttpStatus.OK;

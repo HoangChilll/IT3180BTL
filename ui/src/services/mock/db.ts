@@ -35,7 +35,7 @@ export const mockRoles: RoleResponse[] = [
   { code: 'ADMIN', name: 'Trưởng Ban quản trị' },
   { code: 'ACCOUNTANT', name: 'Kế toán' },
   { code: 'CASHIER', name: 'Thủ quỹ' },
-  { code: 'RESIDENCY_OFFICER', name: 'Cán bộ dân cư' },
+  { code: 'RESIDENT_OFFICER', name: 'Cán bộ dân cư' },
 ];
 
 export const mockDb = {
@@ -99,7 +99,7 @@ export const mockDb = {
       id: 3,
       username: 'dc.hoangnam',
       fullName: 'Lê Hoàng Nam',
-      roleCode: 'RESIDENCY_OFFICER',
+      roleCode: 'RESIDENT_OFFICER',
       status: 'ACTIVE',
       failedAttempts: 0,
       lockedUntil: null,

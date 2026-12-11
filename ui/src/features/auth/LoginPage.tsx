@@ -10,12 +10,12 @@ const QUICK_ACCOUNTS = [
   { username: 'admin.quan', label: 'Trưởng BQT (ADMIN)' },
   { username: 'kt.thuha', label: 'Kế toán (ACCOUNTANT)' },
   { username: 'tq.lananh', label: 'Thủ quỹ (CASHIER)' },
-  { username: 'dc.hoangnam', label: 'Cán bộ dân cư (RESIDENCY_OFFICER)' },
+  { username: 'dc.hoangnam', label: 'Cán bộ dân cư (RESIDENT_OFFICER)' },
 ];
 
 export const LoginPage: React.FC = () => {
   const navigate = useNavigate();
-  const { setSession } = useRole();
+  const { setSession, mockMode, toggleMockMode } = useRole();
 
   const [username, setUsername] = useState('admin.quan');
   const [password, setPassword] = useState('BlueMoon2026');
@@ -113,7 +113,24 @@ export const LoginPage: React.FC = () => {
             {loading ? 'Đang xác thực...' : 'Đăng nhập hệ thống'}
           </button>
 
+          <div className="flex items-center justify-between text-[11px] text-slate-500">
+            <span>
+              Nguồn dữ liệu: <b>{mockMode ? 'Dữ liệu mẫu (Mock)' : 'Backend API thật'}</b>
+            </span>
+            <button type="button" onClick={toggleMockMode} className="font-semibold text-indigo-700 hover:underline">
+              {mockMode ? 'Chuyển sang Live API' : 'Chuyển sang Mock'}
+            </button>
+          </div>
+
+          {!mockMode && (
+            <p className="rounded-lg border border-sky-200 bg-sky-50 p-2.5 text-[11px] text-sky-900">
+              Backend chưa có API xác thực. Ở chế độ Live API, hệ thống chỉ kiểm tra tài khoản cán bộ có tồn tại và
+              chưa bị khóa, chưa kiểm tra mật khẩu.
+            </p>
+          )}
+
           {/* Quick demo accounts */}
+          {mockMode && (
           <div className="pt-3 border-t border-slate-100 space-y-2">
             <div className="flex items-center gap-1.5 text-[11px] font-semibold text-slate-500 uppercase">
               <ShieldCheck className="h-3.5 w-3.5 text-indigo-600" />
@@ -137,6 +154,7 @@ export const LoginPage: React.FC = () => {
               ))}
             </div>
           </div>
+          )}
         </form>
       </div>
     </div>

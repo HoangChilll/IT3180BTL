@@ -24,6 +24,7 @@ import congnghephanmem.backend.repository.ReceiptRepository;
 import congnghephanmem.backend.repository.ReceiptSequenceRepository;
 import congnghephanmem.backend.repository.RepresentativeHistoryRepository;
 import congnghephanmem.backend.repository.UtilityBillRepository;
+import congnghephanmem.backend.repository.UserRepository;
 import java.math.BigDecimal;
 import java.text.NumberFormat;
 import java.time.LocalDate;
@@ -68,6 +69,7 @@ public class ReceiptService {
     private final ReceiptRepository receiptRepository;
     private final ReceiptItemRepository receiptItemRepository;
     private final ReceiptSequenceRepository receiptSequenceRepository;
+    private final UserRepository userRepository;
     private final TransactionTemplate transactionTemplate;
 
     public ReceiptService(
@@ -79,6 +81,7 @@ public class ReceiptService {
             ReceiptRepository receiptRepository,
             ReceiptItemRepository receiptItemRepository,
             ReceiptSequenceRepository receiptSequenceRepository,
+            UserRepository userRepository,
             TransactionTemplate transactionTemplate
     ) {
         this.apartmentRepository = apartmentRepository;
@@ -89,6 +92,7 @@ public class ReceiptService {
         this.receiptRepository = receiptRepository;
         this.receiptItemRepository = receiptItemRepository;
         this.receiptSequenceRepository = receiptSequenceRepository;
+        this.userRepository = userRepository;
         this.transactionTemplate = transactionTemplate;
     }
 
@@ -156,6 +160,12 @@ public class ReceiptService {
             Long cashierId,
             String cashierName
     ) {
+        var cashier = userRepository.findById(cashierId)
+                .orElseThrow(() -> new ApiException(HttpStatus.BAD_REQUEST, "CASHIER_NOT_FOUND",
+                        "Không tìm thấy cán bộ thu tiền có id " + cashierId));
+        if (cashierName == null || cashierName.isBlank()) {
+            cashierName = cashier.fullName;
+        }
         try {
             return runCreateReceipt(idempotencyKey, request, cashierId, cashierName);
         } catch (DataIntegrityViolationException e) {

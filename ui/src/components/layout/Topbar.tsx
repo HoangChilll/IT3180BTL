@@ -81,7 +81,7 @@ export const Topbar: React.FC = () => {
               <option value="ADMIN">ADMIN · Trưởng BQT</option>
               <option value="ACCOUNTANT">ACCOUNTANT · Kế toán</option>
               <option value="CASHIER">CASHIER · Thủ quỹ</option>
-              <option value="RESIDENCY_OFFICER">RESIDENCY_OFFICER · Dân cư</option>
+              <option value="RESIDENT_OFFICER">RESIDENT_OFFICER · Dân cư</option>
             </select>
           </div>
 
