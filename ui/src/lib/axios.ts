@@ -37,6 +37,21 @@ export const apiClient = axios.create({
   },
 });
 
+// Gắn X-User-Id của cán bộ đang thao tác (C02 ghi người thu tiền theo header này).
+// Chỉ gửi khi phiên gắn với tài khoản có thật trên backend để tránh id của dữ liệu mẫu.
+apiClient.interceptors.request.use((config) => {
+  try {
+    const raw = localStorage.getItem('bluemoon_session');
+    const session = raw ? (JSON.parse(raw) as { userId?: number; live?: boolean } | null) : null;
+    if (session?.live && session.userId) {
+      config.headers.set('X-User-Id', String(session.userId));
+    }
+  } catch {
+    // phiên hỏng thì bỏ qua, backend dùng cán bộ mặc định
+  }
+  return config;
+});
+
 // Interceptor xử lý lỗi tập trung đọc { code, message } từ backend
 apiClient.interceptors.response.use(
   (response) => response,

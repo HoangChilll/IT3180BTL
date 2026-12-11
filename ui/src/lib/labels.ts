@@ -31,7 +31,7 @@ export const ROLE_LABELS: Record<RoleCode, EnumMeta> = {
   ADMIN: { label: 'Trưởng Ban quản trị', tone: 'indigo' },
   ACCOUNTANT: { label: 'Kế toán', tone: 'emerald' },
   CASHIER: { label: 'Thủ quỹ', tone: 'violet' },
-  RESIDENCY_OFFICER: { label: 'Cán bộ dân cư', tone: 'sky' },
+  RESIDENT_OFFICER: { label: 'Cán bộ dân cư', tone: 'sky' },
 };
 
 export const ACCOUNT_STATUS_LABELS: Record<AccountStatus, EnumMeta> = {

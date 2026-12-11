@@ -138,6 +138,11 @@ npm install
 npm run dev                      # http://localhost:5173
 ```
 
+Giao diện có hai nguồn dữ liệu, chuyển bằng nút **Mock Data / Live API** trên thanh trên cùng hoặc ở trang đăng nhập:
+
+- **Mock:** dữ liệu giả trong trình duyệt, không cần backend. Mặc định khi chạy `npm run dev` (`VITE_USE_MOCK=true`).
+- **Live API:** gọi backend qua `/api/v1`. Vite chuyển tiếp `/api` sang `http://localhost:8080`. Bản Docker mặc định dùng chế độ này.
+
 ## Cấu hình
 
 ### Backend
@@ -156,6 +161,7 @@ npm run dev                      # http://localhost:5173
 | `UI_PORT`, `API_PORT` | `3000`, `8081` | Cổng trên máy chạy Docker |
 | `BIND_ADDRESS` | `127.0.0.1` | `0.0.0.0` để máy khác trong mạng truy cập được |
 | `SEED_DEMO_DATA` | `true` | Nạp dữ liệu mẫu vào DB trống |
+| `UI_USE_MOCK` | `false` | `true` để bản build giao diện mặc định dùng dữ liệu giả |
 
 > [!WARNING]
 > Backend chưa có đăng nhập. Chỉ đặt `BIND_ADDRESS=0.0.0.0` hoặc đưa lên máy chủ công khai sau khi đã có xác thực.
@@ -215,9 +221,9 @@ DB_URL=jdbc:mysql://127.0.0.1:33061/bluemoon_design DB_USERNAME=root DB_PASSWORD
 - **Chưa có đăng nhập và phân quyền.** Các API đang mở. Mỗi phân hệ tạm lấy "người thao tác" theo một cách riêng:
   - dân cư dùng cấu hình, ID 4;
   - hóa đơn dùng cấu hình, ID 2;
-  - thu tiền lấy từ header `X-User-Id`, mặc định ID 1.
-- **Giao diện mới là bản mẫu.** Giao diện chạy trên dữ liệu giả, chưa gọi API của backend.
-- **Mã vai trò chưa thống nhất.** Dữ liệu mẫu dùng `RESIDENT_OFFICER` và `CASHIER`, khác với tài liệu API (`RESIDENCY_OFFICER`).
+  - thu tiền lấy từ header `X-User-Id` (giao diện gửi ID của cán bộ đang chọn), mặc định ID 1.
+- **Đăng nhập ở giao diện chỉ là tạm thời.** Ở chế độ Live API, giao diện chỉ kiểm tra tài khoản có tồn tại và chưa bị khóa, chưa kiểm tra mật khẩu. 4 tài khoản trong dữ liệu mẫu đều đang khóa: mở khóa ở trang *Tài khoản cán bộ* trước khi đăng nhập.
+- **Mã vai trò khác tài liệu API.** Cơ sở dữ liệu và giao diện dùng `RESIDENT_OFFICER`, tài liệu API ghi `RESIDENCY_OFFICER`.
 
 ## Nhóm thực hiện
 

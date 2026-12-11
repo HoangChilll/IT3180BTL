@@ -1,7 +1,7 @@
-import React, { createContext, useContext, useState } from 'react';
+import React, { createContext, useContext, useEffect, useState } from 'react';
 import type { RoleCode, SessionDTO } from '@/types/api';
 import { isMockEnabled, setMockEnabled } from '@/lib/axios';
-import { authService } from '@/services/authService';
+import { authService, findLiveStaffByRole } from '@/services/authService';
 import { toast } from '@/lib/toast';
 
 interface RoleContextValue {
@@ -37,11 +37,11 @@ const DEMO_SESSIONS: Record<RoleCode, SessionDTO> = {
     roleCode: 'CASHIER',
     lastLoginAt: '2026-12-10T08:50:00+07:00',
   },
-  RESIDENCY_OFFICER: {
+  RESIDENT_OFFICER: {
     userId: 3,
     username: 'dc.hoangnam',
     fullName: 'Lê Hoàng Nam (Cán bộ dân cư)',
-    roleCode: 'RESIDENCY_OFFICER',
+    roleCode: 'RESIDENT_OFFICER',
     lastLoginAt: '2026-12-09T17:20:00+07:00',
   },
 };
@@ -77,11 +77,38 @@ export const RoleProvider: React.FC<{ children: React.ReactNode }> = ({ children
     }
   };
 
-  const setRole = (next: RoleCode) => {
-    const demo = DEMO_SESSIONS[next];
-    setSession(demo);
-    toast.info('Đã chuyển vai trò thử nghiệm', `Đang xem với quyền ${next}`);
+  // Live API: gắn phiên với một cán bộ có thật theo vai trò để backend ghi đúng người thao tác.
+  const resolveSession = async (next: RoleCode, useMock: boolean): Promise<SessionDTO> => {
+    if (useMock) return DEMO_SESSIONS[next];
+    try {
+      const live = await findLiveStaffByRole(next);
+      if (live) return live;
+      toast.info('Chưa có cán bộ thuộc vai trò này', 'Đang dùng phiên thử nghiệm, backend sẽ ghi người thao tác mặc định.');
+    } catch {
+      // lỗi đã được thông báo qua toast của axios
+    }
+    return DEMO_SESSIONS[next];
   };
+
+  const setRole = (next: RoleCode) => {
+    void resolveSession(next, mockMode).then((resolved) => {
+      setSession(resolved);
+      toast.info('Đã chuyển vai trò thử nghiệm', `Đang xem với quyền ${next}`);
+    });
+  };
+
+  // Phiên thử nghiệm dựng sẵn khi mở trang: ở Live API thì đổi sang cán bộ thật cùng vai trò.
+  useEffect(() => {
+    if (!session || mockMode === Boolean(!session.live)) return;
+    let cancelled = false;
+    void resolveSession(session.roleCode, mockMode).then((resolved) => {
+      if (!cancelled) setSession(resolved);
+    });
+    return () => {
+      cancelled = true;
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [mockMode]);
 
   const logout = async () => {
     await authService.logout();

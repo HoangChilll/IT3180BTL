@@ -64,7 +64,10 @@ services:
     restart: "no"
 
   ui:
-    build: ./ui
+    build:
+      context: ./ui
+      args:
+        VITE_USE_MOCK: ${UI_USE_MOCK:-false}
     image: bluemoon-ui
     restart: unless-stopped
     depends_on:

@@ -1,7 +1,7 @@
 import { apiClient, AppApiError, isMockEnabled } from '@/lib/axios';
 import { nowISODateTime } from '@/lib/format';
 import { mockDb } from '@/services/mock/db';
-import type { ChangePasswordCommand, LoginCommand, SessionDTO } from '@/types/api';
+import type { ChangePasswordCommand, LoginCommand, Page, RoleCode, SessionDTO, StaffDetail, StaffRow } from '@/types/api';
 
 const delay = (ms = 220) => new Promise((r) => setTimeout(r, ms));
 
@@ -85,10 +85,16 @@ export const authService = {
       };
     }
 
-    const { data } = await apiClient.post<SessionDTO>('/auth/login', command, {
-      ...({ suppressErrorToast: true } as Record<string, unknown>),
-    });
-    return data;
+    try {
+      const { data } = await apiClient.post<SessionDTO>('/auth/login', command, {
+        ...({ suppressErrorToast: true } as Record<string, unknown>),
+      });
+      return { ...data, live: true };
+    } catch (err) {
+      // Backend hiện chưa có API xác thực (ngoài 52 API của kế hoạch): 404/405 nghĩa là chưa hỗ trợ.
+      if (!(err instanceof AppApiError) || (err.status !== 404 && err.status !== 405)) throw err;
+      return findLiveStaffSession(command.username);
+    }
   },
 
   /**
@@ -123,6 +129,50 @@ export const authService = {
       await delay(100);
       return;
     }
-    await apiClient.post('/auth/logout');
+    try {
+      await apiClient.post('/auth/logout', undefined, {
+        ...({ suppressErrorToast: true } as Record<string, unknown>),
+      });
+    } catch {
+      // Backend chưa có /auth/logout: vẫn kết thúc phiên phía giao diện.
+    }
   },
 };
+
+/**
+ * Chế độ Live API khi backend chưa có xác thực: gắn phiên với tài khoản cán bộ có thật (tra theo username),
+ * để các thao tác ghi đúng người thực hiện. Không kiểm tra mật khẩu vì backend chưa lưu phiên đăng nhập.
+ */
+async function findLiveStaffSession(username: string): Promise<SessionDTO> {
+  const uname = username.trim().toLowerCase();
+  const { data } = await apiClient.get<Page<StaffRow>>('/admin/users', { params: { q: uname, size: 50 } });
+  const row = data.items.find((u) => u.username.toLowerCase() === uname);
+  if (!row) {
+    throw new AppApiError(401, 'INVALID_CREDENTIALS', 'Không tìm thấy tài khoản cán bộ này trên hệ thống.');
+  }
+  if (row.status === 'LOCKED') {
+    throw new AppApiError(423, 'ACCOUNT_LOCKED', 'Tài khoản đang bị khóa. Liên hệ quản trị viên để mở khóa.');
+  }
+  const { data: detail } = await apiClient.get<StaffDetail>(`/admin/users/${row.id}`);
+  return toLiveSession(detail);
+}
+
+/** Chọn một cán bộ có thật theo vai trò (ưu tiên tài khoản đang hoạt động) cho bộ chuyển vai trò thử nghiệm. */
+export async function findLiveStaffByRole(roleCode: RoleCode): Promise<SessionDTO | null> {
+  const { data } = await apiClient.get<Page<StaffRow>>('/admin/users', { params: { roleCode, size: 50 } });
+  const row = data.items.find((u) => u.status === 'ACTIVE') ?? data.items[0];
+  if (!row) return null;
+  const { data: detail } = await apiClient.get<StaffDetail>(`/admin/users/${row.id}`);
+  return toLiveSession(detail);
+}
+
+function toLiveSession(user: StaffDetail): SessionDTO {
+  return {
+    userId: user.id,
+    username: user.username,
+    fullName: user.fullName,
+    roleCode: user.roleCode,
+    lastLoginAt: user.lastLoginAt,
+    live: true,
+  };
+}

@@ -13,7 +13,7 @@ import {
 } from 'lucide-react';
 import { collectionsService } from '@/services/collectionsService';
 import { billingService } from '@/services/billingService';
-import { AppApiError } from '@/lib/axios';
+import { AppApiError, isMockEnabled } from '@/lib/axios';
 import type { DebtSummary, PaymentLineInput, PaymentMethod, ReceiptDetail } from '@/types/api';
 import { PAYMENT_STATUS_LABELS, SOURCE_KIND_LABELS } from '@/lib/labels';
 import {
@@ -38,7 +38,10 @@ export const CollectionCounterPage: React.FC = () => {
   const [searchParams] = useSearchParams();
 
   // Tra nợ (C01)
-  const [apartmentCode, setApartmentCode] = useState(searchParams.get('code') || 'A-1201');
+  const [apartmentCode, setApartmentCode] = useState(
+    // Căn A-1201 chỉ có trong dữ liệu mẫu; ở Live API để trống cho thủ quỹ tự nhập
+    searchParams.get('code') || (isMockEnabled() ? 'A-1201' : ''),
+  );
   const [throughPeriod, setThroughPeriod] = useState(currentYearMonth());
   const [debt, setDebt] = useState<DebtSummary | null>(null);
   const [loadingDebt, setLoadingDebt] = useState(false);
