@@ -1,9 +1,10 @@
 package congnghephanmem.backend.dto.response;
 
 import congnghephanmem.backend.entity.ResidencyEvent;
+import congnghephanmem.backend.util.VnTime;
 
 import java.time.LocalDate;
-import java.time.LocalDateTime;
+import java.time.OffsetDateTime;
 
 public record ResidencyEventResponse(
         Long id,
@@ -15,7 +16,7 @@ public record ResidencyEventResponse(
         LocalDate toDate,
         String reason,
         Long recordedBy,
-        LocalDateTime createdAt) {
+        OffsetDateTime createdAt) {
     public static ResidencyEventResponse of(ResidencyEvent event) {
         return new ResidencyEventResponse(
                 event.id,
@@ -27,6 +28,6 @@ public record ResidencyEventResponse(
                 event.toDate,
                 event.reason,
                 event.recordedBy,
-                event.createdAt);
+                VnTime.fromUtc(event.createdAt));
     }
 }

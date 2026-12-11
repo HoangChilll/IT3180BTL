@@ -32,7 +32,7 @@ class DirectoryDtoTests {
         roles.save(role);
         String username = UUID.randomUUID().toString();
         mvc.perform(
-                        post("/admin/users")
+                        post("/api/v1/admin/users")
                                 .contentType(MediaType.APPLICATION_JSON)
                                 .content(
                                         """
@@ -45,7 +45,7 @@ class DirectoryDtoTests {
                 .andExpect(jsonPath("$.initialPassword").doesNotExist());
         long id = users.findByUsername(username).orElseThrow().id;
         mvc.perform(
-                        patch("/admin/users/{id}", id)
+                        patch("/api/v1/admin/users/{id}", id)
                                 .contentType(MediaType.APPLICATION_JSON)
                                 .content("{\"email\":null}"))
                 .andExpect(status().isOk())
@@ -55,29 +55,33 @@ class DirectoryDtoTests {
 
     @Test
     void rejectsInvalidTypedFiltersAndNullRequiredPatchFields() throws Exception {
-        mvc.perform(get("/residents").param("residencyStatus", "UNKNOWN"))
+        mvc.perform(get("/api/v1/residents").param("residencyStatus", "UNKNOWN"))
                 .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.code").value("INVALID_REQUEST"))
                 .andExpect(jsonPath("$.statusCode").value(400))
                 .andExpect(jsonPath("$.message").value("Invalid residencyStatus"));
         mvc.perform(
-                        patch("/apartments/1")
+                        patch("/api/v1/apartments/1")
                                 .contentType(MediaType.APPLICATION_JSON)
                                 .content("{\"area\":null}"))
                 .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.code").value("INVALID_REQUEST"))
                 .andExpect(jsonPath("$.statusCode").value(400))
                 .andExpect(jsonPath("$.message").value("Invalid request body"));
     }
 
     @Test
     void missingUserAndInvalidReportFormatReturnJsonErrors() throws Exception {
-        mvc.perform(get("/admin/users/-1"))
+        mvc.perform(get("/api/v1/admin/users/-1"))
                 .andExpect(status().isNotFound())
+                .andExpect(jsonPath("$.code").value("NOT_FOUND"))
                 .andExpect(jsonPath("$.statusCode").value(404))
                 .andExpect(jsonPath("$.message").value("User -1 not found"));
-        mvc.perform(get("/residency-events/1/declaration")
+        mvc.perform(get("/api/v1/residency-events/1/declaration")
                         .param("format", "docx").accept(MediaType.APPLICATION_PDF))
                 .andExpect(status().isBadRequest())
                 .andExpect(content().contentTypeCompatibleWith(MediaType.APPLICATION_JSON))
+                .andExpect(jsonPath("$.code").value("INVALID_REQUEST"))
                 .andExpect(jsonPath("$.statusCode").value(400))
                 .andExpect(jsonPath("$.message").value("Invalid format"));
     }
@@ -88,10 +92,11 @@ class DirectoryDtoTests {
         String body = """
                 {"code":"%s","floor":1,"area":70,"apartmentType":"2PN"}
                 """.formatted(code);
-        mvc.perform(post("/apartments").contentType(MediaType.APPLICATION_JSON).content(body))
+        mvc.perform(post("/api/v1/apartments").contentType(MediaType.APPLICATION_JSON).content(body))
                 .andExpect(status().isCreated());
-        mvc.perform(post("/apartments").contentType(MediaType.APPLICATION_JSON).content(body))
+        mvc.perform(post("/api/v1/apartments").contentType(MediaType.APPLICATION_JSON).content(body))
                 .andExpect(status().isConflict())
+                .andExpect(jsonPath("$.code").value("DUPLICATE_RECORD"))
                 .andExpect(jsonPath("$.statusCode").value(409))
                 .andExpect(jsonPath("$.message").value("Duplicate record"));
     }

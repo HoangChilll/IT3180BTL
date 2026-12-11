@@ -1,6 +1,6 @@
 package congnghephanmem.backend.dto.response;
 
-import java.time.LocalDateTime;
+import java.time.OffsetDateTime;
 
 public record UserResponse(
         Long id,
@@ -11,5 +11,5 @@ public record UserResponse(
         String email,
         String phone,
         String lockedReason,
-        LocalDateTime createdAt,
-        LocalDateTime lastLoginAt) {}
+        OffsetDateTime createdAt,
+        OffsetDateTime lastLoginAt) {}

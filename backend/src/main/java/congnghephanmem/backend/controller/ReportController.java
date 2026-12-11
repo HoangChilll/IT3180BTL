@@ -64,10 +64,14 @@ public class ReportController {
             @RequestParam(defaultValue = "0") int page,
             @RequestParam(defaultValue = "20") int size
     ) {
-        Pageable pageable = PageRequest.of(Math.max(0, page), Math.min(100, Math.max(1, size)));
+        boolean exporting = "pdf".equalsIgnoreCase(format) || "xlsx".equalsIgnoreCase(format);
+        // File xuất chứa mọi căn khớp bộ lọc, không chỉ trang đang xem.
+        Pageable pageable = exporting
+                ? Pageable.unpaged()
+                : PageRequest.of(Math.max(0, page), Math.min(100, Math.max(1, size)));
         ApartmentBalanceReportResponse report = reportService.getApartmentBalancesReport(
                 period, asOf, floor, apartmentType, status, pageable);
-        if ("pdf".equalsIgnoreCase(format) || "xlsx".equalsIgnoreCase(format)) {
+        if (exporting) {
             return buildFileResponse(reportService.exportBalances(report, format), "apartment-balances", format);
         }
         return ResponseEntity.ok(report);

@@ -24,7 +24,14 @@ public class ApiExceptionHandler extends ResponseEntityExceptionHandler {
         responseHeaders.putAll(headers);
         responseHeaders.setContentType(MediaType.APPLICATION_JSON);
         return super.handleExceptionInternal(ex,
-                new ErrorResponse(message(ex, status), status.value()), responseHeaders, status, request);
+                new ErrorResponse(code(status), message(ex, status), status.value()), responseHeaders, status, request);
+    }
+
+    /** Mã lỗi ổn định cho frontend rẽ nhánh: 400 là INVALID_REQUEST, còn lại là tên trạng thái HTTP. */
+    private static String code(HttpStatusCode status) {
+        if (status.value() == HttpStatus.BAD_REQUEST.value()) return "INVALID_REQUEST";
+        HttpStatus httpStatus = HttpStatus.resolve(status.value());
+        return httpStatus == null ? "REQUEST_FAILED" : httpStatus.name();
     }
 
     private String message(Exception ex, HttpStatusCode status) {
@@ -46,19 +53,19 @@ public class ApiExceptionHandler extends ResponseEntityExceptionHandler {
     @ExceptionHandler(DataIntegrityViolationException.class)
     public ResponseEntity<ErrorResponse> constraint(DataIntegrityViolationException ex) {
         if (ex.getMostSpecificCause() instanceof SQLException sql && sql.getErrorCode() == 1062) {
-            return error(HttpStatus.CONFLICT, "Duplicate record");
+            return error(HttpStatus.CONFLICT, "DUPLICATE_RECORD", "Duplicate record");
         }
-        return error(HttpStatus.BAD_REQUEST, "Record violates a data constraint");
+        return error(HttpStatus.BAD_REQUEST, "CONSTRAINT_VIOLATION", "Record violates a data constraint");
     }
 
     @ExceptionHandler(Exception.class)
     public ResponseEntity<ErrorResponse> unexpected(Exception ex) {
         logger.error("Unexpected API error", ex);
-        return error(HttpStatus.INTERNAL_SERVER_ERROR, "Internal server error");
+        return error(HttpStatus.INTERNAL_SERVER_ERROR, "INTERNAL_ERROR", "Internal server error");
     }
 
-    private ResponseEntity<ErrorResponse> error(HttpStatus status, String message) {
+    private ResponseEntity<ErrorResponse> error(HttpStatus status, String code, String message) {
         return ResponseEntity.status(status).contentType(MediaType.APPLICATION_JSON)
-                .body(new ErrorResponse(message, status.value()));
+                .body(new ErrorResponse(code, message, status.value()));
     }
 }

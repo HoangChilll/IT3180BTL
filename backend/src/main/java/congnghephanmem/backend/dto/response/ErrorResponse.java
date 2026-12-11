@@ -1,27 +1,7 @@
 package congnghephanmem.backend.dto.response;
 
-public class ErrorResponse {
-    private String message;
-    private int statusCode;
-
-    public ErrorResponse(String message, int statusCode) {
-        this.message = message;
-        this.statusCode = statusCode;
-    }
-
-    public String getMessage() {
-        return message;
-    }
-
-    public void setMessage(String message) {
-        this.message = message;
-    }
-
-    public int getStatusCode() {
-        return statusCode;
-    }
-
-    public void setStatusCode(int statusCode) {
-        this.statusCode = statusCode;
-    }
-}
+/**
+ * Lỗi theo quy ước chung của kế hoạch API: {@code code} để frontend rẽ nhánh, {@code message} để hiển thị.
+ * {@code statusCode} được giữ lại cho code cũ đang đọc trường này.
+ */
+public record ErrorResponse(String code, String message, int statusCode) {}

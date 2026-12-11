@@ -1,9 +1,10 @@
 package congnghephanmem.backend.dto.response;
 
 import congnghephanmem.backend.entity.Resident;
+import congnghephanmem.backend.util.VnTime;
 
 import java.time.LocalDate;
-import java.time.LocalDateTime;
+import java.time.OffsetDateTime;
 
 public record ResidentResponse(
         Long id,
@@ -17,7 +18,7 @@ public record ResidentResponse(
         Long householdBookId,
         String phone,
         String occupation,
-        LocalDateTime createdAt) {
+        OffsetDateTime createdAt) {
     public static ResidentResponse of(
             Resident r, Long apartment, String relation, String status, Long book) {
         return new ResidentResponse(
@@ -32,6 +33,6 @@ public record ResidentResponse(
                 book,
                 r.phone,
                 r.occupation,
-                r.createdAt);
+                VnTime.fromUtc(r.createdAt));
     }
 }
