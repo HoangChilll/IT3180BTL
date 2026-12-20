@@ -117,4 +117,15 @@ class ResidencyApiTests extends ApiIntegrationSupport {
                 .andExpect(jsonPath("$.code").value("P501"))
                 .andExpect(jsonPath("$.residentCount").value(2));
     }
+
+    @Test
+    void listsOnlyBooksOfRequestedApartment() throws Exception {
+        mvc.perform(get("/apartments/1/household-books?size=1"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.totalItems").value(1))
+                .andExpect(jsonPath("$.items[0].id").value(1))
+                .andExpect(jsonPath("$.items[0].bookNo").value("BOOK-A"))
+                .andExpect(jsonPath("$.items[0].apartmentId").value(1))
+                .andExpect(jsonPath("$.items[0].closedOn").value(org.hamcrest.Matchers.nullValue()));
+    }
 }
