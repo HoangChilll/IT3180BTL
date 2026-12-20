@@ -142,4 +142,28 @@ class ResidencyApiTests extends ApiIntegrationSupport {
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.members.length()").value(2));
     }
+
+    @Test
+    void opensBookWithFirstRepresentativeAndNoMembers() throws Exception {
+        mvc.perform(post("/apartments/3/household-books")
+                        .contentType("application/json")
+                        .content("""
+                            {
+                              "bookNo": "BOOK-C",
+                              "issuedOn": "2020-02-01",
+                              "representative": {
+                                "residentName": "Binh",
+                                "cccd": "000000000002",
+                                "phone": "0900000002"
+                              }
+                            }
+                            """))
+                .andExpect(status().isCreated())
+                .andExpect(jsonPath("$.id").isNumber())
+                .andExpect(jsonPath("$.bookNo").value("BOOK-C"))
+                .andExpect(jsonPath("$.apartmentId").value(3))
+                .andExpect(jsonPath("$.representative.residentName").value("Binh"))
+                .andExpect(jsonPath("$.representative.effectiveDate").value("2020-02-01"))
+                .andExpect(jsonPath("$.members.length()").value(0));
+    }
 }
