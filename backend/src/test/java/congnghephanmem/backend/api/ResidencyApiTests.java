@@ -273,4 +273,19 @@ class ResidencyApiTests extends ApiIntegrationSupport {
                 .andExpect(jsonPath("$.items[0].fullName").value("An"))
                 .andExpect(jsonPath("$.items[0].relationship").value("HEAD"));
     }
+
+    @Test
+    void readsResidentProfileAndCurrentBook() throws Exception {
+        mvc.perform(get("/residents/1"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.id").value(1))
+                .andExpect(jsonPath("$.fullName").value("An"))
+                .andExpect(jsonPath("$.dob").value("1990-01-01"))
+                .andExpect(jsonPath("$.gender").value("MALE"))
+                .andExpect(jsonPath("$.apartmentId").value(1))
+                .andExpect(jsonPath("$.householdBookId").value(1))
+                .andExpect(jsonPath("$.phone").value("0900000001"))
+                .andExpect(jsonPath("$.occupation").value("Teacher"))
+                .andExpect(jsonPath("$.residencyStatus").value("PERMANENT"));
+    }
 }
