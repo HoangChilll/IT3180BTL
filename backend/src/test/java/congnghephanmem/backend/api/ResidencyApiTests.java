@@ -182,4 +182,17 @@ class ResidencyApiTests extends ApiIntegrationSupport {
                 .andExpect(jsonPath("$.issuedOn").value("2020-01-01"))
                 .andExpect(jsonPath("$.closedOn").value(org.hamcrest.Matchers.nullValue()));
     }
+
+    @Test
+    void filtersRepresentativeHistoryByEffectiveDate() throws Exception {
+        mvc.perform(get("/apartments/1/representatives?asOf=2019-12-01"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.totalItems").value(0));
+
+        mvc.perform(get("/apartments/1/representatives?asOf=2020-01-01"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.totalItems").value(1))
+                .andExpect(jsonPath("$.items[0].residentName").value("An"))
+                .andExpect(jsonPath("$.items[0].updatedBy").value(4));
+    }
 }
