@@ -343,4 +343,21 @@ class ResidencyApiTests extends ApiIntegrationSupport {
                 .andExpect(jsonPath("$.resident.cccd").value("000000000003"))
                 .andExpect(jsonPath("$.resident.householdBookId").value(1));
     }
+
+    @Test
+    void updatesResidentAndClearsOptionalContact() throws Exception {
+        mvc.perform(patch("/residents/1")
+                        .contentType("application/json")
+                        .content("""
+                            {
+                              "fullName": "An Le",
+                              "phone": null
+                            }
+                            """))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.fullName").value("An Le"))
+                .andExpect(jsonPath("$.phone").value(org.hamcrest.Matchers.nullValue()))
+                .andExpect(jsonPath("$.occupation").value("Teacher"))
+                .andExpect(jsonPath("$.householdBookId").value(1));
+    }
 }
