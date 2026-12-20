@@ -397,4 +397,29 @@ class ResidencyApiTests extends ApiIntegrationSupport {
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.totalItems").value(0));
     }
+
+    @Test
+    void allowsEndDateOnStartButNotBefore() throws Exception {
+        mvc.perform(patch("/residency-events/1")
+                        .contentType("application/json")
+                        .content("""
+                            {
+                              "toDate": "2020-02-01"
+                            }
+                            """))
+                .andExpect(status().isBadRequest());
+
+        mvc.perform(patch("/residency-events/1")
+                        .contentType("application/json")
+                        .content("""
+                            {
+                              "toDate": "2020-02-02"
+                            }
+                            """))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.id").value(1))
+                .andExpect(jsonPath("$.eventType").value("ABSENT"))
+                .andExpect(jsonPath("$.toDate").value("2020-02-02"))
+                .andExpect(jsonPath("$.fromDate").value("2020-02-02"));
+    }
 }
