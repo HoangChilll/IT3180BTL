@@ -288,4 +288,59 @@ class ResidencyApiTests extends ApiIntegrationSupport {
                 .andExpect(jsonPath("$.occupation").value("Teacher"))
                 .andExpect(jsonPath("$.residencyStatus").value("PERMANENT"));
     }
+
+    @Test
+    void requiresOneResidentSourceAndAddsNewMember() throws Exception {
+        mvc.perform(post("/household-books/1/members")
+                        .contentType("application/json")
+                        .content("""
+                            {
+                              "fromDate": "2020-04-01",
+                              "relationship": "OTHER",
+                              "residencyStatus": "PERMANENT"
+                            }
+                            """))
+                .andExpect(status().isBadRequest());
+
+        mvc.perform(post("/household-books/1/members")
+                        .contentType("application/json")
+                        .content("""
+                            {
+                              "fromDate": "2020-04-01",
+                              "relationship": "OTHER",
+                              "residencyStatus": "PERMANENT",
+                              "residentId": 1,
+                              "newResident": {
+                                "fullName": "Chi",
+                                "cccd": "000000000003",
+                                "gender": "FEMALE",
+                                "dob": "2000-01-01"
+                              }
+                            }
+                            """))
+                .andExpect(status().isBadRequest());
+
+        mvc.perform(post("/household-books/1/members")
+                        .contentType("application/json")
+                        .content("""
+                            {
+                              "fromDate": "2020-04-01",
+                              "relationship": "OTHER",
+                              "residencyStatus": "PERMANENT",
+                              "newResident": {
+                                "fullName": "Chi",
+                                "cccd": "000000000003",
+                                "gender": "FEMALE",
+                                "dob": "2000-01-01"
+                              }
+                            }
+                            """))
+                .andExpect(status().isCreated())
+                .andExpect(jsonPath("$.householdBookId").value(1))
+                .andExpect(jsonPath("$.member.membershipId").isNumber())
+                .andExpect(jsonPath("$.member.fromDate").value("2020-04-01"))
+                .andExpect(jsonPath("$.resident.fullName").value("Chi"))
+                .andExpect(jsonPath("$.resident.cccd").value("000000000003"))
+                .andExpect(jsonPath("$.resident.householdBookId").value(1));
+    }
 }
