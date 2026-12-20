@@ -128,4 +128,18 @@ class ResidencyApiTests extends ApiIntegrationSupport {
                 .andExpect(jsonPath("$.items[0].apartmentId").value(1))
                 .andExpect(jsonPath("$.items[0].closedOn").value(org.hamcrest.Matchers.nullValue()));
     }
+
+    @Test
+    void readsMembersEffectiveOnSpecifiedDay() throws Exception {
+        mvc.perform(get("/household-books/1?asOf=2020-01-03"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.asOf").value("2020-01-03"))
+                .andExpect(jsonPath("$.representative.residentName").value("An"))
+                .andExpect(jsonPath("$.members.length()").value(1))
+                .andExpect(jsonPath("$.members[0].fullName").value("An"));
+
+        mvc.perform(get("/household-books/1?asOf=2020-02-01"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.members.length()").value(2));
+    }
 }
