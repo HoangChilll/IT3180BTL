@@ -102,4 +102,22 @@ class AdminUserApiTests extends ApiIntegrationSupport {
                 .andExpect(jsonPath("$.status").value("ACTIVE"))
                 .andExpect(jsonPath("$.lockedReason").value(org.hamcrest.Matchers.nullValue()));
     }
+
+    @Test
+    @Sql("/staff-fixture.sql")
+    void clearsExplicitNullAndPreservesOmittedStaffContact() throws Exception {
+        mvc.perform(patch("/admin/users/4")
+                        .contentType("application/json")
+                        .content("""
+                            {
+                              "fullName": "Lan Tran",
+                              "email": null
+                            }
+                            """))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.fullName").value("Lan Tran"))
+                .andExpect(jsonPath("$.email").value(org.hamcrest.Matchers.nullValue()))
+                .andExpect(jsonPath("$.phone").value("0900000004"))
+                .andExpect(jsonPath("$.roleCode").value("ADMIN"));
+    }
 }
