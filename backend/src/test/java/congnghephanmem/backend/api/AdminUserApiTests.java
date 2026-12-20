@@ -45,4 +45,61 @@ class AdminUserApiTests extends ApiIntegrationSupport {
                 .andExpect(jsonPath("$.lockedReason").value(org.hamcrest.Matchers.nullValue()))
                 .andExpect(jsonPath("$.lastLoginAt").value(org.hamcrest.Matchers.nullValue()));
     }
+
+    @Test
+    @Sql("/staff-fixture.sql")
+    void requiresLettersAndDigitsAndCreatesActiveStaff() throws Exception {
+        mvc.perform(post("/admin/users")
+                        .contentType("application/json")
+                        .content("""
+                            {
+                              "username": "new.staff",
+                              "initialPassword": "abcdefgh",
+                              "fullName": "New Staff",
+                              "roleCode": "ADMIN"
+                            }
+                            """))
+                .andExpect(status().isBadRequest());
+
+        mvc.perform(post("/admin/users")
+                        .contentType("application/json")
+                        .content("""
+                            {
+                              "username": "new.staff",
+                              "initialPassword": "12345678",
+                              "fullName": "New Staff",
+                              "roleCode": "ADMIN"
+                            }
+                            """))
+                .andExpect(status().isBadRequest());
+
+        mvc.perform(post("/admin/users")
+                        .contentType("application/json")
+                        .content("""
+                            {
+                              "username": "new.staff",
+                              "initialPassword": "a1",
+                              "fullName": "New Staff",
+                              "roleCode": "ADMIN"
+                            }
+                            """))
+                .andExpect(status().isBadRequest());
+
+        mvc.perform(post("/admin/users")
+                        .contentType("application/json")
+                        .content("""
+                            {
+                              "username": "new.staff",
+                              "initialPassword": "initial123",
+                              "fullName": "New Staff",
+                              "roleCode": "ADMIN"
+                            }
+                            """))
+                .andExpect(status().isCreated())
+                .andExpect(jsonPath("$.id").isNumber())
+                .andExpect(jsonPath("$.username").value("new.staff"))
+                .andExpect(jsonPath("$.roleCode").value("ADMIN"))
+                .andExpect(jsonPath("$.status").value("ACTIVE"))
+                .andExpect(jsonPath("$.lockedReason").value(org.hamcrest.Matchers.nullValue()));
+    }
 }
