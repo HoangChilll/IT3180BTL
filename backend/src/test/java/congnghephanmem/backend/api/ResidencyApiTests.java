@@ -383,4 +383,18 @@ class ResidencyApiTests extends ApiIntegrationSupport {
                 .andExpect(jsonPath("$.recordedBy").value(4))
                 .andExpect(jsonPath("$.toDate").value("2020-04-10"));
     }
+
+    @Test
+    void filtersEventHistoryByStartDate() throws Exception {
+        mvc.perform(get("/residency-events?residentId=2&apartmentId=1&eventType=ABSENT&fromDate=2020-02-02&toDate=2020-02-02"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.totalItems").value(1))
+                .andExpect(jsonPath("$.items[0].residentId").value(2))
+                .andExpect(jsonPath("$.items[0].fromDate").value("2020-02-02"))
+                .andExpect(jsonPath("$.items[0].reason").value("Trip"));
+
+        mvc.perform(get("/residency-events?fromDate=2020-02-03&toDate=2020-02-04"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.totalItems").value(0));
+    }
 }
