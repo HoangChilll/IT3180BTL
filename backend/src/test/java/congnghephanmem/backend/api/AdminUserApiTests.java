@@ -32,4 +32,17 @@ class AdminUserApiTests extends ApiIntegrationSupport {
                 .andExpect(jsonPath("$.totalItems").value(1))
                 .andExpect(jsonPath("$.size").value(1));
     }
+
+    @Test
+    @Sql("/staff-fixture.sql")
+    void readsStaffContactDetails() throws Exception {
+        mvc.perform(get("/admin/users/4"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.id").value(4))
+                .andExpect(jsonPath("$.fullName").value("Lan Nguyen"))
+                .andExpect(jsonPath("$.email").value("lan@example.test"))
+                .andExpect(jsonPath("$.phone").value("0900000004"))
+                .andExpect(jsonPath("$.lockedReason").value(org.hamcrest.Matchers.nullValue()))
+                .andExpect(jsonPath("$.lastLoginAt").value(org.hamcrest.Matchers.nullValue()));
+    }
 }
