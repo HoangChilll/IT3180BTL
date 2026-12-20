@@ -1,6 +1,7 @@
 package congnghephanmem.backend.api;
 
 import org.junit.jupiter.api.Test;
+import org.springframework.test.context.jdbc.Sql;
 
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.*;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
@@ -17,5 +18,18 @@ class AdminUserApiTests extends ApiIntegrationSupport {
                 .andExpect(jsonPath("$[0].name").value("Ban quản trị"))
                 .andExpect(jsonPath("$[1].code").value("STAFF"))
                 .andExpect(jsonPath("$[1].name").value("Nhân viên"));
+    }
+
+    @Test
+    @Sql("/staff-fixture.sql")
+    void filtersStaffByNameRoleAndStatus() throws Exception {
+        mvc.perform(get("/admin/users?q=Lan&roleCode=ADMIN&status=ACTIVE&page=0&size=1"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.items.length()").value(1))
+                .andExpect(jsonPath("$.items[0].username").value("lan.ng"))
+                .andExpect(jsonPath("$.items[0].roleCode").value("ADMIN"))
+                .andExpect(jsonPath("$.items[0].status").value("ACTIVE"))
+                .andExpect(jsonPath("$.totalItems").value(1))
+                .andExpect(jsonPath("$.size").value(1));
     }
 }
