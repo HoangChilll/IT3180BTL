@@ -166,4 +166,20 @@ class ResidencyApiTests extends ApiIntegrationSupport {
                 .andExpect(jsonPath("$.representative.effectiveDate").value("2020-02-01"))
                 .andExpect(jsonPath("$.members.length()").value(0));
     }
+
+    @Test
+    void renamesBookAndPreservesIssueDate() throws Exception {
+        mvc.perform(patch("/household-books/1")
+                        .contentType("application/json")
+                        .content("""
+                            {
+                              "bookNo": "BOOK-NEW"
+                            }
+                            """))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.id").value(1))
+                .andExpect(jsonPath("$.bookNo").value("BOOK-NEW"))
+                .andExpect(jsonPath("$.issuedOn").value("2020-01-01"))
+                .andExpect(jsonPath("$.closedOn").value(org.hamcrest.Matchers.nullValue()));
+    }
 }
