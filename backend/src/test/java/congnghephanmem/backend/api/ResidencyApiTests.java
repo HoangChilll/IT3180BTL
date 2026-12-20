@@ -422,4 +422,18 @@ class ResidencyApiTests extends ApiIntegrationSupport {
                 .andExpect(jsonPath("$.toDate").value("2020-02-02"))
                 .andExpect(jsonPath("$.fromDate").value("2020-02-02"));
     }
+
+    @Test
+    void downloadsPrintableAbsenceDeclaration() throws Exception {
+        byte[] pdf = mvc.perform(get("/residency-events/1/declaration?format=pdf"))
+                .andExpect(status().isOk())
+                .andExpect(content().contentType("application/pdf"))
+                .andReturn().getResponse().getContentAsByteArray();
+        var reader = new com.lowagie.text.pdf.PdfReader(pdf);
+        try {
+            org.junit.jupiter.api.Assertions.assertTrue(reader.getNumberOfPages() >= 1);
+        } finally {
+            reader.close();
+        }
+    }
 }
