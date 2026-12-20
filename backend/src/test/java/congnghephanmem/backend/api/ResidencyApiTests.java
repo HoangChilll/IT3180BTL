@@ -436,4 +436,27 @@ class ResidencyApiTests extends ApiIntegrationSupport {
             reader.close();
         }
     }
+
+    @Test
+    void exportsEntireFilteredRosterDespitePageSize() throws Exception {
+        mvc.perform(get("/residency-reports/roster?asOf=2020-02-03&apartmentId=1&page=1&size=1"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.asOf").value("2020-02-03"))
+                .andExpect(jsonPath("$.rows.totalItems").value(2))
+                .andExpect(jsonPath("$.rows.items.length()").value(1))
+                .andExpect(jsonPath("$.rows.items[0].fullName").value("Binh"))
+                .andExpect(jsonPath("$.rows.items[0].events[0].eventType").value("ABSENT"));
+
+        byte[] xlsx = mvc.perform(get("/residency-reports/roster?format=xlsx&asOf=2020-02-03&apartmentId=1&page=1&size=1"))
+                .andExpect(status().isOk())
+                .andExpect(content().contentType("application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"))
+                .andReturn().getResponse().getContentAsByteArray();
+        try (var workbook = new org.apache.poi.xssf.usermodel.XSSFWorkbook(new java.io.ByteArrayInputStream(xlsx))) {
+            var residents = workbook.getSheetAt(0);
+            org.junit.jupiter.api.Assertions.assertEquals(2, residents.getLastRowNum());
+            org.junit.jupiter.api.Assertions.assertEquals("An", residents.getRow(1).getCell(2).getStringCellValue());
+            org.junit.jupiter.api.Assertions.assertEquals("Binh", residents.getRow(2).getCell(2).getStringCellValue());
+            org.junit.jupiter.api.Assertions.assertEquals(1, workbook.getSheetAt(1).getLastRowNum());
+        }
+    }
 }
