@@ -360,4 +360,27 @@ class ResidencyApiTests extends ApiIntegrationSupport {
                 .andExpect(jsonPath("$.occupation").value("Teacher"))
                 .andExpect(jsonPath("$.householdBookId").value(1));
     }
+
+    @Test
+    void recordsAbsenceUsingResidentSourceApartment() throws Exception {
+        mvc.perform(post("/residents/1/residency-events")
+                        .contentType("application/json")
+                        .content("""
+                            {
+                              "eventType": "ABSENT",
+                              "reason": "Travel",
+                              "fromDate": "2020-04-01",
+                              "toDate": "2020-04-10"
+                            }
+                            """))
+                .andExpect(status().isCreated())
+                .andExpect(jsonPath("$.id").isNumber())
+                .andExpect(jsonPath("$.residentId").value(1))
+                .andExpect(jsonPath("$.apartmentId").value(1))
+                .andExpect(jsonPath("$.destinationApartmentId").value(org.hamcrest.Matchers.nullValue()))
+                .andExpect(jsonPath("$.eventType").value("ABSENT"))
+                .andExpect(jsonPath("$.reason").value("Travel"))
+                .andExpect(jsonPath("$.recordedBy").value(4))
+                .andExpect(jsonPath("$.toDate").value("2020-04-10"));
+    }
 }
