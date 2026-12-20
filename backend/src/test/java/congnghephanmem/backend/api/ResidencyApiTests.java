@@ -18,4 +18,19 @@ class ResidencyApiTests extends ApiIntegrationSupport {
                 .andExpect(jsonPath("$.items[0].residentCount").value(2))
                 .andExpect(jsonPath("$.items[0].representativeName").value("An"));
     }
+
+    @Test
+    void readsApartmentDetails() throws Exception {
+        mvc.perform(get("/apartments/1"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.id").value(1))
+                .andExpect(jsonPath("$.code").value("P501"))
+                .andExpect(jsonPath("$.floor").value(5))
+                .andExpect(jsonPath("$.area").value(75.5))
+                .andExpect(jsonPath("$.status").value("OCCUPIED"))
+                .andExpect(jsonPath("$.apartmentType").value("2PN"))
+                .andExpect(jsonPath("$.representativeName").value("An"))
+                .andExpect(jsonPath("$.residentCount").value(2))
+                .andExpect(jsonPath("$.notes").value("Corner"));
+    }
 }
