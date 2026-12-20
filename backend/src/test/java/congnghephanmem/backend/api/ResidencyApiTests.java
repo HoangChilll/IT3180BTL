@@ -100,4 +100,21 @@ class ResidencyApiTests extends ApiIntegrationSupport {
                 .andExpect(jsonPath("$.residentCount").value(0))
                 .andExpect(jsonPath("$.representativeName").value(org.hamcrest.Matchers.nullValue()));
     }
+
+    @Test
+    void changesAreaAndClearsApartmentNotes() throws Exception {
+        mvc.perform(patch("/apartments/1")
+                        .contentType("application/json")
+                        .content("""
+                            {
+                              "area": 88,
+                              "notes": null
+                            }
+                            """))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.area").value(88))
+                .andExpect(jsonPath("$.notes").value(org.hamcrest.Matchers.nullValue()))
+                .andExpect(jsonPath("$.code").value("P501"))
+                .andExpect(jsonPath("$.residentCount").value(2));
+    }
 }
