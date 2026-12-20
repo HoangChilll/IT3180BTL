@@ -195,4 +195,32 @@ class ResidencyApiTests extends ApiIntegrationSupport {
                 .andExpect(jsonPath("$.items[0].residentName").value("An"))
                 .andExpect(jsonPath("$.items[0].updatedBy").value(4));
     }
+
+    @Test
+    void changesRepresentativeFromEffectiveDate() throws Exception {
+        mvc.perform(post("/household-books/1/representative-changes")
+                        .contentType("application/json")
+                        .content("""
+                            {
+                              "residentName": "Binh",
+                              "cccd": "000000000002",
+                              "phone": "0900000002",
+                              "effectiveDate": "2020-03-01"
+                            }
+                            """))
+                .andExpect(status().isCreated())
+                .andExpect(jsonPath("$.apartmentId").value(1))
+                .andExpect(jsonPath("$.residentName").value("Binh"))
+                .andExpect(jsonPath("$.effectiveDate").value("2020-03-01"))
+                .andExpect(jsonPath("$.updatedBy").value(4));
+
+        mvc.perform(get("/apartments/1/representatives?asOf=2020-02-29"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.items[0].residentName").value("An"));
+
+        mvc.perform(get("/apartments/1/representatives?asOf=2020-03-01"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.totalItems").value(1))
+                .andExpect(jsonPath("$.items[0].residentName").value("Binh"));
+    }
 }
