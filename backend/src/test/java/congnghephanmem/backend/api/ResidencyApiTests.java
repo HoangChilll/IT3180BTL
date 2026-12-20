@@ -223,4 +223,44 @@ class ResidencyApiTests extends ApiIntegrationSupport {
                 .andExpect(jsonPath("$.totalItems").value(1))
                 .andExpect(jsonPath("$.items[0].residentName").value("Binh"));
     }
+
+    @Test
+    void movesOnlySelectedMemberToSplitBook() throws Exception {
+        mvc.perform(post("/household-books/1/splits")
+                        .contentType("application/json")
+                        .content("""
+                            {
+                              "targetApartmentId": 3,
+                              "bookNo": "SPLIT",
+                              "effectiveDate": "2020-04-01",
+                              "representative": {
+                                "residentName": "Binh",
+                                "cccd": "000000000002",
+                                "phone": "0900000002"
+                              },
+                              "members": [
+                                {
+                                  "residentId": 2,
+                                  "relationship": "HEAD"
+                                }
+                              ]
+                            }
+                            """))
+                .andExpect(status().isCreated())
+                .andExpect(jsonPath("$.sourceBookId").value(1))
+                .andExpect(jsonPath("$.newBookId").isNumber())
+                .andExpect(jsonPath("$.targetApartmentId").value(3))
+                .andExpect(jsonPath("$.movedResidentIds.length()").value(1))
+                .andExpect(jsonPath("$.movedResidentIds[0]").value(2));
+
+        mvc.perform(get("/household-books/1?asOf=2020-04-01"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.members.length()").value(1))
+                .andExpect(jsonPath("$.members[0].residentId").value(1));
+
+        mvc.perform(get("/residents/2"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.apartmentId").value(3))
+                .andExpect(jsonPath("$.relationship").value("HEAD"));
+    }
 }
