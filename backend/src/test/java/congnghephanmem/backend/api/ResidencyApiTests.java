@@ -33,4 +33,71 @@ class ResidencyApiTests extends ApiIntegrationSupport {
                 .andExpect(jsonPath("$.residentCount").value(2))
                 .andExpect(jsonPath("$.notes").value("Corner"));
     }
+
+    @Test
+    void validatesApartmentBoundsAndDefaultsToVacant() throws Exception {
+        mvc.perform(post("/apartments")
+                        .contentType("application/json")
+                        .content("""
+                            {
+                              "code": "P777",
+                              "floor": 0,
+                              "area": 70,
+                              "apartmentType": "2PN"
+                            }
+                            """))
+                .andExpect(status().isBadRequest());
+
+        mvc.perform(post("/apartments")
+                        .contentType("application/json")
+                        .content("""
+                            {
+                              "code": "P777",
+                              "floor": 31,
+                              "area": 70,
+                              "apartmentType": "2PN"
+                            }
+                            """))
+                .andExpect(status().isBadRequest());
+
+        mvc.perform(post("/apartments")
+                        .contentType("application/json")
+                        .content("""
+                            {
+                              "code": "P777",
+                              "floor": 7,
+                              "area": 29,
+                              "apartmentType": "2PN"
+                            }
+                            """))
+                .andExpect(status().isBadRequest());
+
+        mvc.perform(post("/apartments")
+                        .contentType("application/json")
+                        .content("""
+                            {
+                              "code": "P777",
+                              "floor": 7,
+                              "area": 251,
+                              "apartmentType": "2PN"
+                            }
+                            """))
+                .andExpect(status().isBadRequest());
+
+        mvc.perform(post("/apartments")
+                        .contentType("application/json")
+                        .content("""
+                            {
+                              "code": "P777",
+                              "floor": 7,
+                              "area": 70,
+                              "apartmentType": "2PN"
+                            }
+                            """))
+                .andExpect(status().isCreated())
+                .andExpect(jsonPath("$.id").isNumber())
+                .andExpect(jsonPath("$.status").value("VACANT"))
+                .andExpect(jsonPath("$.residentCount").value(0))
+                .andExpect(jsonPath("$.representativeName").value(org.hamcrest.Matchers.nullValue()));
+    }
 }
