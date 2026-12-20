@@ -120,4 +120,40 @@ class AdminUserApiTests extends ApiIntegrationSupport {
                 .andExpect(jsonPath("$.phone").value("0900000004"))
                 .andExpect(jsonPath("$.roleCode").value("ADMIN"));
     }
+
+    @Test
+    @Sql("/staff-fixture.sql")
+    void locksStaffWithReasonAndClearsReasonOnActivation() throws Exception {
+        mvc.perform(patch("/admin/users/4/status")
+                        .contentType("application/json")
+                        .content("""
+                            {
+                              "status": "LOCKED"
+                            }
+                            """))
+                .andExpect(status().isBadRequest());
+
+        mvc.perform(patch("/admin/users/4/status")
+                        .contentType("application/json")
+                        .content("""
+                            {
+                              "status": "LOCKED",
+                              "reason": "On leave"
+                            }
+                            """))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.status").value("LOCKED"))
+                .andExpect(jsonPath("$.lockedReason").value("On leave"));
+
+        mvc.perform(patch("/admin/users/4/status")
+                        .contentType("application/json")
+                        .content("""
+                            {
+                              "status": "ACTIVE"
+                            }
+                            """))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.status").value("ACTIVE"))
+                .andExpect(jsonPath("$.lockedReason").value(org.hamcrest.Matchers.nullValue()));
+    }
 }
