@@ -265,11 +265,16 @@ public class ReceiptService {
             LocalDate toDate,
             Pageable pageable
     ) {
+        if (fromDate != null && toDate != null && fromDate.isAfter(toDate)) {
+            throw new ApiException(HttpStatus.BAD_REQUEST, "INVALID_DATE_RANGE",
+                    "fromDate không được sau toDate");
+        }
+        String normalizedReceiptNo = (receiptNo == null || receiptNo.isBlank()) ? null : receiptNo.trim();
         LocalDateTime fromDt = fromDate == null ? null : toUtcStartOfDay(fromDate);
         LocalDateTime toDt = toDate == null ? null : toUtcEndOfDay(toDate);
 
         Page<ReceiptSummaryDto> page = receiptRepository
-                .searchReceipts(apartmentId, receiptNo, cashierId, fromDt, toDt, pageable)
+                .searchReceipts(apartmentId, normalizedReceiptNo, cashierId, fromDt, toDt, pageable)
                 .map(r -> new ReceiptSummaryDto(
                         r.id,
                         r.receiptNo,
