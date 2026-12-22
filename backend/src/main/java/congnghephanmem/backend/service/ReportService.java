@@ -278,7 +278,9 @@ public class ReportService {
 
     @Transactional(readOnly = true)
     public DonationReportResponse getDonationsReport(Long campaignId, String audience) {
-        String effectiveAudience = (audience == null || audience.isBlank()) ? "internal" : audience;
+        String effectiveAudience = (audience == null || audience.isBlank())
+                ? "internal"
+                : audience.trim().toLowerCase(Locale.ROOT);
         if (!"internal".equals(effectiveAudience) && !"bulletin".equals(effectiveAudience)) {
             throw new ApiException(HttpStatus.BAD_REQUEST, "INVALID_AUDIENCE", "audience phải là internal hoặc bulletin");
         }
