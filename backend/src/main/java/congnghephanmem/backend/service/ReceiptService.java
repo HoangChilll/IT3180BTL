@@ -292,6 +292,10 @@ public class ReceiptService {
 
     @Transactional(readOnly = true)
     public ReceiptResponse getReceipt(Long id) {
+        if (id == null || id <= 0) {
+            throw new ApiException(HttpStatus.BAD_REQUEST, "INVALID_RECEIPT_ID",
+                    "ID phiếu thu phải lớn hơn 0");
+        }
         Receipt receipt = receiptRepository.findById(id)
                 .orElseThrow(() -> new ApiException(HttpStatus.NOT_FOUND, "RECEIPT_NOT_FOUND",
                         "Không tìm thấy phiếu thu ID: " + id));
