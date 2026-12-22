@@ -205,7 +205,7 @@ Chi tiết phân hệ dân cư: [`backend/docs/api-can-bo-can-ho-dan-cu.md`](bac
 
 ## Kiểm thử
 
-Test tích hợp cần MySQL thật. Có thể dùng chính MySQL của Docker Compose, hoặc tạo nhanh một container riêng:
+Test tích hợp cần MySQL thật. Khi máy đã có Docker, chạy `./mvnw test` trong `backend/` sẽ tự khởi tạo MySQL 8.4 qua Testcontainers. Ngoài ra, có thể dùng MySQL của Docker Compose hoặc tạo container riêng:
 
 ```bash
 docker run -d --name bluemoon-test -e MYSQL_ROOT_PASSWORD=test -e MYSQL_DATABASE=bluemoon_design \
@@ -239,7 +239,6 @@ DB_URL=jdbc:mysql://127.0.0.1:33061/bluemoon_design DB_USERNAME=root DB_PASSWORD
   - thu tiền lấy từ header `X-User-Id` (giao diện gửi ID của cán bộ đang chọn), mặc định ID 1.
 - **Đăng nhập ở giao diện chỉ là tạm thời.** Ở chế độ Live API, giao diện chỉ kiểm tra tài khoản có tồn tại và chưa bị khóa, chưa kiểm tra mật khẩu. 4 tài khoản trong dữ liệu mẫu đều đang khóa: mở khóa ở trang *Tài khoản cán bộ* trước khi đăng nhập.
 - **Thư viện `zod` 3.x có cảnh báo bảo mật** (GHSA-mrhx-c7xc-m3w5, chỉ ảnh hưởng trình duyệt khi kiểm tra dữ liệu rất lớn). Bản sửa nằm ở zod 4, cần nâng `@hookform/resolvers` cùng lúc.
-- **Mã vai trò khác tài liệu API.** Cơ sở dữ liệu và giao diện dùng `RESIDENT_OFFICER`, tài liệu API ghi `RESIDENCY_OFFICER`.
 
 ## Nhóm thực hiện
 
