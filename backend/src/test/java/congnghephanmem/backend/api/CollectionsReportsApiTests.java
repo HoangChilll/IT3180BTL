@@ -167,4 +167,85 @@ class CollectionsReportsApiTests extends ApiIntegrationSupport {
                 .andReturn();
         assertThat(xlsx.getResponse().getContentAsByteArray()).startsWith((byte) 0x50, (byte) 0x4B);
     }
+
+    @Test
+    void rejectsInvalidDateRangeAndPeriodRange() throws Exception {
+        mvc.perform(get("/api/v1/receipts")
+                        .param("fromDate", "2026-12-31")
+                        .param("toDate", "2026-12-01"))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.code").value("INVALID_DATE_RANGE"));
+
+        mvc.perform(get("/api/v1/reports/collections")
+                        .param("fromPeriod", "2026-12")
+                        .param("toPeriod", "2026-01"))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.code").value("INVALID_PERIOD_RANGE"));
+    }
+
+    @Test
+    void rejectsIdempotencyConflictOverpaymentAndUnknownCashier() throws Exception {
+        SeedIds seed = seedBillingData();
+        String key = "33333333-3333-4333-8333-333333333333";
+
+        mvc.perform(post("/api/v1/receipts")
+                        .header("Idempotency-Key", key)
+                        .header("X-User-Id", "999999")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {
+                                  "apartmentId": %d,
+                                  "payerName": "Nguyễn Văn A",
+                                  "paymentMethod": "CASH",
+                                  "items": [{"sourceKind": "INVOICE", "sourceId": %d, "amount": 100000}]
+                                }
+                                """.formatted(seed.apartmentId(), seed.invoiceId())))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.code").value("CASHIER_NOT_FOUND"));
+
+        mvc.perform(post("/api/v1/receipts")
+                        .header("Idempotency-Key", key)
+                        .header("X-User-Id", String.valueOf(seed.cashierId()))
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {
+                                  "apartmentId": %d,
+                                  "payerName": "Nguyễn Văn A",
+                                  "paymentMethod": "CASH",
+                                  "items": [{"sourceKind": "INVOICE", "sourceId": %d, "amount": 200000}]
+                                }
+                                """.formatted(seed.apartmentId(), seed.invoiceId())))
+                .andExpect(status().isCreated());
+
+        // Dùng lại Idempotency-Key với số tiền khác -> 409 IDEMPOTENCY_CONFLICT.
+        mvc.perform(post("/api/v1/receipts")
+                        .header("Idempotency-Key", key)
+                        .header("X-User-Id", String.valueOf(seed.cashierId()))
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {
+                                  "apartmentId": %d,
+                                  "payerName": "Nguyễn Văn A",
+                                  "paymentMethod": "CASH",
+                                  "items": [{"sourceKind": "INVOICE", "sourceId": %d, "amount": 300000}]
+                                }
+                                """.formatted(seed.apartmentId(), seed.invoiceId())))
+                .andExpect(status().isConflict())
+                .andExpect(jsonPath("$.code").value("IDEMPOTENCY_CONFLICT"));
+
+        // Thu vượt số tiền còn nợ (còn 555000) -> 409/400 OVERPAYMENT.
+        mvc.perform(post("/api/v1/receipts")
+                        .header("Idempotency-Key", "44444444-4444-4444-8444-444444444444")
+                        .header("X-User-Id", String.valueOf(seed.cashierId()))
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {
+                                  "apartmentId": %d,
+                                  "payerName": "Nguyễn Văn A",
+                                  "paymentMethod": "CASH",
+                                  "items": [{"sourceKind": "INVOICE", "sourceId": %d, "amount": 600000}]
+                                }
+                                """.formatted(seed.apartmentId(), seed.invoiceId())))
+                .andExpect(jsonPath("$.code").value("OVERPAYMENT"));
+    }
 }
