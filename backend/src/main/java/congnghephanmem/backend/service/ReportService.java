@@ -28,6 +28,7 @@ import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 import java.util.Objects;
 import java.util.Set;
@@ -79,7 +80,9 @@ public class ReportService {
             Short floor,
             String apartmentType
     ) {
-        String effectiveGroupBy = (groupBy == null || groupBy.isBlank()) ? "month" : groupBy;
+        String effectiveGroupBy = (groupBy == null || groupBy.isBlank())
+                ? "month"
+                : groupBy.trim().toLowerCase(Locale.ROOT);
         if (!"month".equals(effectiveGroupBy) && !"quarter".equals(effectiveGroupBy)) {
             throw new ApiException(HttpStatus.BAD_REQUEST, "INVALID_GROUP_BY", "groupBy phải là month hoặc quarter");
         }
