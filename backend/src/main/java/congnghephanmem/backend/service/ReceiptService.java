@@ -100,9 +100,14 @@ public class ReceiptService {
 
     @Transactional(readOnly = true)
     public DebtSummaryResponse getDebts(String apartmentCode, YearMonth throughPeriod) {
-        Apartment apartment = apartmentRepository.findByCode(apartmentCode)
+        if (apartmentCode == null || apartmentCode.isBlank()) {
+            throw new ApiException(HttpStatus.BAD_REQUEST, "INVALID_APARTMENT_CODE",
+                    "apartmentCode không được để trống");
+        }
+        String normalizedCode = apartmentCode.trim();
+        Apartment apartment = apartmentRepository.findByCode(normalizedCode)
                 .orElseThrow(() -> new ApiException(HttpStatus.NOT_FOUND, "APARTMENT_NOT_FOUND",
-                        "Không tìm thấy căn hộ: " + apartmentCode));
+                        "Không tìm thấy căn hộ: " + normalizedCode));
 
         String representativeName = representativeHistoryRepository.findByActiveApartmentId(apartment.id)
                 .map(rep -> rep.residentName)
