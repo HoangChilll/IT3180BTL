@@ -93,6 +93,7 @@ public class ReceiptController {
         byte[] pdf = receiptService.generateReceiptPdf(id);
         return ResponseEntity.ok()
                 .contentType(MediaType.APPLICATION_PDF)
+                .contentLength(pdf.length)
                 .header(HttpHeaders.CONTENT_DISPOSITION, "inline; filename=\"receipt-" + id + ".pdf\"")
                 .body(pdf);
     }
