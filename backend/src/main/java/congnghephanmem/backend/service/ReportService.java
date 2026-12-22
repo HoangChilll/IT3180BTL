@@ -185,7 +185,10 @@ public class ReportService {
             String status,
             Pageable pageable
     ) {
-        if (status != null && !status.isBlank() && !VALID_BALANCE_STATUSES.contains(status)) {
+        String normalizedStatus = (status == null || status.isBlank())
+                ? null
+                : status.trim().toUpperCase(Locale.ROOT);
+        if (normalizedStatus != null && !VALID_BALANCE_STATUSES.contains(normalizedStatus)) {
             throw new ApiException(HttpStatus.BAD_REQUEST, "INVALID_STATUS",
                     "status phải là một trong: NOT_BILLED, UNPAID, PARTIAL, PAID");
         }
@@ -235,7 +238,7 @@ public class ReportService {
                 rowStatus = "PAID";
             }
 
-            if (status != null && !status.isBlank() && !status.equals(rowStatus)) {
+            if (normalizedStatus != null && !normalizedStatus.equals(rowStatus)) {
                 continue;
             }
 
