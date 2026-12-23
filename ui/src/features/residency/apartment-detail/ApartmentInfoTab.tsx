@@ -2,7 +2,7 @@ import React, { useEffect, useState } from 'react';
 import { useMutation } from '@tanstack/react-query';
 import { Save } from 'lucide-react';
 import { residencyApi } from '@/features/residency/api';
-import type { ApartmentDetail, ApartmentStatus, ApartmentType } from '@/types/api';
+import type { ApartmentDetail, ApartmentStatus, ApartmentType } from '@/features/residency/types';
 import { toast } from '@/lib/toast';
 import { useRefreshHousehold } from './useRefreshHousehold';
 

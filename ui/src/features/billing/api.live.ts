@@ -8,11 +8,9 @@ import type {
   CreateVehicle,
   GenerateInvoices,
   GenerationResult,
-  Id,
   InvoiceDetail,
   InvoiceListQuery,
   InvoiceRow,
-  Page,
   RateListQuery,
   RateRow,
   Statement,
@@ -24,7 +22,8 @@ import type {
   UtilityListQuery,
   VehicleDetail,
   VehicleListQuery,
-} from '@/types/api';
+} from '@/features/billing/types';
+import type { Id, Page } from '@/lib/types';
 
 /** Đơn giá, đợt đóng góp và hóa đơn phí (B01–B10): gọi backend thật. */
 export const billingLive = {

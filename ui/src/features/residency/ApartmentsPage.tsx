@@ -8,7 +8,7 @@ import { Building2, ChevronRight, Plus, Search, Users } from 'lucide-react';
 import { useRole } from '@/features/staff/RoleContext';
 import { canManageResidency } from '@/lib/permissions';
 import { residencyApi } from '@/features/residency/api';
-import type { ApartmentStatus, ApartmentType } from '@/types/api';
+import type { ApartmentStatus, ApartmentType } from '@/features/residency/types';
 import { APARTMENT_STATUS_LABELS, APARTMENT_TYPE_LABELS } from '@/lib/labels';
 import { formatArea } from '@/lib/format';
 import { Badge } from '@/components/ui/Badge';

@@ -3,7 +3,7 @@ import { useNavigate } from 'react-router-dom';
 import { Database, KeyRound, LogOut, Menu, Search, UserCog, Wifi } from 'lucide-react';
 import { ROLE_LABELS } from '@/lib/labels';
 import { useRole } from '@/features/staff/RoleContext';
-import type { RoleCode } from '@/types/api';
+import type { RoleCode } from '@/features/staff/types';
 import { residencyApi } from '@/features/residency/api';
 import { ChangePasswordModal } from '@/features/staff/ChangePasswordModal';
 import { toast } from '@/lib/toast';

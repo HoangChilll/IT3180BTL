@@ -13,7 +13,8 @@ import {
 } from 'recharts';
 import { billingApi } from '@/features/billing/api';
 import { reportsApi } from '@/features/report/api';
-import type { ApartmentType, Audience, BalanceStatus, GroupBy } from '@/types/api';
+import type { Audience, BalanceStatus, GroupBy } from '@/features/report/types';
+import type { ApartmentType } from '@/features/residency/types';
 import { BALANCE_STATUS_LABELS } from '@/lib/labels';
 import {
   currentYearMonth,

@@ -5,7 +5,7 @@ import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
 import { Plus } from 'lucide-react';
 import { billingApi } from '@/features/billing/api';
-import type { RateCategory } from '@/types/api';
+import type { RateCategory } from '@/features/billing/types';
 import { RATE_CATEGORY_LABELS } from '@/lib/labels';
 import { formatDate, formatDateTime, formatVND, todayISO } from '@/lib/format';
 import { Modal } from '@/components/ui/Modal';

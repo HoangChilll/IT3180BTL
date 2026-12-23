@@ -7,7 +7,7 @@ import { KeyRound, Lock, Pencil, Plus, Search, Unlock } from 'lucide-react';
 import { useRole } from '@/features/staff/RoleContext';
 import { ResetPasswordModal } from '@/features/staff/ResetPasswordModal';
 import { staffApi } from '@/features/staff/api';
-import type { AccountStatus, RoleCode, StaffDetail, StaffRow } from '@/types/api';
+import type { AccountStatus, RoleCode, StaffDetail, StaffRow } from '@/features/staff/types';
 import { ACCOUNT_STATUS_LABELS, ROLE_LABELS } from '@/lib/labels';
 import { Badge } from '@/components/ui/Badge';
 import { Modal } from '@/components/ui/Modal';

@@ -4,9 +4,7 @@ import { mockDb, mockRoles, paginate } from '@/mock/db';
 import type {
   ChangePasswordCommand,
   CreateStaff,
-  Id,
   LoginCommand,
-  Page,
   RoleResponse,
   SessionDTO,
   StaffDetail,
@@ -14,7 +12,8 @@ import type {
   StaffRow,
   UpdateStaff,
   UpdateStaffStatus,
-} from '@/types/api';
+} from '@/features/staff/types';
+import type { Id, Page } from '@/lib/types';
 import { authLive, type staffLive } from './api.live';
 
 const delay = (ms = 180) => new Promise((r) => setTimeout(r, ms));

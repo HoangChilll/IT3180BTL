@@ -1,20 +1,21 @@
 import type {
-  ApartmentDetail,
-  BookRow,
   Campaign,
-  EventRow,
   InvoiceDetail,
-  MemberRow,
-  Page,
   RateRow,
-  ReceiptDetail,
-  Representative,
-  ResidentDetail,
-  RoleResponse,
-  StaffDetail,
   UtilityDetail,
   VehicleDetail,
-} from '@/types/api';
+} from '@/features/billing/types';
+import type { ReceiptDetail } from '@/features/collection/types';
+import type {
+  ApartmentDetail,
+  BookRow,
+  EventRow,
+  MemberRow,
+  Representative,
+  ResidentDetail,
+} from '@/features/residency/types';
+import type { RoleResponse, StaffDetail } from '@/features/staff/types';
+import type { Page } from '@/lib/types';
 
 export function paginate<T>(items: T[], page = 0, size = 20): Page<T> {
   const safeSize = Math.min(Math.max(1, size), 100);

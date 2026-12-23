@@ -2,7 +2,7 @@ import React, { useEffect, useState } from 'react';
 import { useMutation } from '@tanstack/react-query';
 import { RefreshCw } from 'lucide-react';
 import { staffApi } from '@/features/staff/api';
-import type { StaffRow } from '@/types/api';
+import type { StaffRow } from '@/features/staff/types';
 import { Modal } from '@/components/ui/Modal';
 import { toast } from '@/lib/toast';
 

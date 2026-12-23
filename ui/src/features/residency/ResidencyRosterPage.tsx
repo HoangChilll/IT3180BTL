@@ -2,7 +2,7 @@ import React, { useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { Download } from 'lucide-react';
 import { residencyApi } from '@/features/residency/api';
-import type { ResidencyStatus } from '@/types/api';
+import type { ResidencyStatus } from '@/features/residency/types';
 import { RELATIONSHIP_LABELS, RESIDENCY_EVENT_LABELS, RESIDENCY_STATUS_LABELS } from '@/lib/labels';
 import { formatDate, todayISO, triggerBlobDownload } from '@/lib/format';
 import { Badge } from '@/components/ui/Badge';

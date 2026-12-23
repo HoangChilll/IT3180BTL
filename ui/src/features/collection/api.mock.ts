@@ -7,13 +7,12 @@ import type {
   DebtLine,
   DebtQuery,
   DebtSummary,
-  Id,
-  Page,
   ReceiptDetail,
   ReceiptLine,
   ReceiptListQuery,
   ReceiptRow,
-} from '@/types/api';
+} from '@/features/collection/types';
+import type { Id, Page } from '@/lib/types';
 import type { collectionsLive } from './api.live';
 
 const delay = (ms = 200) => new Promise((r) => setTimeout(r, ms));

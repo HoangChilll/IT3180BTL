@@ -6,7 +6,7 @@ import type {
   CollectionReportQuery,
   DonationReport,
   DonationReportQuery,
-} from '@/types/api';
+} from '@/features/report/types';
 
 /** Báo cáo thu tiền, công nợ và đóng góp (C06–C08): gọi backend thật. */
 export const reportsLive = {

@@ -3,12 +3,11 @@ import type {
   CreateReceipt,
   DebtQuery,
   DebtSummary,
-  Id,
-  Page,
   ReceiptDetail,
   ReceiptListQuery,
   ReceiptRow,
-} from '@/types/api';
+} from '@/features/collection/types';
+import type { Id, Page } from '@/lib/types';
 
 /** Công nợ và phiếu thu (C01–C05): gọi backend thật. */
 export const collectionsLive = {

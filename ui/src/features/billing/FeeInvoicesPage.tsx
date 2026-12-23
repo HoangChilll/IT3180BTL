@@ -2,7 +2,7 @@ import React, { useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Eye, FileSpreadsheet, Sparkles } from 'lucide-react';
 import { billingApi } from '@/features/billing/api';
-import type { FeeType, InvoiceDetail, PaymentStatus } from '@/types/api';
+import type { FeeType, InvoiceDetail, PaymentStatus } from '@/features/billing/types';
 import { FEE_TYPE_LABELS, PAYMENT_STATUS_LABELS } from '@/lib/labels';
 import { currentYearMonth, formatArea, formatDateTime, formatPeriod, formatVND } from '@/lib/format';
 import { Badge } from '@/components/ui/Badge';

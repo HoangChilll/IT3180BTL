@@ -1,24 +1,23 @@
 import type {
-  AccountStatus,
-  ApartmentStatus,
-  ApartmentType,
-  Audience,
-  BalanceStatus,
   CampaignStatus,
   FeeType,
-  Gender,
-  PaymentMethod,
   PaymentStatus,
   RateCategory,
-  Relationship,
-  ResidencyEventType,
-  ResidencyStatus,
-  RoleCode,
-  SourceKind,
   UtilityType,
   VehicleStatus,
   VehicleType,
-} from '@/types/api';
+} from '@/features/billing/types';
+import type { PaymentMethod, SourceKind } from '@/features/collection/types';
+import type { Audience, BalanceStatus } from '@/features/report/types';
+import type {
+  ApartmentStatus,
+  ApartmentType,
+  Gender,
+  Relationship,
+  ResidencyEventType,
+  ResidencyStatus,
+} from '@/features/residency/types';
+import type { AccountStatus, RoleCode } from '@/features/staff/types';
 
 export type BadgeTone = 'emerald' | 'amber' | 'rose' | 'indigo' | 'slate' | 'sky' | 'violet';
 

@@ -2,7 +2,7 @@ import React, { useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Pencil, Search } from 'lucide-react';
 import { residencyApi } from '@/features/residency/api';
-import type { Gender, ResidencyStatus, ResidentDetail, ResidentRow } from '@/types/api';
+import type { Gender, ResidencyStatus, ResidentDetail, ResidentRow } from '@/features/residency/types';
 import { GENDER_LABELS, RELATIONSHIP_LABELS, RESIDENCY_STATUS_LABELS } from '@/lib/labels';
 import { formatDate, normalizeCCCD } from '@/lib/format';
 import { Badge } from '@/components/ui/Badge';

@@ -14,7 +14,7 @@ import type {
   DonationReportQuery,
   DonorApartment,
   DonorRow,
-} from '@/types/api';
+} from '@/features/report/types';
 import type { reportsLive } from './api.live';
 
 const delay = (ms = 200) => new Promise((r) => setTimeout(r, ms));

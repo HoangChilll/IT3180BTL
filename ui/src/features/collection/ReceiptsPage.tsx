@@ -2,7 +2,7 @@ import React, { useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { Eye, FileText, Search } from 'lucide-react';
 import { collectionsApi } from '@/features/collection/api';
-import type { ReceiptDetail, ReceiptRow } from '@/types/api';
+import type { ReceiptDetail, ReceiptRow } from '@/features/collection/types';
 import { PAYMENT_METHOD_LABELS, SOURCE_KIND_LABELS } from '@/lib/labels';
 import { formatDateTime, formatPeriod, formatVND } from '@/lib/format';
 import { ApartmentSelect } from '@/features/residency/ApartmentSelect';

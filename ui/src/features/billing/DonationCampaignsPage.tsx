@@ -2,7 +2,7 @@ import React, { useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Lock, Pencil, Plus } from 'lucide-react';
 import { billingApi } from '@/features/billing/api';
-import type { Campaign, CampaignStatus } from '@/types/api';
+import type { Campaign, CampaignStatus } from '@/features/billing/types';
 import { CAMPAIGN_STATUS_LABELS } from '@/lib/labels';
 import { formatDate, todayISO } from '@/lib/format';
 import { Badge } from '@/components/ui/Badge';

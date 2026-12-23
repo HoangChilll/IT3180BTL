@@ -2,9 +2,7 @@ import { apiClient } from '@/lib/axios';
 import type {
   ChangePasswordCommand,
   CreateStaff,
-  Id,
   LoginCommand,
-  Page,
   RoleResponse,
   SessionDTO,
   StaffDetail,
@@ -12,7 +10,8 @@ import type {
   StaffRow,
   UpdateStaff,
   UpdateStaffStatus,
-} from '@/types/api';
+} from '@/features/staff/types';
+import type { Id, Page } from '@/lib/types';
 
 /** Tài khoản cán bộ (A01–A06) và đặt lại mật khẩu: gọi backend thật. */
 export const staffLive = {

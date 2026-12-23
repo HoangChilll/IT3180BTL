@@ -1,6 +1,6 @@
 import React from 'react';
 import { Calendar, GitFork, Plus, UserCheck, UserPlus, XCircle } from 'lucide-react';
-import type { BookDetail, BookRow } from '@/types/api';
+import type { BookDetail, BookRow } from '@/features/residency/types';
 import { RELATIONSHIP_LABELS } from '@/lib/labels';
 import { formatDate } from '@/lib/format';
 import { Badge } from '@/components/ui/Badge';

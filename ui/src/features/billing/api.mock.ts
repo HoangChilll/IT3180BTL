@@ -10,11 +10,9 @@ import type {
   CreateVehicle,
   GenerateInvoices,
   GenerationResult,
-  Id,
   InvoiceDetail,
   InvoiceListQuery,
   InvoiceRow,
-  Page,
   RateListQuery,
   RateRow,
   Statement,
@@ -26,7 +24,8 @@ import type {
   UtilityListQuery,
   VehicleDetail,
   VehicleListQuery,
-} from '@/types/api';
+} from '@/features/billing/types';
+import type { Id, Page } from '@/lib/types';
 import type { billingLive, vehicleUtilityLive } from './api.live';
 
 const delay = (ms = 180) => new Promise((r) => setTimeout(r, ms));
