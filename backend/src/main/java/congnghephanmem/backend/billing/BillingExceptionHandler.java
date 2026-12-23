@@ -1,7 +1,7 @@
-package congnghephanmem.backend.exception;
+package congnghephanmem.backend.billing;
 
 import congnghephanmem.backend.common.error.ApiException;
-import congnghephanmem.backend.controller.BillingController;
+import congnghephanmem.backend.common.error.ApiExceptionHandler;
 import jakarta.persistence.LockTimeoutException;
 import jakarta.persistence.PersistenceException;
 import jakarta.persistence.PessimisticLockException;
@@ -23,16 +23,15 @@ import org.springframework.web.bind.annotation.RestControllerAdvice;
 import org.springframework.web.method.annotation.MethodArgumentTypeMismatchException;
 
 /**
- * Trả lỗi dạng {@code {code, message}} cho {@link BillingController}.
+ * Trả lỗi dạng {@code {code, message}} cho các API trong gói này. Lỗi nghiệp vụ {@link ApiException} do
+ * {@link ApiExceptionHandler} xử lý chung.
  *
- * <p>Chỉ áp dụng cho controller của nhánh hóa đơn và đứng trước các advice chung, để mã lỗi nghiệp vụ không bị một
- * handler {@code Exception.class} tổng quát nuốt thành lỗi 500.
+ * <p>Đứng trước handler chung để phân biệt được lỗi trùng dữ liệu, lỗi khóa dòng và lỗi ràng buộc.
  *
- * <p>{@code BillingService} gọi thẳng {@code EntityManager}, nên lỗi khi khóa dòng hoặc {@code flush} đến đây dưới dạng
- * exception JPA/Hibernate chưa được Spring dịch; lỗi lúc commit thì đến dưới dạng {@code DataAccessException}. Cả hai
- * được phân loại theo mã lỗi MySQL trong chuỗi nguyên nhân.
+ * <p>Lỗi từ {@link FilteredQuery} đến đây dưới dạng exception JPA chưa được Spring dịch, lỗi từ repository là
+ * {@code DataAccessException}. Cả hai được phân loại theo mã lỗi MySQL trong chuỗi nguyên nhân.
  */
-@RestControllerAdvice(assignableTypes = BillingController.class)
+@RestControllerAdvice(basePackageClasses = BillingExceptionHandler.class)
 @Order(Ordered.HIGHEST_PRECEDENCE)
 public class BillingExceptionHandler {
 
@@ -49,11 +48,6 @@ public class BillingExceptionHandler {
             "uq_rates_category_date", new String[] {"RATE_ALREADY_EXISTS", "Đã có đơn giá cùng loại và ngày áp dụng"},
             "uq_utility_period", new String[] {"UTILITY_BILL_EXISTS",
                     "Căn hộ đã có hóa đơn thu hộ cùng loại và nhà cung cấp trong kỳ"});
-
-    @ExceptionHandler(ApiException.class)
-    public ResponseEntity<Map<String, String>> api(ApiException ex) {
-        return error(ex.getStatus(), ex.getCode(), ex.getMessage());
-    }
 
     @ExceptionHandler(MissingServletRequestParameterException.class)
     public ResponseEntity<Map<String, String>> missingParameter(MissingServletRequestParameterException ex) {

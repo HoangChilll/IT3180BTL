@@ -1,4 +1,4 @@
-package congnghephanmem.backend.dto.request;
+package congnghephanmem.backend.billing.dto;
 
 import java.time.YearMonth;
 import java.util.Objects;

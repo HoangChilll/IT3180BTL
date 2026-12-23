@@ -1,4 +1,4 @@
-package congnghephanmem.backend.dto;
+package congnghephanmem.backend.billing.dto;
 
 import congnghephanmem.backend.enums.CampaignStatus;
 import congnghephanmem.backend.enums.FeeType;

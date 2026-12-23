@@ -8,4 +8,6 @@ import org.springframework.data.jpa.repository.JpaRepository;
 public interface FeeRateRepository extends JpaRepository<FeeRate, Long> {
 
     Optional<FeeRate> findFirstByCategoryAndEffectiveDateLessThanEqualOrderByEffectiveDateDesc(String category, LocalDate date);
+
+    boolean existsByCategoryAndEffectiveDate(String category, LocalDate effectiveDate);
 }
