@@ -10,6 +10,8 @@ Nên đọc phần 1 đến 3 trước, sau đó chọn luồng mình quan tâm 
 - [4. Năm luồng quan trọng](#4-năm-luồng-quan-trọng)
 - [5. Các kỹ thuật lặp lại trong code](#5-các-kỹ-thuật-lặp-lại-trong-code)
 - [6. Cú pháp dễ gây bối rối](#6-cú-pháp-dễ-gây-bối-rối)
+- [7. Tự lần theo code khi hệ thống đang chạy](#7-tự-lần-theo-code-khi-hệ-thống-đang-chạy)
+- [8. Câu hỏi tự kiểm tra](#8-câu-hỏi-tự-kiểm-tra)
 
 ## 1. Hệ thống làm gì
 
@@ -276,3 +278,97 @@ Cả hai chỉ tính phiếu thu đến hết ngày chốt (`asOf`), nên có th
 | `{dialog === 'split' && <SplitBookModal />}` | Chỉ hiện hộp thoại khi điều kiện đúng |
 | `import ... from '@/lib/...'` | `@` là thư mục `ui/src` |
 | `lazy(() => import(...))` | Chỉ tải code của trang khi mở trang đó |
+
+## 7. Tự lần theo code khi hệ thống đang chạy
+
+Khởi động từ thư mục gốc repo:
+
+```bash
+docker compose up -d --build
+```
+
+**Từ một nút trên màn hình tìm ra code backend:**
+
+1. Mở http://localhost:3000, nhấn F12, chọn thẻ **Network**.
+2. Bấm nút cần tìm hiểu và đọc đường dẫn, ví dụ `POST /api/v1/receipts`.
+3. Tìm đường dẫn đó trong backend:
+
+   ```bash
+   grep -rn '"/receipts"' backend/src/main/java
+   ```
+
+4. Từ controller, đi tiếp vào hàm service mà nó gọi. Trong IntelliJ hoặc VS Code: giữ Ctrl và bấm vào tên hàm.
+
+**Xem dữ liệu trong MySQL:**
+
+```bash
+docker compose exec db sh -c 'mysql -u"$MYSQL_USER" -p"$MYSQL_PASSWORD" --default-character-set=utf8mb4 bluemoon_design'
+```
+
+```sql
+SELECT id, period, fee_type, amount, paid_amount, status FROM fee_invoices WHERE apartment_id = 1;
+SELECT receipt_no, payer_name, total_amount FROM receipts ORDER BY id;
+```
+
+Thử lập một phiếu thu trên giao diện rồi chạy lại hai câu trên: `paid_amount` tăng và `status` tự đổi.
+
+**Đọc test để hiểu nghiệp vụ.** Mỗi test là một ví dụ ngắn "làm thế này thì kết quả thế kia":
+
+| Muốn hiểu | Đọc |
+| --- | --- |
+| Đăng nhập, khóa tạm | [`AuthApiTests`](../backend/src/test/java/congnghephanmem/backend/api/AuthApiTests.java) |
+| Ai được gọi API nào | [`ApiPermissionTests`](../backend/src/test/java/congnghephanmem/backend/api/ApiPermissionTests.java) |
+| Sổ hộ, đại diện, tạm trú | [`ResidencyApiTests`](../backend/src/test/java/congnghephanmem/backend/api/ResidencyApiTests.java) |
+| Thu tiền, công nợ, báo cáo | [`CollectionsReportsApiTests`](../backend/src/test/java/congnghephanmem/backend/api/CollectionsReportsApiTests.java) |
+
+Chạy riêng một lớp, từ thư mục `backend/` (cần Docker; Windows dùng `.\mvnw.cmd`):
+
+```bash
+./mvnw test -Dtest=AuthApiTests
+```
+
+## 8. Câu hỏi tự kiểm tra
+
+Thử trả lời trước khi mở đáp án.
+
+<details>
+<summary>1. Kế toán đổi đơn giá dịch vụ hôm nay. Hóa đơn tháng trước có đổi không?</summary>
+
+Không. Dòng hóa đơn đã lưu đơn giá lúc lập. Đơn giá mới cũng là một dòng mới trong `fee_rates`, không ghi đè dòng cũ.
+</details>
+
+<details>
+<summary>2. Vì sao không tìm thấy chỗ nào trong Java gán hóa đơn thành PAID?</summary>
+
+Cột `status` do MySQL tính từ `amount` và `paid_amount`. Java chỉ cộng `paidAmount`.
+</details>
+
+<details>
+<summary>3. Quản trị khóa tài khoản của một cán bộ đang làm việc. Khi nào người đó bị đẩy ra?</summary>
+
+Ở yêu cầu kế tiếp. `StaffSessionFilter` đọc lại trạng thái tài khoản mỗi lần. Riêng khóa tạm do nhập sai mật khẩu không ngắt phiên đang mở, nếu không người ngoài chỉ cần nhập sai 5 lần là đẩy được cán bộ ra.
+</details>
+
+<details>
+<summary>4. Thêm một API mới, đăng nhập đúng nhưng vẫn nhận 403. Thiếu gì?</summary>
+
+Chưa khai báo quyền trong `SecurityConfig`, nên rơi vào `.anyRequest().denyAll()`.
+</details>
+
+<details>
+<summary>5. Mạng đứt khi đang thu tiền, thủ quỹ bấm "Thử lại". Vì sao không bị thu hai lần?</summary>
+
+Lần gửi lại dùng cùng `Idempotency-Key`. Backend tìm thấy phiếu có mã đó và trả lại phiếu cũ.
+</details>
+
+<details>
+<summary>6. Người đại diện chuyển đi nhưng sổ vẫn còn người. Hệ thống xử lý thế nào?</summary>
+
+`handleDeparture` kết thúc nhiệm kỳ đại diện và yêu cầu người thay thế. Không khai báo người thay thế thì cả thao tác bị từ chối.
+</details>
+
+<details>
+<summary>7. Phí tháng 11 được nộp trong tháng 12. Báo cáo tính vào tháng nào?</summary>
+
+Cả hai: cột "đã phân bổ" ở tháng 11, cột "thực thu" ở tháng 12.
+</details>
