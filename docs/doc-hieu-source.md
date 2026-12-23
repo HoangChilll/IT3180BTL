@@ -8,6 +8,8 @@ Nên đọc phần 1 đến 3 trước, sau đó chọn luồng mình quan tâm 
 - [2. Dữ liệu liên hệ với nhau ra sao](#2-dữ-liệu-liên-hệ-với-nhau-ra-sao)
 - [3. Một yêu cầu đi qua code thế nào](#3-một-yêu-cầu-đi-qua-code-thế-nào)
 - [4. Năm luồng quan trọng](#4-năm-luồng-quan-trọng)
+- [5. Các kỹ thuật lặp lại trong code](#5-các-kỹ-thuật-lặp-lại-trong-code)
+- [6. Cú pháp dễ gây bối rối](#6-cú-pháp-dễ-gây-bối-rối)
 
 ## 1. Hệ thống làm gì
 
@@ -228,3 +230,49 @@ Báo cáo có hai con số trông giống nhau nhưng khác nghĩa:
 Ví dụ: tháng 12 mới nộp phí tháng 11. Số tiền đó là "đã phân bổ" của tháng 11, nhưng là "thực thu" của tháng 12. `addBilledAndAllocated` tính cột đầu, `addCashReceived` tính cột sau.
 
 Cả hai chỉ tính phiếu thu đến hết ngày chốt (`asOf`), nên có thể xem lại số liệu của một ngày trong quá khứ. Vì vậy báo cáo cộng từ các dòng phiếu thu, không dùng `paid_amount` hiện tại của hóa đơn.
+
+## 5. Các kỹ thuật lặp lại trong code
+
+| Kỹ thuật | Nhận ra qua | Để làm gì |
+| --- | --- | --- |
+| Giao dịch | `@Transactional` | Các thay đổi cùng thành công hoặc cùng bị hủy |
+| Khóa dòng | `lockById`, `findLockedById`, `PESSIMISTIC_WRITE` | Người khác phải chờ, không cùng sửa một dòng |
+| Cột tự tính | `GENERATED ALWAYS` trong [migration V1](../backend/src/main/resources/db/migration/V1__init_bluemoon_schema.sql) | MySQL tính trạng thái và thành tiền, code không thể ghi sai |
+| "Chỉ một bản đang hiệu lực" | Cột `active_…` có khóa duy nhất | Mỗi căn một sổ đang mở, mỗi người một sổ |
+| Chụp lại số liệu | Tên có `Snapshot` | Chứng từ cũ không đổi khi dữ liệu gốc thay đổi |
+| Giờ UTC trong DB | [`VnTime`](../backend/src/main/java/congnghephanmem/backend/common/VnTime.java) | Lưu giờ UTC, hiển thị giờ Việt Nam, "hôm nay" luôn theo giờ Việt Nam |
+| Kỳ là ngày đầu tháng | `period.atDay(1)` | Kỳ 12/2026 lưu thành `2026-12-01` |
+| Tiền dùng `BigDecimal` | `add`, `subtract`, `compareTo` | Tránh sai số của `double` |
+| Người thao tác | `currentStaff.id()` | Lấy từ phiên đăng nhập, không tin dữ liệu client gửi |
+
+**Cột `active_…` hoạt động thế nào?** Bảng `household_books` có cột `active_apartment_id`: bằng mã căn khi sổ đang mở, bằng `NULL` khi đã đóng. Khóa duy nhất cho phép nhiều `NULL` nhưng không cho hai giá trị giống nhau. Kết quả là vô số sổ đã đóng, nhưng chỉ một sổ đang mở.
+
+Ở giao diện có thêm hai mẫu:
+
+- **`useQuery` / `invalidateQueries`.** `useQuery` đọc và lưu cache theo `queryKey`. Sau khi ghi thành công, code gọi `invalidateQueries` để các trang đang hiện dữ liệu đó tự tải lại.
+- **`withMock`.** Mỗi nhóm API có hai bản cùng tên hàm. [`withMock`](../ui/src/lib/withMock.ts) chọn bản nào mỗi lần gọi, nên các trang không cần biết đang dùng dữ liệu thật hay mẫu.
+
+## 6. Cú pháp dễ gây bối rối
+
+**Java**
+
+| Trong code | Nghĩa |
+| --- | --- |
+| `record RateRow(...)` | Lớp chỉ chứa dữ liệu; Java tự sinh hàm khởi tạo và hàm đọc `row.amount()` |
+| `Optional<User>` và `.orElseThrow(...)` | Có thể không có giá trị; không có thì ném lỗi |
+| `findByCode(...)` không có thân hàm | Spring Data tự sinh câu truy vấn từ tên hàm |
+| `invoice.paidAmount = ...` | Entity dùng trường `public`, không có getter và setter |
+| Sửa entity mà không gọi `save` | Trong giao dịch, Hibernate tự ghi thay đổi khi kết thúc |
+| `.flush()` | Ghi xuống MySQL ngay, để bước sau hoặc khóa duy nhất thấy thay đổi |
+| Hàm khởi tạo nhận nhiều service | Spring tự truyền vào (dependency injection) |
+
+**React và TypeScript**
+
+| Trong code | Nghĩa |
+| --- | --- |
+| `const [x, setX] = useState(...)` | Giá trị của màn hình; gọi `setX` thì vẽ lại |
+| `useMutation({ mutationFn, onSuccess })` | Thao tác ghi dữ liệu và việc làm sau khi thành công |
+| `a?.b ?? c` | Lấy `b` nếu `a` tồn tại; không có thì dùng `c` |
+| `{dialog === 'split' && <SplitBookModal />}` | Chỉ hiện hộp thoại khi điều kiện đúng |
+| `import ... from '@/lib/...'` | `@` là thư mục `ui/src` |
+| `lazy(() => import(...))` | Chỉ tải code của trang khi mở trang đó |
