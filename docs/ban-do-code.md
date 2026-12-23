@@ -1,6 +1,6 @@
 # Bản đồ code
 
-Tài liệu này trả lời câu hỏi "chức năng này nằm ở đâu". Mã trong ngoặc (A07, B01, C02…) là mã API trong tài liệu thiết kế, cũng được ghi trong comment của code.
+Tài liệu này trả lời câu hỏi "chức năng này nằm ở đâu". Muốn hiểu code chạy thế nào, đọc [Đọc hiểu source code](doc-hieu-source.md). Mã trong ngoặc (A07, B01, C02…) là mã API trong tài liệu thiết kế, cũng được ghi trong comment của code.
 
 ## Một yêu cầu đi qua những đâu
 
