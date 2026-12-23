@@ -3,7 +3,7 @@ package congnghephanmem.backend.residency;
 import static congnghephanmem.backend.common.export.ExcelExporter.appendRow;
 
 import congnghephanmem.backend.common.export.ExcelExporter;
-import congnghephanmem.backend.residency.dto.RosterRowResponse;
+import congnghephanmem.backend.residency.dto.RosterDtos.RosterRowResponse;
 import java.time.LocalDate;
 import java.util.Map;
 import java.util.function.Consumer;
