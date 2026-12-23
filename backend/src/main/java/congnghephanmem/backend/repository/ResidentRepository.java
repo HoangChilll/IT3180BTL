@@ -13,8 +13,6 @@ import org.springframework.data.jpa.repository.Query;
 
 public interface ResidentRepository extends JpaRepository<Resident, Long> {
 
-    Optional<Resident> findByCccd(String cccd);
-
     List<Resident> findByApartmentId(Long apartmentId);
 
     @Lock(
