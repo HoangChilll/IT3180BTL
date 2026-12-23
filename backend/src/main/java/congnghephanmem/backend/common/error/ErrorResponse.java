@@ -1,4 +1,4 @@
-package congnghephanmem.backend.dto.response;
+package congnghephanmem.backend.common.error;
 
 /**
  * Lỗi theo quy ước chung của kế hoạch API: {@code code} để frontend rẽ nhánh, {@code message} để hiển thị.

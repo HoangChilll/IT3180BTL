@@ -7,7 +7,7 @@ import static congnghephanmem.backend.security.Roles.RESIDENT_OFFICER;
 import static org.springframework.http.HttpMethod.GET;
 import static org.springframework.http.HttpMethod.POST;
 
-import congnghephanmem.backend.dto.response.ErrorResponse;
+import congnghephanmem.backend.common.error.ErrorResponse;
 import congnghephanmem.backend.repository.UserRepository;
 import jakarta.servlet.DispatcherType;
 import jakarta.servlet.http.HttpServletResponse;

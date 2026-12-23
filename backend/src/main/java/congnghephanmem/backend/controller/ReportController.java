@@ -3,7 +3,7 @@ package congnghephanmem.backend.controller;
 import congnghephanmem.backend.dto.ReportDtos.ApartmentBalanceReportResponse;
 import congnghephanmem.backend.dto.ReportDtos.CollectionReportResponse;
 import congnghephanmem.backend.dto.ReportDtos.DonationReportResponse;
-import congnghephanmem.backend.exception.ApiException;
+import congnghephanmem.backend.common.error.ApiException;
 import congnghephanmem.backend.service.ReportService;
 import java.time.LocalDate;
 import java.time.YearMonth;

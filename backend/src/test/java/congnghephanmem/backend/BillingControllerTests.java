@@ -21,7 +21,7 @@ import congnghephanmem.backend.dto.BillingDtos.UpdateUtility;
 import congnghephanmem.backend.dto.BillingDtos.UpdateVehicle;
 import congnghephanmem.backend.dto.PageResponse;
 import congnghephanmem.backend.enums.RateCategory;
-import congnghephanmem.backend.exception.ApiException;
+import congnghephanmem.backend.common.error.ApiException;
 import congnghephanmem.backend.service.BillingService;
 import jakarta.persistence.LockTimeoutException;
 import java.sql.SQLException;

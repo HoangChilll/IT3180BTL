@@ -1,4 +1,4 @@
-package congnghephanmem.backend.exception;
+package congnghephanmem.backend.common.error;
 
 import org.springframework.http.HttpStatus;
 

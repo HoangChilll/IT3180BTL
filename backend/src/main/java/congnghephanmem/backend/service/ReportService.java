@@ -13,7 +13,7 @@ import congnghephanmem.backend.entity.DonationCampaign;
 import congnghephanmem.backend.entity.FeeInvoice;
 import congnghephanmem.backend.entity.Receipt;
 import congnghephanmem.backend.entity.ReceiptItem;
-import congnghephanmem.backend.exception.ApiException;
+import congnghephanmem.backend.common.error.ApiException;
 import congnghephanmem.backend.repository.ApartmentRepository;
 import congnghephanmem.backend.repository.DonationCampaignRepository;
 import congnghephanmem.backend.repository.FeeInvoiceRepository;

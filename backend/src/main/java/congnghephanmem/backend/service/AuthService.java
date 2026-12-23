@@ -4,7 +4,7 @@ import congnghephanmem.backend.dto.request.ChangePasswordRequest;
 import congnghephanmem.backend.dto.request.LoginRequest;
 import congnghephanmem.backend.dto.response.SessionResponse;
 import congnghephanmem.backend.entity.User;
-import congnghephanmem.backend.exception.ApiException;
+import congnghephanmem.backend.common.error.ApiException;
 import congnghephanmem.backend.repository.UserRepository;
 import congnghephanmem.backend.security.PasswordPolicy;
 import congnghephanmem.backend.util.VnTime;

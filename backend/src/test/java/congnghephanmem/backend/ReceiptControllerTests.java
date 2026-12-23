@@ -19,7 +19,7 @@ import congnghephanmem.backend.dto.PageResponse;
 import congnghephanmem.backend.dto.ReceiptDtos.ReceiptLineDto;
 import congnghephanmem.backend.dto.ReceiptDtos.ReceiptResponse;
 import congnghephanmem.backend.dto.ReceiptDtos.ReceiptSummaryDto;
-import congnghephanmem.backend.exception.ApiException;
+import congnghephanmem.backend.common.error.ApiException;
 import congnghephanmem.backend.security.CurrentStaff;
 import congnghephanmem.backend.service.ReceiptService;
 import congnghephanmem.backend.service.ReceiptService.CreateReceiptResult;

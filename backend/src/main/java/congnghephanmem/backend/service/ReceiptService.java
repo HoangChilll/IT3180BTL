@@ -16,7 +16,7 @@ import congnghephanmem.backend.entity.ReceiptItem;
 import congnghephanmem.backend.entity.ReceiptSequence;
 import congnghephanmem.backend.entity.UtilityBill;
 import congnghephanmem.backend.enums.UtilityType;
-import congnghephanmem.backend.exception.ApiException;
+import congnghephanmem.backend.common.error.ApiException;
 import congnghephanmem.backend.repository.ApartmentRepository;
 import congnghephanmem.backend.repository.DonationCampaignRepository;
 import congnghephanmem.backend.repository.FeeInvoiceRepository;

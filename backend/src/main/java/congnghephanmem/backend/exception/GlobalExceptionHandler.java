@@ -1,5 +1,6 @@
 package congnghephanmem.backend.exception;
 
+import congnghephanmem.backend.common.error.ApiException;
 import congnghephanmem.backend.controller.ReceiptController;
 import congnghephanmem.backend.controller.ReportController;
 import java.util.Map;

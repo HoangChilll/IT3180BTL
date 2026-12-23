@@ -31,7 +31,7 @@ import congnghephanmem.backend.enums.RateCategory;
 import congnghephanmem.backend.enums.UtilityType;
 import congnghephanmem.backend.enums.VehicleStatus;
 import congnghephanmem.backend.enums.VehicleType;
-import congnghephanmem.backend.exception.ApiException;
+import congnghephanmem.backend.common.error.ApiException;
 import congnghephanmem.backend.repository.ApartmentRepository;
 import congnghephanmem.backend.repository.DonationCampaignRepository;
 import congnghephanmem.backend.repository.FeeInvoiceLineRepository;

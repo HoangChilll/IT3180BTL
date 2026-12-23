@@ -1,5 +1,6 @@
 package congnghephanmem.backend.exception;
 
+import congnghephanmem.backend.common.error.ApiException;
 import congnghephanmem.backend.controller.BillingController;
 import jakarta.persistence.LockTimeoutException;
 import jakarta.persistence.PersistenceException;
