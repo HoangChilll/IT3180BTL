@@ -1,7 +1,7 @@
 import React, { useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Lock, Pencil, Plus } from 'lucide-react';
-import { billingService } from '@/services/billingService';
+import { billingApi } from '@/features/billing/api';
 import type { Campaign, CampaignStatus } from '@/types/api';
 import { CAMPAIGN_STATUS_LABELS } from '@/lib/labels';
 import { formatDate, todayISO } from '@/lib/format';
@@ -30,7 +30,7 @@ export const DonationCampaignsPage: React.FC = () => {
   const { data: campaignsPage, isLoading } = useQuery({
     queryKey: ['campaigns', { status, activeOn, page, size }],
     queryFn: () =>
-      billingService.getCampaigns({
+      billingApi.getCampaigns({
         status: status || undefined,
         activeOn: activeOn || undefined,
         page,
@@ -63,14 +63,14 @@ export const DonationCampaignsPage: React.FC = () => {
   const saveMutation = useMutation({
     mutationFn: () =>
       editing
-        ? billingService.updateCampaign(editing.id, {
+        ? billingApi.updateCampaign(editing.id, {
             name: name.trim(),
             purpose: purpose.trim(),
             organizer: organizer.trim(),
             startDate,
             endDate,
           })
-        : billingService.createCampaign({
+        : billingApi.createCampaign({
             name: name.trim(),
             purpose: purpose.trim(),
             organizer: organizer.trim(),
@@ -85,7 +85,7 @@ export const DonationCampaignsPage: React.FC = () => {
   });
 
   const closeMutation = useMutation({
-    mutationFn: (id: number) => billingService.updateCampaign(id, { status: 'CLOSED' }),
+    mutationFn: (id: number) => billingApi.updateCampaign(id, { status: 'CLOSED' }),
     onSuccess: () => {
       toast.success('Đã đóng đợt đóng góp', 'Đợt này sẽ không tiếp nhận thêm khoản thu mới.');
       qc.invalidateQueries({ queryKey: ['campaigns'] });

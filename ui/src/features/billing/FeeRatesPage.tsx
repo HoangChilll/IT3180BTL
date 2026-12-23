@@ -4,7 +4,7 @@ import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
 import { Plus } from 'lucide-react';
-import { billingService } from '@/services/billingService';
+import { billingApi } from '@/features/billing/api';
 import type { RateCategory } from '@/types/api';
 import { RATE_CATEGORY_LABELS } from '@/lib/labels';
 import { formatDate, formatDateTime, formatVND, todayISO } from '@/lib/format';
@@ -50,7 +50,7 @@ export const FeeRatesPage: React.FC = () => {
   const { data: ratesPage, isLoading } = useQuery({
     queryKey: ['fee-rates', { category, asOf, page, size }],
     queryFn: () =>
-      billingService.getFeeRates({
+      billingApi.getFeeRates({
         category: category || undefined,
         asOf: asOf || undefined,
         page,
@@ -72,7 +72,7 @@ export const FeeRatesPage: React.FC = () => {
   const selectedCat = form.watch('category');
 
   const createMutation = useMutation({
-    mutationFn: (values: CreateRateForm) => billingService.createFeeRate(values),
+    mutationFn: (values: CreateRateForm) => billingApi.createFeeRate(values),
     onSuccess: (created) => {
       toast.success(
         'Đã ban hành đơn giá mới',

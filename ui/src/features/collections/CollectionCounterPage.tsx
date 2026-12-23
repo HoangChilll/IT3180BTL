@@ -12,7 +12,7 @@ import {
   Trash2,
 } from 'lucide-react';
 import { collectionsService } from '@/services/collectionsService';
-import { billingService } from '@/services/billingService';
+import { billingApi } from '@/features/billing/api';
 import { AppApiError, isMockEnabled } from '@/lib/axios';
 import type { DebtSummary, PaymentLineInput, PaymentMethod, ReceiptDetail } from '@/types/api';
 import { PAYMENT_STATUS_LABELS, SOURCE_KIND_LABELS } from '@/lib/labels';
@@ -74,7 +74,7 @@ export const CollectionCounterPage: React.FC = () => {
   // Danh sách đợt đóng góp ACTIVE (B03)
   const { data: activeCampaignsPage } = useQuery({
     queryKey: ['campaigns', 'active-for-counter'],
-    queryFn: () => billingService.getCampaigns({ status: 'ACTIVE', page: 0, size: 50 }),
+    queryFn: () => billingApi.getCampaigns({ status: 'ACTIVE', page: 0, size: 50 }),
   });
 
   const activeCampaigns = activeCampaignsPage?.items ?? [];

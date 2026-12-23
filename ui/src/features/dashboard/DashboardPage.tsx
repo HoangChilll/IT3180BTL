@@ -19,7 +19,7 @@ import {
   YAxis,
 } from 'recharts';
 import { residencyService } from '@/services/residencyService';
-import { billingService } from '@/services/billingService';
+import { billingApi } from '@/features/billing/api';
 import { collectionsService } from '@/services/collectionsService';
 import { currentYearMonth, formatPeriod, formatVND, monthsBefore } from '@/lib/format';
 import { BALANCE_STATUS_LABELS } from '@/lib/labels';
@@ -47,7 +47,7 @@ export const DashboardPage: React.FC = () => {
 
   const { data: campaignsPage } = useQuery({
     queryKey: ['dashboard', 'campaigns'],
-    queryFn: () => billingService.getCampaigns({ status: 'ACTIVE', page: 0, size: 50 }),
+    queryFn: () => billingApi.getCampaigns({ status: 'ACTIVE', page: 0, size: 50 }),
     enabled: mayCollect,
   });
 

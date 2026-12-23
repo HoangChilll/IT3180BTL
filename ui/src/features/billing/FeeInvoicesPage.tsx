@@ -1,7 +1,7 @@
 import React, { useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Eye, FileSpreadsheet, Sparkles } from 'lucide-react';
-import { billingService } from '@/services/billingService';
+import { billingApi } from '@/features/billing/api';
 import type { FeeType, InvoiceDetail, PaymentStatus } from '@/types/api';
 import { FEE_TYPE_LABELS, PAYMENT_STATUS_LABELS } from '@/lib/labels';
 import { currentYearMonth, formatArea, formatDateTime, formatPeriod, formatVND } from '@/lib/format';
@@ -37,7 +37,7 @@ export const FeeInvoicesPage: React.FC = () => {
   const { data: invoicesPage, isLoading } = useQuery({
     queryKey: ['fee-invoices', { apartmentId, period, feeType, status, page, size }],
     queryFn: () =>
-      billingService.getInvoices({
+      billingApi.getInvoices({
         apartmentId: apartmentId ? Number(apartmentId) : undefined,
         period: period || undefined,
         feeType: feeType || undefined,
@@ -50,12 +50,12 @@ export const FeeInvoicesPage: React.FC = () => {
 
   const { data: statement, isLoading: stmtLoading } = useQuery({
     queryKey: ['fee-statement', stmtAptId, stmtPeriod],
-    queryFn: () => billingService.getFeeStatement({ apartmentId: stmtAptId, period: stmtPeriod }),
+    queryFn: () => billingApi.getFeeStatement({ apartmentId: stmtAptId, period: stmtPeriod }),
     enabled: subTab === 'statement' && !!stmtAptId && !!stmtPeriod,
   });
 
   const generateMutation = useMutation({
-    mutationFn: () => billingService.generateInvoices({ period: genPeriod }),
+    mutationFn: () => billingApi.generateInvoices({ period: genPeriod }),
     onSuccess: (res) => {
       toast.success(
         `Đã lập hóa đơn kỳ ${formatPeriod(res.period)}`,
@@ -68,7 +68,7 @@ export const FeeInvoicesPage: React.FC = () => {
   });
 
   const openDetail = async (id: number) => {
-    const detail = await billingService.getInvoiceDetail(id);
+    const detail = await billingApi.getInvoiceDetail(id);
     setDetailInvoice(detail);
   };
 

@@ -12,7 +12,7 @@ import {
   YAxis,
 } from 'recharts';
 import { collectionsService } from '@/services/collectionsService';
-import { billingService } from '@/services/billingService';
+import { billingApi } from '@/features/billing/api';
 import type { ApartmentType, Audience, BalanceStatus, GroupBy } from '@/types/api';
 import { BALANCE_STATUS_LABELS } from '@/lib/labels';
 import {
@@ -57,7 +57,7 @@ export const ReportsCenterPage: React.FC = () => {
 
   const { data: campaignsPage } = useQuery({
     queryKey: ['campaigns', 'all-for-reports'],
-    queryFn: () => billingService.getCampaigns({ page: 0, size: 50 }),
+    queryFn: () => billingApi.getCampaigns({ page: 0, size: 50 }),
   });
 
   useEffect(() => {
