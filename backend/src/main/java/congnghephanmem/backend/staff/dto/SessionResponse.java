@@ -1,4 +1,4 @@
-package congnghephanmem.backend.dto.response;
+package congnghephanmem.backend.staff.dto;
 
 import java.time.OffsetDateTime;
 

@@ -1,18 +1,16 @@
 package congnghephanmem.backend.repository;
 
 import congnghephanmem.backend.entity.User;
-
 import jakarta.persistence.LockModeType;
-
+import java.util.Optional;
 import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.JpaSpecificationExecutor;
 import org.springframework.data.jpa.repository.Lock;
 import org.springframework.data.jpa.repository.Query;
 
-import java.util.Optional;
-
 public interface UserRepository
         extends JpaRepository<User, Long>,
-                org.springframework.data.jpa.repository.JpaSpecificationExecutor<User> {
+                JpaSpecificationExecutor<User> {
 
     Optional<User> findByUsername(String username);
 
@@ -25,6 +23,4 @@ public interface UserRepository
     @Lock(LockModeType.PESSIMISTIC_WRITE)
     @Query("from User u where u.id = :id")
     Optional<User> lockById(long id);
-
-    boolean existsByUsername(String username);
 }

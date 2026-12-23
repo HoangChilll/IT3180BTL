@@ -1,12 +1,11 @@
-package congnghephanmem.backend.controller;
+package congnghephanmem.backend.staff;
 
-import congnghephanmem.backend.dto.request.ChangePasswordRequest;
-import congnghephanmem.backend.dto.request.LoginRequest;
-import congnghephanmem.backend.dto.response.SessionResponse;
 import congnghephanmem.backend.entity.User;
 import congnghephanmem.backend.security.CurrentStaff;
 import congnghephanmem.backend.security.StaffPrincipal;
-import congnghephanmem.backend.service.AuthService;
+import congnghephanmem.backend.staff.dto.ChangePasswordRequest;
+import congnghephanmem.backend.staff.dto.LoginRequest;
+import congnghephanmem.backend.staff.dto.SessionResponse;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 import jakarta.validation.Valid;

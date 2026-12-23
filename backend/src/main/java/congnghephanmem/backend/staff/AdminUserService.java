@@ -1,22 +1,27 @@
-package congnghephanmem.backend.service;
+package congnghephanmem.backend.staff;
 
-import congnghephanmem.backend.dto.ApiPage;
-import congnghephanmem.backend.dto.request.*;
-import congnghephanmem.backend.dto.response.*;
-import congnghephanmem.backend.entity.User;
+import congnghephanmem.backend.common.VnTime;
 import congnghephanmem.backend.common.error.ApiException;
 import congnghephanmem.backend.common.error.InvalidRequestException;
 import congnghephanmem.backend.common.error.ResourceNotFoundException;
-import congnghephanmem.backend.repository.*;
+import congnghephanmem.backend.common.page.PageResponse;
+import congnghephanmem.backend.common.page.Paging;
+import congnghephanmem.backend.entity.User;
+import congnghephanmem.backend.repository.Filters;
+import congnghephanmem.backend.repository.UserRepository;
 import congnghephanmem.backend.security.CurrentStaff;
 import congnghephanmem.backend.security.PasswordPolicy;
-import congnghephanmem.backend.common.VnTime;
-
+import congnghephanmem.backend.staff.dto.CreateUserRequest;
+import congnghephanmem.backend.staff.dto.ResetPasswordRequest;
+import congnghephanmem.backend.staff.dto.UpdateUserRequest;
+import congnghephanmem.backend.staff.dto.UpdateUserStatusRequest;
+import congnghephanmem.backend.staff.dto.UserResponse;
+import congnghephanmem.backend.staff.dto.UserSearchRequest;
+import congnghephanmem.backend.staff.dto.UserSummaryResponse;
 import org.springframework.http.HttpStatus;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
-
 
 @Service
 @Transactional
@@ -52,13 +57,13 @@ public class AdminUserService {
     }
 
     @Transactional(readOnly = true)
-    public ApiPage<UserSummaryResponse> users(UserSearchRequest query) {
+    public PageResponse<UserSummaryResponse> listUsers(UserSearchRequest query) {
         var filter =
                 Filters.<User>contains(query.q(), "username", "fullName")
                         .and(Filters.equal("roleCode", query.roleCode()))
                         .and(Filters.equal("status", query.status()));
-        return ApiPage.of(
-                users.findAll(filter, ApiPage.request(query.page(), query.size(), "id"))
+        return PageResponse.from(
+                users.findAll(filter, Paging.sortedBy("id", query.page(), query.size()))
                         .map(
                                 u ->
                                         new UserSummaryResponse(
@@ -79,11 +84,11 @@ public class AdminUserService {
                 .orElseThrow(() -> new ResourceNotFoundException("User", id));
     }
 
-    public UserResponse detail(long id) {
+    public UserResponse getUser(long id) {
         return view(findUser(id));
     }
 
-    public UserResponse create(CreateUserRequest input) {
+    public UserResponse createUser(CreateUserRequest input) {
         String password = input.initialPassword();
         if (!PasswordPolicy.accepts(password))
             throw new InvalidRequestException("initialPassword");
@@ -100,7 +105,7 @@ public class AdminUserService {
         return view(users.saveAndFlush(u));
     }
 
-    public UserResponse edit(long id, UpdateUserRequest input) {
+    public UserResponse updateUser(long id, UpdateUserRequest input) {
         User u = lockUser(id);
         if (input.roleCode != null && !input.roleCode.equals(u.roleCode) && isSelf(id))
             throw new ApiException(HttpStatus.CONFLICT, "CANNOT_CHANGE_OWN_ROLE",
@@ -112,7 +117,7 @@ public class AdminUserService {
         return view(u);
     }
 
-    public UserResponse status(long id, UpdateUserStatusRequest input) {
+    public UserResponse updateStatus(long id, UpdateUserStatusRequest input) {
         User u = lockUser(id);
         if ("LOCKED".equals(input.status()) && isSelf(id))
             throw new ApiException(HttpStatus.CONFLICT, "CANNOT_LOCK_SELF",

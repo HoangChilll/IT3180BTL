@@ -1,10 +1,8 @@
-package congnghephanmem.backend.dto.request;
+package congnghephanmem.backend.staff.dto;
 
 import com.fasterxml.jackson.annotation.JsonSetter;
 import com.fasterxml.jackson.annotation.Nulls;
-
 import jakarta.validation.constraints.*;
-
 import java.util.Optional;
 
 public class UpdateUserRequest {
