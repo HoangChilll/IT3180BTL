@@ -2,13 +2,14 @@ import React, { useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Lock, Pencil, Plus } from 'lucide-react';
 import { billingService } from '@/services/billingService';
-import { residencyService } from '@/services/residencyService';
 import type { PaymentStatus, UtilityDetail, UtilityType } from '@/types/api';
 import { PAYMENT_STATUS_LABELS, UTILITY_TYPE_LABELS } from '@/lib/labels';
 import { currentYearMonth, formatPeriod, formatVND } from '@/lib/format';
 import { Badge } from '@/components/ui/Badge';
 import { Modal } from '@/components/ui/Modal';
 import { Pagination } from '@/components/ui/Pagination';
+import { ApartmentSelect } from '@/components/ApartmentSelect';
+import { useApartments } from '@/hooks/useDirectory';
 import { toast } from '@/lib/toast';
 
 export const UtilityBillsPage: React.FC = () => {
@@ -22,7 +23,7 @@ export const UtilityBillsPage: React.FC = () => {
 
   // Create modal (V2-B06)
   const [createOpen, setCreateOpen] = useState(false);
-  const [cAptId, setCAptId] = useState<number>(101);
+  const [cAptId, setCAptId] = useState(0);
   const [cPeriod, setCPeriod] = useState(currentYearMonth());
   const [cType, setCType] = useState<UtilityType>('ELECTRICITY');
   const [cProvider, setCProvider] = useState('EVN Hà Nội');
@@ -35,11 +36,7 @@ export const UtilityBillsPage: React.FC = () => {
   const [eAmount, setEAmount] = useState<number>(0);
   const [eNote, setENote] = useState('');
 
-  const { data: apartmentsPage } = useQuery({
-    queryKey: ['apartments', 'all'],
-    queryFn: () => residencyService.getApartments({ page: 0, size: 100 }),
-  });
-  const aptMap = new Map((apartmentsPage?.items ?? []).map((a) => [a.id, a.code]));
+  const { codeById: aptMap } = useApartments();
 
   const { data: utilitiesPage, isLoading } = useQuery({
     queryKey: ['utility-bills', { utilityType, provider, period, status, page, size }],
@@ -264,7 +261,7 @@ export const UtilityBillsPage: React.FC = () => {
             </button>
             <button
               type="button"
-              disabled={createMutation.isPending || !cProvider.trim() || cAmount <= 0}
+              disabled={createMutation.isPending || !cAptId || !cProvider.trim() || cAmount <= 0}
               onClick={() => createMutation.mutate()}
               className="bm-btn-primary"
             >
@@ -277,13 +274,7 @@ export const UtilityBillsPage: React.FC = () => {
           <div className="grid grid-cols-2 gap-3">
             <div>
               <label className="bm-label">Căn hộ *</label>
-              <select value={cAptId} onChange={(e) => setCAptId(Number(e.target.value))} className="bm-select">
-                {(apartmentsPage?.items ?? []).map((a) => (
-                  <option key={a.id} value={a.id}>
-                    {a.code}
-                  </option>
-                ))}
-              </select>
+              <ApartmentSelect value={cAptId} onChange={setCAptId} />
             </div>
             <div>
               <label className="bm-label">Kỳ hóa đơn *</label>

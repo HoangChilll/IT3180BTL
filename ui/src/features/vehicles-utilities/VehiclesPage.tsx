@@ -2,13 +2,14 @@ import React, { useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Pencil, Plus, Search } from 'lucide-react';
 import { billingService } from '@/services/billingService';
-import { residencyService } from '@/services/residencyService';
 import type { VehicleDetail, VehicleStatus, VehicleType } from '@/types/api';
 import { VEHICLE_STATUS_LABELS, VEHICLE_TYPE_LABELS } from '@/lib/labels';
 import { formatDate, todayISO } from '@/lib/format';
 import { Badge } from '@/components/ui/Badge';
 import { Modal } from '@/components/ui/Modal';
 import { Pagination } from '@/components/ui/Pagination';
+import { ApartmentSelect } from '@/components/ApartmentSelect';
+import { useApartments } from '@/hooks/useDirectory';
 import { toast } from '@/lib/toast';
 
 export const VehiclesPage: React.FC = () => {
@@ -22,7 +23,7 @@ export const VehiclesPage: React.FC = () => {
 
   // Register modal (V2-B02)
   const [createOpen, setCreateOpen] = useState(false);
-  const [cAptId, setCAptId] = useState<number>(101);
+  const [cAptId, setCAptId] = useState(0);
   const [cType, setCType] = useState<VehicleType>('MOTORBIKE');
   const [cPlate, setCPlate] = useState('');
   const [cOwner, setCOwner] = useState('');
@@ -36,11 +37,7 @@ export const VehiclesPage: React.FC = () => {
   const [eStatus, setEStatus] = useState<VehicleStatus>('ACTIVE');
   const [eEndDate, setEEndDate] = useState('');
 
-  const { data: apartmentsPage } = useQuery({
-    queryKey: ['apartments', 'all'],
-    queryFn: () => residencyService.getApartments({ page: 0, size: 100 }),
-  });
-  const aptMap = new Map((apartmentsPage?.items ?? []).map((a) => [a.id, a.code]));
+  const { codeById: aptMap } = useApartments();
 
   const { data: vehiclesPage, isLoading } = useQuery({
     queryKey: ['vehicles', { apartmentId, licensePlate, vehicleType, status, page, size }],
@@ -127,21 +124,14 @@ export const VehiclesPage: React.FC = () => {
             className="bm-input pl-9"
           />
         </div>
-        <select
+        <ApartmentSelect
           value={apartmentId}
-          onChange={(e) => {
-            setApartmentId(e.target.value);
+          onChange={(id) => {
+            setApartmentId(id ? String(id) : '');
             setPage(0);
           }}
-          className="bm-select"
-        >
-          <option value="">Tất cả căn hộ</option>
-          {(apartmentsPage?.items ?? []).map((a) => (
-            <option key={a.id} value={a.id}>
-              {a.code}
-            </option>
-          ))}
-        </select>
+          placeholder="Tất cả căn hộ"
+        />
         <select
           value={vehicleType}
           onChange={(e) => {
@@ -256,7 +246,7 @@ export const VehiclesPage: React.FC = () => {
             </button>
             <button
               type="button"
-              disabled={createMutation.isPending || !cPlate.trim() || !cOwner.trim()}
+              disabled={createMutation.isPending || !cAptId || !cPlate.trim() || !cOwner.trim()}
               onClick={() => createMutation.mutate()}
               className="bm-btn-primary"
             >
@@ -268,13 +258,7 @@ export const VehiclesPage: React.FC = () => {
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
           <div>
             <label className="bm-label">Căn hộ *</label>
-            <select value={cAptId} onChange={(e) => setCAptId(Number(e.target.value))} className="bm-select">
-              {(apartmentsPage?.items ?? []).map((a) => (
-                <option key={a.id} value={a.id}>
-                  {a.code}
-                </option>
-              ))}
-            </select>
+            <ApartmentSelect value={cAptId} onChange={setCAptId} />
           </div>
           <div>
             <label className="bm-label">Loại xe *</label>

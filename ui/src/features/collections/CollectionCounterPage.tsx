@@ -210,9 +210,12 @@ export const CollectionCounterPage: React.FC = () => {
       qc.invalidateQueries({ queryKey: ['utility-bills'] });
       qc.invalidateQueries({ queryKey: ['dashboard'] });
 
-      // Tải ngay bản PDF của phiếu thu (C05) để xem/in
-      const blob = await collectionsService.getReceiptPdf(receipt.id);
-      setPdfBlob(blob);
+      // Tiền đã thu xong. Lỗi tải PDF không được báo thành lỗi giao dịch: chỉ nhắc in lại ở trang Tra cứu.
+      try {
+        setPdfBlob(await collectionsService.getReceiptPdf(receipt.id));
+      } catch {
+        toast.warning('Phiếu đã lập nhưng chưa tải được PDF', `Mở "Tra cứu phiếu thu" để in lại ${receipt.receiptNo}.`);
+      }
 
       // Làm mới công nợ căn hộ & sinh UUID v4 mới cho giao dịch kế tiếp
       await lookupDebts(debt.apartmentCode);

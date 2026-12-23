@@ -9,6 +9,9 @@ import { Badge } from '@/components/ui/Badge';
 import { Modal } from '@/components/ui/Modal';
 import { Pagination } from '@/components/ui/Pagination';
 import { PdfPreviewModal } from '@/components/ui/PdfPreviewModal';
+import { ApartmentSelect } from '@/components/ApartmentSelect';
+import { useApartments, useResidents } from '@/hooks/useDirectory';
+import { SearchSelect } from '@/components/ui/SearchSelect';
 import { toast } from '@/lib/toast';
 
 export const ResidencyEventsPage: React.FC = () => {
@@ -42,18 +45,8 @@ export const ResidencyEventsPage: React.FC = () => {
   const [pdfTitle, setPdfTitle] = useState('');
   const [pdfFilename, setPdfFilename] = useState('phieu-khai-bao.pdf');
 
-  const { data: residentsPage } = useQuery({
-    queryKey: ['residents', 'all'],
-    queryFn: () => residencyService.getResidents({ page: 0, size: 100 }),
-  });
-
-  const { data: apartmentsPage } = useQuery({
-    queryKey: ['apartments', 'all'],
-    queryFn: () => residencyService.getApartments({ page: 0, size: 100 }),
-  });
-
-  const resMap = new Map((residentsPage?.items ?? []).map((r) => [r.id, r]));
-  const aptMap = new Map((apartmentsPage?.items ?? []).map((a) => [a.id, a.code]));
+  const { residents, residentById: resMap } = useResidents();
+  const { codeById: aptMap } = useApartments();
 
   const { data: eventsPage, isLoading } = useQuery({
     queryKey: ['residency-events', { eventTypeFilter, apartmentFilter, page, size }],
@@ -90,6 +83,8 @@ export const ResidencyEventsPage: React.FC = () => {
       toast.success('Đã ghi nhận biến động cư trú');
       qc.invalidateQueries({ queryKey: ['residency-events'] });
       qc.invalidateQueries({ queryKey: ['residents'] });
+      qc.invalidateQueries({ queryKey: ['apartments'] });
+      qc.invalidateQueries({ queryKey: ['apartment'] });
       setRecordOpen(false);
       setReason('');
       setToDate('');
@@ -143,21 +138,14 @@ export const ResidencyEventsPage: React.FC = () => {
           <option value="ABSENT">Tạm vắng</option>
           <option value="MOVE">Chuyển đi / Chuyển căn</option>
         </select>
-        <select
+        <ApartmentSelect
           value={apartmentFilter}
-          onChange={(e) => {
-            setApartmentFilter(e.target.value);
+          onChange={(id) => {
+            setApartmentFilter(id ? String(id) : '');
             setPage(0);
           }}
-          className="bm-select"
-        >
-          <option value="">Tất cả căn hộ</option>
-          {(apartmentsPage?.items ?? []).map((a) => (
-            <option key={a.id} value={a.id}>
-              {a.code}
-            </option>
-          ))}
-        </select>
+          placeholder="Tất cả căn hộ"
+        />
       </div>
 
       {/* Table */}
@@ -300,18 +288,15 @@ export const ResidencyEventsPage: React.FC = () => {
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
             <div>
               <label className="bm-label">Cư dân *</label>
-              <select
+              <SearchSelect
+                options={residents.map((r) => ({
+                  value: r.id,
+                  label: `${r.fullName} (${aptMap.get(r.apartmentId) ?? '—'}) · ${r.cccd}`,
+                }))}
                 value={residentId}
-                onChange={(e) => setResidentId(Number(e.target.value))}
-                className="bm-select"
-              >
-                <option value={0}>-- Chọn cư dân --</option>
-                {(residentsPage?.items ?? []).map((r) => (
-                  <option key={r.id} value={r.id}>
-                    {r.fullName} ({aptMap.get(r.apartmentId)}) · {r.cccd}
-                  </option>
-                ))}
-              </select>
+                onChange={setResidentId}
+                placeholder="Tìm theo họ tên, căn hộ hoặc CCCD"
+              />
             </div>
             <div>
               <label className="bm-label">Loại biến động *</label>
@@ -365,20 +350,12 @@ export const ResidencyEventsPage: React.FC = () => {
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                   <div>
                     <label className="bm-label">Căn hộ đích *</label>
-                    <select
+                    <ApartmentSelect
                       value={destAptId}
-                      onChange={(e) => setDestAptId(Number(e.target.value))}
-                      className="bm-select"
-                    >
-                      <option value={0}>-- Chọn căn đích --</option>
-                      {(apartmentsPage?.items ?? [])
-                        .filter((a) => a.id !== resMap.get(residentId)?.apartmentId)
-                        .map((a) => (
-                          <option key={a.id} value={a.id}>
-                            {a.code} (Tầng {a.floor})
-                          </option>
-                        ))}
-                    </select>
+                      onChange={setDestAptId}
+                      excludeId={resMap.get(residentId)?.apartmentId}
+                      placeholder="Chọn căn đích"
+                    />
                   </div>
                   <div>
                     <label className="bm-label">Quan hệ tại căn đích *</label>

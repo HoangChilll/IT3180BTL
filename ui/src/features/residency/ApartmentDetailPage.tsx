@@ -29,6 +29,9 @@ import { APARTMENT_STATUS_LABELS, RELATIONSHIP_LABELS } from '@/lib/labels';
 import { formatArea, formatDate, normalizeCCCD, todayISO } from '@/lib/format';
 import { Badge } from '@/components/ui/Badge';
 import { Modal } from '@/components/ui/Modal';
+import { ApartmentSelect } from '@/components/ApartmentSelect';
+import { SearchSelect } from '@/components/ui/SearchSelect';
+import { useResidents } from '@/hooks/useDirectory';
 import { toast } from '@/lib/toast';
 
 type DetailTab = 'general' | 'books' | 'representatives';
@@ -88,18 +91,8 @@ export const ApartmentDetailPage: React.FC = () => {
     enabled: !!apartmentId && mayManage,
   });
 
-  // Danh sách căn hộ khác (cho Tách sổ A17) & cư dân (cho A20)
-  const { data: allApts } = useQuery({
-    queryKey: ['apartments', 'all-for-select'],
-    queryFn: () => residencyService.getApartments({ page: 0, size: 100 }),
-    enabled: mayManage,
-  });
-
-  const { data: allResidents } = useQuery({
-    queryKey: ['residents', 'all-for-select'],
-    queryFn: () => residencyService.getResidents({ page: 0, size: 100 }),
-    enabled: mayManage,
-  });
+  // Cư dân đã có hồ sơ (cho A20)
+  const { residents } = useResidents(mayManage);
 
   // Form Tab 1: Sửa hồ sơ căn (A10)
   const [editCode, setEditCode] = useState('');
@@ -327,6 +320,7 @@ export const ApartmentDetailPage: React.FC = () => {
       qc.invalidateQueries({ queryKey: ['household-book', selectedBookId] });
       qc.invalidateQueries({ queryKey: ['apartment', apartmentId] });
       qc.invalidateQueries({ queryKey: ['residents'] });
+      qc.invalidateQueries({ queryKey: ['apartments'] });
       setAddMemberModal(false);
       setNewResName('');
       setNewResCccd('');
@@ -914,20 +908,12 @@ export const ApartmentDetailPage: React.FC = () => {
           <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
             <div>
               <label className="bm-label">Căn hộ đích *</label>
-              <select
+              <ApartmentSelect
                 value={splitTargetAptId}
-                onChange={(e) => setSplitTargetAptId(Number(e.target.value))}
-                className="bm-select"
-              >
-                <option value={0}>-- Chọn căn đích --</option>
-                {(allApts?.items ?? [])
-                  .filter((a) => a.id !== apartmentId)
-                  .map((a) => (
-                    <option key={a.id} value={a.id}>
-                      {a.code} (Tầng {a.floor} · {a.apartmentType})
-                    </option>
-                  ))}
-              </select>
+                onChange={setSplitTargetAptId}
+                excludeId={apartmentId}
+                placeholder="Chọn căn đích"
+              />
             </div>
             <div>
               <label className="bm-label">Số sổ mới *</label>
@@ -1090,18 +1076,12 @@ export const ApartmentDetailPage: React.FC = () => {
           {memberMode === 'existing' ? (
             <div>
               <label className="bm-label">Chọn cư dân *</label>
-              <select
+              <SearchSelect
+                options={residents.map((r) => ({ value: r.id, label: `${r.fullName} — CCCD: ${r.cccd}` }))}
                 value={existingResId}
-                onChange={(e) => setExistingResId(Number(e.target.value))}
-                className="bm-select"
-              >
-                <option value={0}>-- Chọn cư dân trong hệ thống --</option>
-                {(allResidents?.items ?? []).map((r) => (
-                  <option key={r.id} value={r.id}>
-                    {r.fullName} — CCCD: {r.cccd}
-                  </option>
-                ))}
-              </select>
+                onChange={setExistingResId}
+                placeholder="Tìm theo họ tên hoặc CCCD"
+              />
             </div>
           ) : (
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-2 border-t border-slate-100">

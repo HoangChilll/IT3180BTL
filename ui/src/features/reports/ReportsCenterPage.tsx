@@ -52,7 +52,7 @@ export const ReportsCenterPage: React.FC = () => {
   const [c07Size, setC07Size] = useState(20);
 
   // TAB 3: C08 Tổng hợp đóng góp
-  const [campaignId, setCampaignId] = useState<number>(801);
+  const [campaignId, setCampaignId] = useState(0);
   const [audience, setAudience] = useState<Audience>('internal');
 
   const { data: campaignsPage } = useQuery({

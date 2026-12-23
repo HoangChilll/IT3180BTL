@@ -7,6 +7,7 @@ import { RELATIONSHIP_LABELS, RESIDENCY_EVENT_LABELS, RESIDENCY_STATUS_LABELS } 
 import { formatDate, todayISO, triggerBlobDownload } from '@/lib/format';
 import { Badge } from '@/components/ui/Badge';
 import { Pagination } from '@/components/ui/Pagination';
+import { ApartmentSelect } from '@/components/ApartmentSelect';
 import { toast } from '@/lib/toast';
 
 export const ResidencyRosterPage: React.FC = () => {
@@ -16,11 +17,6 @@ export const ResidencyRosterPage: React.FC = () => {
   const [page, setPage] = useState(0);
   const [size, setSize] = useState(20);
   const [exporting, setExporting] = useState(false);
-
-  const { data: apartmentsPage } = useQuery({
-    queryKey: ['apartments', 'all'],
-    queryFn: () => residencyService.getApartments({ page: 0, size: 100 }),
-  });
 
   const { data: roster, isLoading } = useQuery({
     queryKey: ['residency-roster', { apartmentId, residencyStatus, asOf, page, size }],
@@ -73,21 +69,14 @@ export const ResidencyRosterPage: React.FC = () => {
       <div className="bm-card p-4 grid grid-cols-1 sm:grid-cols-3 gap-3">
         <div>
           <label className="bm-label">Căn hộ</label>
-          <select
-            value={apartmentId}
-            onChange={(e) => {
-              setApartmentId(e.target.value);
-              setPage(0);
-            }}
-            className="bm-select"
-          >
-            <option value="">Tất cả căn hộ</option>
-            {(apartmentsPage?.items ?? []).map((a) => (
-              <option key={a.id} value={a.id}>
-                {a.code} (Tầng {a.floor})
-              </option>
-            ))}
-          </select>
+          <ApartmentSelect
+          value={apartmentId}
+          onChange={(id) => {
+            setApartmentId(id ? String(id) : '');
+            setPage(0);
+          }}
+          placeholder="Tất cả căn hộ"
+        />
         </div>
         <div>
           <label className="bm-label">Trạng thái cư trú</label>

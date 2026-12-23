@@ -140,6 +140,7 @@ export const residencyService = {
         lastLoginAt: null,
       };
       mockDb.staff.unshift(created);
+      mockDb.passwords.set(created.username, payload.initialPassword);
       return created;
     }
     const { data } = await apiClient.post<StaffDetail>('/admin/users', payload);
