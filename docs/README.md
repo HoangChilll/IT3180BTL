@@ -8,7 +8,7 @@ Backend dùng MySQL 8.4. Flyway tạo 17 bảng nghiệp vụ từ [migration V1
 
 | Tệp | Nội dung |
 | --- | --- |
-| [schema.sql](schema.sql) | Bản sao migration V1 để tra cứu hoặc khởi tạo cơ sở dữ liệu độc lập |
+| [Migration V1](../backend/src/main/resources/db/migration/V1__init_bluemoon_schema.sql) | Câu lệnh tạo bảng, cũng dùng để khởi tạo cơ sở dữ liệu độc lập |
 | [DATA_DICTIONARY.md](DATA_DICTIONARY.md) | Kiểu dữ liệu, khóa, ràng buộc và ý nghĩa từng cột |
 | [seed.sql](seed.sql) | Dữ liệu mẫu về cán bộ, căn hộ, sổ hộ, cư dân, hóa đơn và phiếu thu |
 
@@ -22,7 +22,7 @@ CREATE DATABASE bluemoon_design CHARACTER SET utf8mb4 COLLATE utf8mb4_0900_ai_ci
 
 Thiết lập `DB_USERNAME` và `DB_PASSWORD` cho tài khoản có quyền tạo bảng. Nếu dùng địa chỉ khác `jdbc:mysql://localhost:3306/bluemoon_design`, đặt thêm `DB_URL`. Từ thư mục `backend`, chạy `.\mvnw.cmd spring-boot:run` để Flyway áp dụng migration.
 
-Để nạp dữ liệu mẫu lần đầu sau khi Flyway tạo bảng, mở MySQL từ thư mục gốc dự án, chọn cơ sở dữ liệu bằng `USE bluemoon_design;` rồi chạy `SOURCE docs/seed.sql;`. Các tài khoản mẫu ở trạng thái `LOCKED`.
+Để nạp dữ liệu mẫu lần đầu sau khi Flyway tạo bảng, mở MySQL từ thư mục gốc dự án, chọn cơ sở dữ liệu bằng `USE bluemoon_design;` rồi chạy `SOURCE docs/seed.sql;`. Đặt `DEMO_ACCOUNT_PASSWORD` khi chạy backend để đăng nhập được bằng tài khoản mẫu; riêng bốn tài khoản `demo.*` luôn bị khóa.
 
 ### Đối chiếu dữ liệu mẫu
 

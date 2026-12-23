@@ -300,7 +300,7 @@ DB_URL=jdbc:mysql://127.0.0.1:33061/bluemoon_design DB_USERNAME=root DB_PASSWORD
 
 Giao diện chưa có test tự động; `npm run build` kiểm tra kiểu dữ liệu và biến thừa.
 
-Mỗi pull request được GitHub Actions chạy lại toàn bộ test backend, build giao diện và kiểm tra `docs/schema.sql` còn khớp migration V1.
+Mỗi pull request được GitHub Actions chạy lại toàn bộ test backend và build giao diện.
 
 ## Tài liệu thiết kế
 
@@ -310,7 +310,7 @@ Mỗi pull request được GitHub Actions chạy lại toàn bộ test backend,
 | [`docs/ban-do-code.md`](docs/ban-do-code.md) | Chức năng nào nằm ở file và hàm nào, cách thêm một API |
 | [`docs/README.md`](docs/README.md) | Tổng quan cơ sở dữ liệu và danh mục 16 sơ đồ: kiến trúc, FDD, use case, lớp, sequence, ERD |
 | [`docs/DATA_DICTIONARY.md`](docs/DATA_DICTIONARY.md) | Kiểu dữ liệu, khóa, ràng buộc và ý nghĩa từng cột |
-| [`docs/schema.sql`](docs/schema.sql), [`docs/seed.sql`](docs/seed.sql) | Lược đồ để tra cứu và dữ liệu mẫu |
+| [`docs/seed.sql`](docs/seed.sql) | Dữ liệu mẫu |
 | [`backend/docs/api-can-bo-can-ho-dan-cu.md`](backend/docs/api-can-bo-can-ho-dan-cu.md) | Chi tiết 26 API cán bộ, căn hộ và dân cư |
 
 ## Quy trình làm việc nhóm
