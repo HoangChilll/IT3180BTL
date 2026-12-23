@@ -20,6 +20,7 @@ import congnghephanmem.backend.dto.ReceiptDtos.ReceiptLineDto;
 import congnghephanmem.backend.dto.ReceiptDtos.ReceiptResponse;
 import congnghephanmem.backend.dto.ReceiptDtos.ReceiptSummaryDto;
 import congnghephanmem.backend.exception.ApiException;
+import congnghephanmem.backend.security.CurrentStaff;
 import congnghephanmem.backend.service.ReceiptService;
 import congnghephanmem.backend.service.ReceiptService.CreateReceiptResult;
 import java.math.BigDecimal;
@@ -30,6 +31,7 @@ import java.time.ZoneOffset;
 import java.util.List;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.boot.webmvc.test.autoconfigure.WebMvcTest;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.http.HttpHeaders;
@@ -40,6 +42,7 @@ import org.springframework.test.web.servlet.MockMvc;
 
 /** Kiểm tra tầng web của ReceiptController (C01-C05): mapping tham số, header và mã trạng thái HTTP. */
 @WebMvcTest(ReceiptController.class)
+@AutoConfigureMockMvc(addFilters = false)
 class ReceiptControllerTests {
 
     private static final OffsetDateTime SAMPLE_TIME = OffsetDateTime.of(2026, 12, 10, 9, 30, 0, 0, ZoneOffset.ofHours(7));
@@ -49,6 +52,9 @@ class ReceiptControllerTests {
 
     @MockitoBean
     private ReceiptService receiptService;
+
+    @MockitoBean
+    private CurrentStaff currentStaff;
 
     @Test
     void getDebtsReturnsApartmentDebtSummary() throws Exception {
@@ -81,9 +87,10 @@ class ReceiptControllerTests {
     }
 
     @Test
-    void createReceiptReturns201WhenCreatedAndDefaultsCashierIdTo1() throws Exception {
+    void createReceiptReturns201AndUsesSignedInCashier() throws Exception {
         ReceiptResponse receipt = sampleReceiptResponse(101L, "PT-202612-0001");
-        when(receiptService.createReceipt(eq("11111111-1111-4111-8111-111111111111"), any(), eq(1L), isNull()))
+        when(currentStaff.id()).thenReturn(3L);
+        when(receiptService.createReceipt(eq("11111111-1111-4111-8111-111111111111"), any(), eq(3L)))
                 .thenReturn(new CreateReceiptResult(receipt, true));
 
         mvc.perform(post("/api/v1/receipts")
@@ -103,16 +110,16 @@ class ReceiptControllerTests {
     }
 
     @Test
-    void createReceiptReturns200OnIdempotentReplayWithCustomCashierHeaders() throws Exception {
+    void createReceiptReturns200OnIdempotentReplayAndIgnoresUserIdHeader() throws Exception {
         ReceiptResponse receipt = sampleReceiptResponse(101L, "PT-202612-0001");
+        when(currentStaff.id()).thenReturn(3L);
         when(receiptService.createReceipt(
-                eq("22222222-2222-4222-8222-222222222222"), any(), eq(3L), eq("Thu Quy")))
+                eq("22222222-2222-4222-8222-222222222222"), any(), eq(3L)))
                 .thenReturn(new CreateReceiptResult(receipt, false));
 
         mvc.perform(post("/api/v1/receipts")
                         .header("Idempotency-Key", "22222222-2222-4222-8222-222222222222")
-                        .header("X-User-Id", "3")
-                        .header("X-User-Name", "Thu Quy")
+                        .header("X-User-Id", "1")
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("""
                                 {

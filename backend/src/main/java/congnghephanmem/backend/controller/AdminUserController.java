@@ -58,4 +58,10 @@ public class AdminUserController {
             @PathVariable long id, @Valid @RequestBody UpdateUserStatusRequest input) {
         return service.status(id, input);
     }
+
+    @PostMapping("/users/{id}/password-reset")
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    public void resetPassword(@PathVariable long id, @Valid @RequestBody ResetPasswordRequest input) {
+        service.resetPassword(id, input);
+    }
 }

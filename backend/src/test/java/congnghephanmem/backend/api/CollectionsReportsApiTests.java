@@ -9,9 +9,11 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 
 import org.junit.jupiter.api.Test;
 import org.springframework.http.MediaType;
+import org.springframework.security.test.context.support.WithMockUser;
 import org.springframework.test.web.servlet.MvcResult;
 
 /** Kiểm tra tích hợp phân hệ thu tiền và báo cáo (C01-C08) trên MySQL thật. */
+@WithMockUser(roles = "ACCOUNTANT")
 class CollectionsReportsApiTests extends ApiIntegrationSupport {
 
     private record SeedIds(long cashierId, long apartmentId, long invoiceId, long campaignId) {}
@@ -75,7 +77,7 @@ class CollectionsReportsApiTests extends ApiIntegrationSupport {
 
         MvcResult created = mvc.perform(post("/api/v1/receipts")
                         .header("Idempotency-Key", key)
-                        .header("X-User-Id", String.valueOf(seed.cashierId()))
+                        .with(signedIn(seed.cashierId()))
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(body))
                 .andExpect(status().isCreated())
@@ -91,7 +93,7 @@ class CollectionsReportsApiTests extends ApiIntegrationSupport {
         // Gửi lại cùng Idempotency-Key trả về 200 OK và không tạo phiếu trùng.
         mvc.perform(post("/api/v1/receipts")
                         .header("Idempotency-Key", key)
-                        .header("X-User-Id", String.valueOf(seed.cashierId()))
+                        .with(signedIn(seed.cashierId()))
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(body))
                 .andExpect(status().isOk())
@@ -120,7 +122,7 @@ class CollectionsReportsApiTests extends ApiIntegrationSupport {
 
         mvc.perform(post("/api/v1/receipts")
                         .header("Idempotency-Key", "22222222-2222-4222-8222-222222222222")
-                        .header("X-User-Id", String.valueOf(seed.cashierId()))
+                        .with(signedIn(seed.cashierId()))
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("""
                                 {
@@ -184,28 +186,13 @@ class CollectionsReportsApiTests extends ApiIntegrationSupport {
     }
 
     @Test
-    void rejectsIdempotencyConflictOverpaymentAndUnknownCashier() throws Exception {
+    void rejectsIdempotencyConflictAndOverpayment() throws Exception {
         SeedIds seed = seedBillingData();
         String key = "33333333-3333-4333-8333-333333333333";
 
         mvc.perform(post("/api/v1/receipts")
                         .header("Idempotency-Key", key)
-                        .header("X-User-Id", "999999")
-                        .contentType(MediaType.APPLICATION_JSON)
-                        .content("""
-                                {
-                                  "apartmentId": %d,
-                                  "payerName": "Nguyễn Văn A",
-                                  "paymentMethod": "CASH",
-                                  "items": [{"sourceKind": "INVOICE", "sourceId": %d, "amount": 100000}]
-                                }
-                                """.formatted(seed.apartmentId(), seed.invoiceId())))
-                .andExpect(status().isBadRequest())
-                .andExpect(jsonPath("$.code").value("CASHIER_NOT_FOUND"));
-
-        mvc.perform(post("/api/v1/receipts")
-                        .header("Idempotency-Key", key)
-                        .header("X-User-Id", String.valueOf(seed.cashierId()))
+                        .with(signedIn(seed.cashierId()))
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("""
                                 {
@@ -220,7 +207,7 @@ class CollectionsReportsApiTests extends ApiIntegrationSupport {
         // Dùng lại Idempotency-Key với số tiền khác -> 409 IDEMPOTENCY_CONFLICT.
         mvc.perform(post("/api/v1/receipts")
                         .header("Idempotency-Key", key)
-                        .header("X-User-Id", String.valueOf(seed.cashierId()))
+                        .with(signedIn(seed.cashierId()))
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("""
                                 {
@@ -236,7 +223,7 @@ class CollectionsReportsApiTests extends ApiIntegrationSupport {
         // Thu vượt số tiền còn nợ (còn 555000) -> 409/400 OVERPAYMENT.
         mvc.perform(post("/api/v1/receipts")
                         .header("Idempotency-Key", "44444444-4444-4444-8444-444444444444")
-                        .header("X-User-Id", String.valueOf(seed.cashierId()))
+                        .with(signedIn(seed.cashierId()))
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("""
                                 {

@@ -3,7 +3,9 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
-import { Lock, Pencil, Plus, Search, Unlock } from 'lucide-react';
+import { KeyRound, Lock, Pencil, Plus, Search, Unlock } from 'lucide-react';
+import { useRole } from '@/context/RoleContext';
+import { ResetPasswordModal } from '@/features/admin/ResetPasswordModal';
 import { residencyService } from '@/services/residencyService';
 import type { AccountStatus, RoleCode, StaffDetail, StaffRow } from '@/types/api';
 import { ACCOUNT_STATUS_LABELS, ROLE_LABELS } from '@/lib/labels';
@@ -37,6 +39,7 @@ type EditStaffForm = z.infer<typeof editStaffSchema>;
 
 export const StaffUsersPage: React.FC = () => {
   const qc = useQueryClient();
+  const { session } = useRole();
   const [q, setQ] = useState('');
   const [roleFilter, setRoleFilter] = useState<RoleCode | ''>('');
   const [statusFilter, setStatusFilter] = useState<AccountStatus | ''>('');
@@ -48,6 +51,7 @@ export const StaffUsersPage: React.FC = () => {
   const [statusTarget, setStatusTarget] = useState<StaffRow | null>(null);
   const [nextStatus, setNextStatus] = useState<AccountStatus>('LOCKED');
   const [lockReason, setLockReason] = useState('');
+  const [resetTarget, setResetTarget] = useState<StaffRow | null>(null);
 
   // A01 · Danh mục vai trò
   const { data: roles = [] } = useQuery({
@@ -254,6 +258,16 @@ export const StaffUsersPage: React.FC = () => {
                           <Pencil className="h-3.5 w-3.5" />
                           Sửa
                         </button>
+                        {row.username !== session?.username && (
+                          <button
+                            type="button"
+                            onClick={() => setResetTarget(row)}
+                            className="bm-btn-secondary !px-2.5 !py-1.5 text-xs"
+                          >
+                            <KeyRound className="h-3.5 w-3.5" />
+                            Đặt lại mật khẩu
+                          </button>
+                        )}
                         <button
                           type="button"
                           onClick={() => openStatusDialog(row)}
@@ -446,6 +460,8 @@ export const StaffUsersPage: React.FC = () => {
           )}
         </form>
       </Modal>
+
+      <ResetPasswordModal staff={resetTarget} onClose={() => setResetTarget(null)} />
 
       {/* Hộp thoại Khóa / Mở khóa tài khoản (A06) */}
       <Modal

@@ -5,6 +5,8 @@ import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
 import { Building2, ChevronRight, Plus, Search, Users } from 'lucide-react';
+import { useRole } from '@/context/RoleContext';
+import { canManageResidency } from '@/lib/permissions';
 import { residencyService } from '@/services/residencyService';
 import type { ApartmentStatus, ApartmentType } from '@/types/api';
 import { APARTMENT_STATUS_LABELS, APARTMENT_TYPE_LABELS } from '@/lib/labels';
@@ -27,6 +29,7 @@ type CreateApartmentForm = z.infer<typeof createApartmentSchema>;
 
 export const ApartmentsPage: React.FC = () => {
   const qc = useQueryClient();
+  const { role } = useRole();
   const [code, setCode] = useState('');
   const [floor, setFloor] = useState('');
   const [apartmentType, setApartmentType] = useState<ApartmentType | ''>('');
@@ -72,10 +75,12 @@ export const ApartmentsPage: React.FC = () => {
             Danh sách căn hộ toàn tòa nhà, sổ hộ khẩu và người đại diện thanh toán
           </p>
         </div>
-        <button type="button" onClick={() => setCreateOpen(true)} className="bm-btn-primary">
-          <Plus className="h-4 w-4" />
-          Thêm căn hộ mới
-        </button>
+        {canManageResidency(role) && (
+          <button type="button" onClick={() => setCreateOpen(true)} className="bm-btn-primary">
+            <Plus className="h-4 w-4" />
+            Thêm căn hộ mới
+          </button>
+        )}
       </div>
 
       {/* Filters */}

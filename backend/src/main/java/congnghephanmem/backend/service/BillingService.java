@@ -37,9 +37,9 @@ import congnghephanmem.backend.repository.DonationCampaignRepository;
 import congnghephanmem.backend.repository.FeeInvoiceLineRepository;
 import congnghephanmem.backend.repository.FeeInvoiceRepository;
 import congnghephanmem.backend.repository.FeeRateRepository;
-import congnghephanmem.backend.repository.UserRepository;
 import congnghephanmem.backend.repository.UtilityBillRepository;
 import congnghephanmem.backend.repository.VehicleRepository;
+import congnghephanmem.backend.security.CurrentStaff;
 import jakarta.persistence.EntityManager;
 import jakarta.persistence.LockModeType;
 import jakarta.persistence.PersistenceContext;
@@ -65,7 +65,6 @@ import java.util.Optional;
 import java.util.Set;
 import java.util.function.Function;
 import java.util.stream.Collectors;
-import org.springframework.beans.factory.annotation.Value;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageImpl;
 import org.springframework.data.domain.PageRequest;
@@ -104,8 +103,7 @@ public class BillingService {
     private final DonationCampaignRepository campaigns;
     private final VehicleRepository vehicles;
     private final UtilityBillRepository utilityBills;
-    private final UserRepository users;
-    private final long auditUserId;
+    private final CurrentStaff currentStaff;
 
     public BillingService(
             ApartmentRepository apartments,
@@ -115,8 +113,7 @@ public class BillingService {
             DonationCampaignRepository campaigns,
             VehicleRepository vehicles,
             UtilityBillRepository utilityBills,
-            UserRepository users,
-            @Value("${billing.audit-user-id:2}") long auditUserId) {
+            CurrentStaff currentStaff) {
         this.apartments = apartments;
         this.feeRates = feeRates;
         this.feeInvoices = feeInvoices;
@@ -124,8 +121,7 @@ public class BillingService {
         this.campaigns = campaigns;
         this.vehicles = vehicles;
         this.utilityBills = utilityBills;
-        this.users = users;
-        this.auditUserId = auditUserId;
+        this.currentStaff = currentStaff;
     }
 
     /** Trang mặc định 0, 20 dòng; tối đa 100 dòng mỗi trang. Số trang được giới hạn để offset không tràn {@code int}. */
@@ -170,7 +166,7 @@ public class BillingService {
         rate.effectiveDate = effectiveDate;
         rate.decisionNo = decisionNo;
         rate.note = note;
-        rate.updatedBy = currentUserId();
+        rate.updatedBy = currentStaff.id();
         rate.updatedAt = nowUtc();
         return toRateRow(feeRates.saveAndFlush(rate));
     }
@@ -205,7 +201,7 @@ public class BillingService {
         campaign.endDate = required(input.endDate(), "endDate");
         requireDateOrder(campaign.startDate, campaign.endDate);
         campaign.status = ACTIVE;
-        campaign.createdBy = currentUserId();
+        campaign.createdBy = currentStaff.id();
         campaign.createdAt = nowUtc();
         return toCampaign(campaigns.saveAndFlush(campaign));
     }
@@ -297,7 +293,7 @@ public class BillingService {
                         .orElseThrow(() -> new ApiException(HttpStatus.UNPROCESSABLE_CONTENT, "RATE_NOT_CONFIGURED",
                                 "Chưa có đơn giá " + c + " hiệu lực vào ngày " + periodStart)));
 
-        long userId = currentUserId();
+        long userId = currentStaff.id();
         LocalDateTime now = nowUtc();
         int created = 0;
         int skipped = 0;
@@ -647,18 +643,6 @@ public class BillingService {
                     "Căn hộ đã có hóa đơn " + utilityType + " của " + provider + " trong kỳ "
                             + YearMonth.from(period));
         }
-    }
-
-    /**
-     * Người thao tác ghi vào {@code updatedBy}, {@code createdBy}, {@code generatedBy}.
-     * TODO: lấy từ người đăng nhập khi ghép phần xác thực (mục 6 của kế hoạch API).
-     */
-    private long currentUserId() {
-        if (!users.existsById(auditUserId)) {
-            throw new ApiException(HttpStatus.INTERNAL_SERVER_ERROR, "AUDIT_USER_MISSING",
-                    "Chưa cấu hình cán bộ thao tác hợp lệ (billing.audit-user-id=" + auditUserId + ")");
-        }
-        return auditUserId;
     }
 
     private static BigDecimal validateUnitPrice(RateCategory category, BigDecimal price) {

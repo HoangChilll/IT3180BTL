@@ -5,6 +5,6 @@ import org.springframework.web.server.ResponseStatusException;
 
 public class InvalidRequestException extends ResponseStatusException {
     public InvalidRequestException(String field) {
-        super(HttpStatus.BAD_REQUEST, "Invalid " + field);
+        super(HttpStatus.BAD_REQUEST, ErrorLabels.invalid(field));
     }
 }

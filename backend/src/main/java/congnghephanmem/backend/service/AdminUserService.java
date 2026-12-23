@@ -4,11 +4,15 @@ import congnghephanmem.backend.dto.ApiPage;
 import congnghephanmem.backend.dto.request.*;
 import congnghephanmem.backend.dto.response.*;
 import congnghephanmem.backend.entity.User;
+import congnghephanmem.backend.exception.ApiException;
 import congnghephanmem.backend.exception.InvalidRequestException;
 import congnghephanmem.backend.exception.ResourceNotFoundException;
 import congnghephanmem.backend.repository.*;
+import congnghephanmem.backend.security.CurrentStaff;
+import congnghephanmem.backend.security.PasswordPolicy;
 import congnghephanmem.backend.util.VnTime;
 
+import org.springframework.http.HttpStatus;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -20,11 +24,17 @@ public class AdminUserService {
     private final UserRepository users;
     private final PasswordEncoder passwords;
 
-    public AdminUserService(UserRepository users) {
+    private final CurrentStaff currentStaff;
+
+    public AdminUserService(UserRepository users, PasswordEncoder passwords, CurrentStaff currentStaff) {
         this.users = users;
-        this.passwords =
-                org.springframework.security.crypto.password.Pbkdf2PasswordEncoder
-                        .defaultsForSpringSecurity_v5_8();
+        this.passwords = passwords;
+        this.currentStaff = currentStaff;
+    }
+
+    /** Quản trị viên không tự khóa hay tự hạ quyền, nên hệ thống luôn còn ít nhất một người quản trị. */
+    private boolean isSelf(long id) {
+        return currentStaff.findId().filter(current -> current == id).isPresent();
     }
 
     private UserResponse view(User u) {
@@ -64,19 +74,22 @@ public class AdminUserService {
                 .orElseThrow(() -> new ResourceNotFoundException("User", id));
     }
 
+    private User lockUser(long id) {
+        return users.lockById(id)
+                .orElseThrow(() -> new ResourceNotFoundException("User", id));
+    }
+
     public UserResponse detail(long id) {
         return view(findUser(id));
     }
 
     public UserResponse create(CreateUserRequest input) {
         String password = input.initialPassword();
-        if (password.length() < 8
-                || password.codePoints().noneMatch(Character::isLetter)
-                || password.codePoints().noneMatch(Character::isDigit))
+        if (!PasswordPolicy.accepts(password))
             throw new InvalidRequestException("initialPassword");
         User u = new User();
-        u.username = input.username();
-        u.passwordHash = "{pbkdf2@SpringSecurity_v5_8}" + passwords.encode(password);
+        u.username = input.username().trim();
+        u.passwordHash = passwords.encode(password);
         u.fullName = input.fullName();
         u.roleCode = input.roleCode();
         u.status = "ACTIVE";
@@ -88,7 +101,10 @@ public class AdminUserService {
     }
 
     public UserResponse edit(long id, UpdateUserRequest input) {
-        User u = findUser(id);
+        User u = lockUser(id);
+        if (input.roleCode != null && !input.roleCode.equals(u.roleCode) && isSelf(id))
+            throw new ApiException(HttpStatus.CONFLICT, "CANNOT_CHANGE_OWN_ROLE",
+                    "Bạn không thể tự đổi vai trò của chính mình");
         if (input.fullName != null) u.fullName = input.fullName;
         if (input.roleCode != null) u.roleCode = input.roleCode;
         if (input.email != null) u.email = input.email.orElse(null);
@@ -97,7 +113,10 @@ public class AdminUserService {
     }
 
     public UserResponse status(long id, UpdateUserStatusRequest input) {
-        User u = findUser(id);
+        User u = lockUser(id);
+        if ("LOCKED".equals(input.status()) && isSelf(id))
+            throw new ApiException(HttpStatus.CONFLICT, "CANNOT_LOCK_SELF",
+                    "Bạn không thể tự khóa tài khoản của chính mình");
         u.status = input.status();
         if ("LOCKED".equals(u.status) && (input.reason() == null || input.reason().isBlank()))
             throw new InvalidRequestException("reason");
@@ -108,5 +127,23 @@ public class AdminUserService {
             u.lockedUntil = null;
         }
         return view(u);
+    }
+
+    /**
+     * Đặt lại mật khẩu cho cán bộ quên mật khẩu và gỡ khóa tạm do nhập sai. Mọi phiên đang mở của tài khoản kết thúc.
+     * Khóa hành chính ({@code status = LOCKED}) giữ nguyên. Tự đổi mật khẩu phải qua AuthController để kiểm tra mật
+     * khẩu hiện tại.
+     */
+    public void resetPassword(long id, ResetPasswordRequest input) {
+        if (isSelf(id))
+            throw new ApiException(HttpStatus.CONFLICT, "CANNOT_RESET_OWN_PASSWORD",
+                    "Dùng chức năng Đổi mật khẩu để đổi mật khẩu của chính mình");
+        if (!PasswordPolicy.accepts(input.newPassword()))
+            throw new ApiException(HttpStatus.BAD_REQUEST, "WEAK_PASSWORD",
+                    "Mật khẩu mới phải có ít nhất 8 ký tự và bao gồm cả chữ cái lẫn chữ số.");
+        User u = lockUser(id);
+        u.passwordHash = passwords.encode(input.newPassword());
+        u.failedAttempts = 0;
+        u.lockedUntil = null;
     }
 }

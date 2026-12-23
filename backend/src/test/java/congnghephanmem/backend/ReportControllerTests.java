@@ -30,6 +30,7 @@ import java.time.ZoneOffset;
 import java.util.List;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.boot.webmvc.test.autoconfigure.WebMvcTest;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
@@ -40,6 +41,7 @@ import org.springframework.test.web.servlet.MockMvc;
 
 /** Kiểm tra tầng web của ReportController (C06-C08): định dạng json/pdf/xlsx và phân trang khi xuất file. */
 @WebMvcTest(ReportController.class)
+@AutoConfigureMockMvc(addFilters = false)
 class ReportControllerTests {
 
     private static final String XLSX_MIME =

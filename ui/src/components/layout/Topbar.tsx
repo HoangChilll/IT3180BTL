@@ -86,20 +86,22 @@ export const Topbar: React.FC<{ onOpenMenu: () => void }> = ({ onOpenMenu }) => 
             <span className="hidden sm:inline">{mockMode ? 'Dữ liệu mẫu' : 'Máy chủ'}</span>
           </button>
 
-          <label className="hidden items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-2.5 py-1.5 md:flex" title="Xem giao diện theo vai trò">
-            <UserCog className="h-4 w-4 text-slate-400" />
-            <select
-              value={role}
-              onChange={(e) => setRole(e.target.value as RoleCode)}
-              className="cursor-pointer bg-transparent text-xs font-medium text-slate-700 focus:outline-none"
-              aria-label="Bộ chuyển đổi vai trò thử nghiệm"
-            >
-              <option value="ADMIN">Trưởng Ban quản trị</option>
-              <option value="ACCOUNTANT">Kế toán</option>
-              <option value="CASHIER">Thủ quỹ</option>
-              <option value="RESIDENT_OFFICER">Cán bộ dân cư</option>
-            </select>
-          </label>
+          {mockMode && (
+            <label className="hidden items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-2.5 py-1.5 md:flex" title="Xem giao diện theo vai trò">
+              <UserCog className="h-4 w-4 text-slate-400" />
+              <select
+                value={role}
+                onChange={(e) => setRole(e.target.value as RoleCode)}
+                className="cursor-pointer bg-transparent text-xs font-medium text-slate-700 focus:outline-none"
+                aria-label="Bộ chuyển đổi vai trò thử nghiệm"
+              >
+                <option value="ADMIN">Trưởng Ban quản trị</option>
+                <option value="ACCOUNTANT">Kế toán</option>
+                <option value="CASHIER">Thủ quỹ</option>
+                <option value="RESIDENT_OFFICER">Cán bộ dân cư</option>
+              </select>
+            </label>
+          )}
 
           <div className="hidden items-center gap-2.5 border-l border-slate-200 pl-3 lg:flex">
             <div className="flex h-8 w-8 items-center justify-center rounded-full bg-gradient-to-br from-indigo-500 to-violet-600 text-xs font-semibold text-white shadow-sm">

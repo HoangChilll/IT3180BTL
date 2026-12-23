@@ -176,6 +176,20 @@ export const residencyService = {
     return data;
   },
 
+  // POST /admin/users/{id}/password-reset
+  async resetStaffPassword(id: Id, newPassword: string): Promise<void> {
+    if (isMockEnabled()) {
+      await delay();
+      const user = mockDb.staff.find((u) => u.id === id);
+      if (!user) throw new AppApiError(404, 'USER_NOT_FOUND', 'Không tìm thấy tài khoản cán bộ.');
+      mockDb.passwords.set(user.username, newPassword);
+      user.failedAttempts = 0;
+      user.lockedUntil = null;
+      return;
+    }
+    await apiClient.post(`/admin/users/${id}/password-reset`, { newPassword });
+  },
+
   // ==========================================================================
   // Căn hộ (A07–A10)
   // ==========================================================================

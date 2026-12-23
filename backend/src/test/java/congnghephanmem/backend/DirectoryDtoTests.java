@@ -11,6 +11,7 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.http.MediaType;
+import org.springframework.security.test.context.support.WithMockUser;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -20,6 +21,7 @@ import java.util.UUID;
 @org.springframework.test.context.ActiveProfiles("test")
 @AutoConfigureMockMvc
 @Transactional
+@WithMockUser(roles = "ADMIN")
 class DirectoryDtoTests {
     @Autowired MockMvc mvc;
     @Autowired RoleRepository roles;
@@ -60,7 +62,7 @@ class DirectoryDtoTests {
                 .andExpect(status().isBadRequest())
                 .andExpect(jsonPath("$.code").value("INVALID_REQUEST"))
                 .andExpect(jsonPath("$.statusCode").value(400))
-                .andExpect(jsonPath("$.message").value("Invalid residencyStatus"));
+                .andExpect(jsonPath("$.message").value("Dữ liệu không hợp lệ: tình trạng cư trú"));
         mvc.perform(
                         patch("/api/v1/apartments/1")
                                 .contentType(MediaType.APPLICATION_JSON)
@@ -68,7 +70,7 @@ class DirectoryDtoTests {
                 .andExpect(status().isBadRequest())
                 .andExpect(jsonPath("$.code").value("INVALID_REQUEST"))
                 .andExpect(jsonPath("$.statusCode").value(400))
-                .andExpect(jsonPath("$.message").value("Invalid request body"));
+                .andExpect(jsonPath("$.message").value("Nội dung gửi lên không hợp lệ"));
     }
 
     @Test
@@ -77,14 +79,14 @@ class DirectoryDtoTests {
                 .andExpect(status().isNotFound())
                 .andExpect(jsonPath("$.code").value("NOT_FOUND"))
                 .andExpect(jsonPath("$.statusCode").value(404))
-                .andExpect(jsonPath("$.message").value("User -1 not found"));
+                .andExpect(jsonPath("$.message").value("Không tìm thấy tài khoản cán bộ -1"));
         mvc.perform(get("/api/v1/residency-events/1/declaration")
                         .param("format", "docx").accept(MediaType.APPLICATION_PDF))
                 .andExpect(status().isBadRequest())
                 .andExpect(content().contentTypeCompatibleWith(MediaType.APPLICATION_JSON))
                 .andExpect(jsonPath("$.code").value("INVALID_REQUEST"))
                 .andExpect(jsonPath("$.statusCode").value(400))
-                .andExpect(jsonPath("$.message").value("Invalid format"));
+                .andExpect(jsonPath("$.message").value("Dữ liệu không hợp lệ: định dạng file"));
     }
 
     @Test
@@ -99,6 +101,6 @@ class DirectoryDtoTests {
                 .andExpect(status().isConflict())
                 .andExpect(jsonPath("$.code").value("DUPLICATE_RECORD"))
                 .andExpect(jsonPath("$.statusCode").value(409))
-                .andExpect(jsonPath("$.message").value("Duplicate record"));
+                .andExpect(jsonPath("$.message").value("Dữ liệu đã tồn tại"));
     }
 }

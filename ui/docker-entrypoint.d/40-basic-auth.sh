@@ -1,6 +1,6 @@
 #!/bin/sh
 # Bật đăng nhập HTTP Basic cho toàn bộ trang khi có BASIC_AUTH_USER và BASIC_AUTH_PASSWORD.
-# Dùng khi mở giao diện ra Internet (tunnel) vì backend chưa có xác thực.
+# Lớp bảo vệ bổ sung khi mở giao diện ra Internet (tunnel), bên ngoài đăng nhập của ứng dụng.
 set -eu
 mkdir -p /etc/nginx/snippets
 if [ -n "${BASIC_AUTH_USER:-}" ] && [ -n "${BASIC_AUTH_PASSWORD:-}" ]; then

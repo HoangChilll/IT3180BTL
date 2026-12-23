@@ -1,19 +1,34 @@
 package congnghephanmem.backend.api;
 
+import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.test.context.jdbc.Sql;
+import org.springframework.web.context.WebApplicationContext;
 
+import static org.springframework.security.test.web.servlet.setup.SecurityMockMvcConfigurers.springSecurity;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.*;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
+import static org.springframework.test.web.servlet.setup.MockMvcBuilders.webAppContextSetup;
 
 @Sql({"/staff-fixture.sql", "/residency-fixture.sql"})
 class ResidencyApiTests extends ApiIntegrationSupport {
+    @Autowired WebApplicationContext context;
+
+    /** Mọi request trong lớp này chạy với phiên của cán bộ ID 4 (staff-fixture.sql). */
+    @BeforeEach
+    void signIn() {
+        mvc = webAppContextSetup(context)
+                .apply(springSecurity())
+                .defaultRequest(get("/").with(signedIn(4)))
+                .build();
+    }
 
     @Test
     void filtersApartmentsWithCurrentOccupants() throws Exception {
-        mvc.perform(get("/apartments?code=P501&floor=5&apartmentType=2PN&status=OCCUPIED&size=1"))
+        mvc.perform(get("/api/v1/apartments?code=P501&floor=5&apartmentType=2PN&status=OCCUPIED&size=1"))
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$.totalItems").value(1))
+                .andExpect(jsonPath("$.totalElements").value(1))
                 .andExpect(jsonPath("$.items[0].code").value("P501"))
                 .andExpect(jsonPath("$.items[0].residentCount").value(2))
                 .andExpect(jsonPath("$.items[0].representativeName").value("An"));
@@ -21,7 +36,7 @@ class ResidencyApiTests extends ApiIntegrationSupport {
 
     @Test
     void readsApartmentDetails() throws Exception {
-        mvc.perform(get("/apartments/1"))
+        mvc.perform(get("/api/v1/apartments/1"))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.id").value(1))
                 .andExpect(jsonPath("$.code").value("P501"))
@@ -36,7 +51,7 @@ class ResidencyApiTests extends ApiIntegrationSupport {
 
     @Test
     void validatesApartmentBoundsAndDefaultsToVacant() throws Exception {
-        mvc.perform(post("/apartments")
+        mvc.perform(post("/api/v1/apartments")
                         .contentType("application/json")
                         .content("""
                             {
@@ -48,7 +63,7 @@ class ResidencyApiTests extends ApiIntegrationSupport {
                             """))
                 .andExpect(status().isBadRequest());
 
-        mvc.perform(post("/apartments")
+        mvc.perform(post("/api/v1/apartments")
                         .contentType("application/json")
                         .content("""
                             {
@@ -60,7 +75,7 @@ class ResidencyApiTests extends ApiIntegrationSupport {
                             """))
                 .andExpect(status().isBadRequest());
 
-        mvc.perform(post("/apartments")
+        mvc.perform(post("/api/v1/apartments")
                         .contentType("application/json")
                         .content("""
                             {
@@ -72,7 +87,7 @@ class ResidencyApiTests extends ApiIntegrationSupport {
                             """))
                 .andExpect(status().isBadRequest());
 
-        mvc.perform(post("/apartments")
+        mvc.perform(post("/api/v1/apartments")
                         .contentType("application/json")
                         .content("""
                             {
@@ -84,7 +99,7 @@ class ResidencyApiTests extends ApiIntegrationSupport {
                             """))
                 .andExpect(status().isBadRequest());
 
-        mvc.perform(post("/apartments")
+        mvc.perform(post("/api/v1/apartments")
                         .contentType("application/json")
                         .content("""
                             {
@@ -103,7 +118,7 @@ class ResidencyApiTests extends ApiIntegrationSupport {
 
     @Test
     void changesAreaAndClearsApartmentNotes() throws Exception {
-        mvc.perform(patch("/apartments/1")
+        mvc.perform(patch("/api/v1/apartments/1")
                         .contentType("application/json")
                         .content("""
                             {
@@ -120,9 +135,9 @@ class ResidencyApiTests extends ApiIntegrationSupport {
 
     @Test
     void listsOnlyBooksOfRequestedApartment() throws Exception {
-        mvc.perform(get("/apartments/1/household-books?size=1"))
+        mvc.perform(get("/api/v1/apartments/1/household-books?size=1"))
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$.totalItems").value(1))
+                .andExpect(jsonPath("$.totalElements").value(1))
                 .andExpect(jsonPath("$.items[0].id").value(1))
                 .andExpect(jsonPath("$.items[0].bookNo").value("BOOK-A"))
                 .andExpect(jsonPath("$.items[0].apartmentId").value(1))
@@ -131,21 +146,21 @@ class ResidencyApiTests extends ApiIntegrationSupport {
 
     @Test
     void readsMembersEffectiveOnSpecifiedDay() throws Exception {
-        mvc.perform(get("/household-books/1?asOf=2020-01-03"))
+        mvc.perform(get("/api/v1/household-books/1?asOf=2020-01-03"))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.asOf").value("2020-01-03"))
                 .andExpect(jsonPath("$.representative.residentName").value("An"))
                 .andExpect(jsonPath("$.members.length()").value(1))
                 .andExpect(jsonPath("$.members[0].fullName").value("An"));
 
-        mvc.perform(get("/household-books/1?asOf=2020-02-01"))
+        mvc.perform(get("/api/v1/household-books/1?asOf=2020-02-01"))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.members.length()").value(2));
     }
 
     @Test
     void opensBookWithFirstRepresentativeAndNoMembers() throws Exception {
-        mvc.perform(post("/apartments/3/household-books")
+        mvc.perform(post("/api/v1/apartments/3/household-books")
                         .contentType("application/json")
                         .content("""
                             {
@@ -169,7 +184,7 @@ class ResidencyApiTests extends ApiIntegrationSupport {
 
     @Test
     void renamesBookAndPreservesIssueDate() throws Exception {
-        mvc.perform(patch("/household-books/1")
+        mvc.perform(patch("/api/v1/household-books/1")
                         .contentType("application/json")
                         .content("""
                             {
@@ -185,20 +200,20 @@ class ResidencyApiTests extends ApiIntegrationSupport {
 
     @Test
     void filtersRepresentativeHistoryByEffectiveDate() throws Exception {
-        mvc.perform(get("/apartments/1/representatives?asOf=2019-12-01"))
+        mvc.perform(get("/api/v1/apartments/1/representatives?asOf=2019-12-01"))
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$.totalItems").value(0));
+                .andExpect(jsonPath("$.totalElements").value(0));
 
-        mvc.perform(get("/apartments/1/representatives?asOf=2020-01-01"))
+        mvc.perform(get("/api/v1/apartments/1/representatives?asOf=2020-01-01"))
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$.totalItems").value(1))
+                .andExpect(jsonPath("$.totalElements").value(1))
                 .andExpect(jsonPath("$.items[0].residentName").value("An"))
                 .andExpect(jsonPath("$.items[0].updatedBy").value(4));
     }
 
     @Test
     void changesRepresentativeFromEffectiveDate() throws Exception {
-        mvc.perform(post("/household-books/1/representative-changes")
+        mvc.perform(post("/api/v1/household-books/1/representative-changes")
                         .contentType("application/json")
                         .content("""
                             {
@@ -214,19 +229,19 @@ class ResidencyApiTests extends ApiIntegrationSupport {
                 .andExpect(jsonPath("$.effectiveDate").value("2020-03-01"))
                 .andExpect(jsonPath("$.updatedBy").value(4));
 
-        mvc.perform(get("/apartments/1/representatives?asOf=2020-02-29"))
+        mvc.perform(get("/api/v1/apartments/1/representatives?asOf=2020-02-29"))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.items[0].residentName").value("An"));
 
-        mvc.perform(get("/apartments/1/representatives?asOf=2020-03-01"))
+        mvc.perform(get("/api/v1/apartments/1/representatives?asOf=2020-03-01"))
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$.totalItems").value(1))
+                .andExpect(jsonPath("$.totalElements").value(1))
                 .andExpect(jsonPath("$.items[0].residentName").value("Binh"));
     }
 
     @Test
     void movesOnlySelectedMemberToSplitBook() throws Exception {
-        mvc.perform(post("/household-books/1/splits")
+        mvc.perform(post("/api/v1/household-books/1/splits")
                         .contentType("application/json")
                         .content("""
                             {
@@ -253,12 +268,12 @@ class ResidencyApiTests extends ApiIntegrationSupport {
                 .andExpect(jsonPath("$.movedResidentIds.length()").value(1))
                 .andExpect(jsonPath("$.movedResidentIds[0]").value(2));
 
-        mvc.perform(get("/household-books/1?asOf=2020-04-01"))
+        mvc.perform(get("/api/v1/household-books/1?asOf=2020-04-01"))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.members.length()").value(1))
                 .andExpect(jsonPath("$.members[0].residentId").value(1));
 
-        mvc.perform(get("/residents/2"))
+        mvc.perform(get("/api/v1/residents/2"))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.apartmentId").value(3))
                 .andExpect(jsonPath("$.relationship").value("HEAD"));
@@ -266,9 +281,9 @@ class ResidencyApiTests extends ApiIntegrationSupport {
 
     @Test
     void findsResidentByIdentityAndResidence() throws Exception {
-        mvc.perform(get("/residents?q=000000000001&apartmentId=1&householdBookId=1&residencyStatus=PERMANENT"))
+        mvc.perform(get("/api/v1/residents?q=000000000001&apartmentId=1&householdBookId=1&residencyStatus=PERMANENT"))
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$.totalItems").value(1))
+                .andExpect(jsonPath("$.totalElements").value(1))
                 .andExpect(jsonPath("$.items[0].id").value(1))
                 .andExpect(jsonPath("$.items[0].fullName").value("An"))
                 .andExpect(jsonPath("$.items[0].relationship").value("HEAD"));
@@ -276,7 +291,7 @@ class ResidencyApiTests extends ApiIntegrationSupport {
 
     @Test
     void readsResidentProfileAndCurrentBook() throws Exception {
-        mvc.perform(get("/residents/1"))
+        mvc.perform(get("/api/v1/residents/1"))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.id").value(1))
                 .andExpect(jsonPath("$.fullName").value("An"))
@@ -291,7 +306,7 @@ class ResidencyApiTests extends ApiIntegrationSupport {
 
     @Test
     void requiresOneResidentSourceAndAddsNewMember() throws Exception {
-        mvc.perform(post("/household-books/1/members")
+        mvc.perform(post("/api/v1/household-books/1/members")
                         .contentType("application/json")
                         .content("""
                             {
@@ -302,7 +317,7 @@ class ResidencyApiTests extends ApiIntegrationSupport {
                             """))
                 .andExpect(status().isBadRequest());
 
-        mvc.perform(post("/household-books/1/members")
+        mvc.perform(post("/api/v1/household-books/1/members")
                         .contentType("application/json")
                         .content("""
                             {
@@ -320,7 +335,7 @@ class ResidencyApiTests extends ApiIntegrationSupport {
                             """))
                 .andExpect(status().isBadRequest());
 
-        mvc.perform(post("/household-books/1/members")
+        mvc.perform(post("/api/v1/household-books/1/members")
                         .contentType("application/json")
                         .content("""
                             {
@@ -346,7 +361,7 @@ class ResidencyApiTests extends ApiIntegrationSupport {
 
     @Test
     void updatesResidentAndClearsOptionalContact() throws Exception {
-        mvc.perform(patch("/residents/1")
+        mvc.perform(patch("/api/v1/residents/1")
                         .contentType("application/json")
                         .content("""
                             {
@@ -363,7 +378,7 @@ class ResidencyApiTests extends ApiIntegrationSupport {
 
     @Test
     void recordsAbsenceUsingResidentSourceApartment() throws Exception {
-        mvc.perform(post("/residents/1/residency-events")
+        mvc.perform(post("/api/v1/residents/1/residency-events")
                         .contentType("application/json")
                         .content("""
                             {
@@ -386,21 +401,21 @@ class ResidencyApiTests extends ApiIntegrationSupport {
 
     @Test
     void filtersEventHistoryByStartDate() throws Exception {
-        mvc.perform(get("/residency-events?residentId=2&apartmentId=1&eventType=ABSENT&fromDate=2020-02-02&toDate=2020-02-02"))
+        mvc.perform(get("/api/v1/residency-events?residentId=2&apartmentId=1&eventType=ABSENT&fromDate=2020-02-02&toDate=2020-02-02"))
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$.totalItems").value(1))
+                .andExpect(jsonPath("$.totalElements").value(1))
                 .andExpect(jsonPath("$.items[0].residentId").value(2))
                 .andExpect(jsonPath("$.items[0].fromDate").value("2020-02-02"))
                 .andExpect(jsonPath("$.items[0].reason").value("Trip"));
 
-        mvc.perform(get("/residency-events?fromDate=2020-02-03&toDate=2020-02-04"))
+        mvc.perform(get("/api/v1/residency-events?fromDate=2020-02-03&toDate=2020-02-04"))
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$.totalItems").value(0));
+                .andExpect(jsonPath("$.totalElements").value(0));
     }
 
     @Test
     void allowsEndDateOnStartButNotBefore() throws Exception {
-        mvc.perform(patch("/residency-events/1")
+        mvc.perform(patch("/api/v1/residency-events/1")
                         .contentType("application/json")
                         .content("""
                             {
@@ -409,7 +424,7 @@ class ResidencyApiTests extends ApiIntegrationSupport {
                             """))
                 .andExpect(status().isBadRequest());
 
-        mvc.perform(patch("/residency-events/1")
+        mvc.perform(patch("/api/v1/residency-events/1")
                         .contentType("application/json")
                         .content("""
                             {
@@ -425,7 +440,7 @@ class ResidencyApiTests extends ApiIntegrationSupport {
 
     @Test
     void downloadsPrintableAbsenceDeclaration() throws Exception {
-        byte[] pdf = mvc.perform(get("/residency-events/1/declaration?format=pdf"))
+        byte[] pdf = mvc.perform(get("/api/v1/residency-events/1/declaration?format=pdf"))
                 .andExpect(status().isOk())
                 .andExpect(content().contentType("application/pdf"))
                 .andReturn().getResponse().getContentAsByteArray();
@@ -439,15 +454,15 @@ class ResidencyApiTests extends ApiIntegrationSupport {
 
     @Test
     void exportsEntireFilteredRosterDespitePageSize() throws Exception {
-        mvc.perform(get("/residency-reports/roster?asOf=2020-02-03&apartmentId=1&page=1&size=1"))
+        mvc.perform(get("/api/v1/residency-reports/roster?asOf=2020-02-03&apartmentId=1&page=1&size=1"))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.asOf").value("2020-02-03"))
-                .andExpect(jsonPath("$.rows.totalItems").value(2))
+                .andExpect(jsonPath("$.rows.totalElements").value(2))
                 .andExpect(jsonPath("$.rows.items.length()").value(1))
                 .andExpect(jsonPath("$.rows.items[0].fullName").value("Binh"))
                 .andExpect(jsonPath("$.rows.items[0].events[0].eventType").value("ABSENT"));
 
-        byte[] xlsx = mvc.perform(get("/residency-reports/roster?format=xlsx&asOf=2020-02-03&apartmentId=1&page=1&size=1"))
+        byte[] xlsx = mvc.perform(get("/api/v1/residency-reports/roster?format=xlsx&asOf=2020-02-03&apartmentId=1&page=1&size=1"))
                 .andExpect(status().isOk())
                 .andExpect(content().contentType("application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"))
                 .andReturn().getResponse().getContentAsByteArray();
@@ -458,5 +473,37 @@ class ResidencyApiTests extends ApiIntegrationSupport {
             org.junit.jupiter.api.Assertions.assertEquals("Binh", residents.getRow(2).getCell(2).getStringCellValue());
             org.junit.jupiter.api.Assertions.assertEquals(1, workbook.getSheetAt(1).getLastRowNum());
         }
+    }
+
+    @Test
+    void splitDoesNotReopenFinishedTemporaryStay() throws Exception {
+        db.update("UPDATE residents SET residency_status = 'TEMPORARY' WHERE id = 2");
+        db.update("""
+                INSERT INTO residency_events(resident_id, apartment_id, event_type, from_date, to_date, reason, recorded_by)
+                VALUES (2, 1, 'TEMPORARY', '2020-01-10', '2020-03-01', 'Stay', 4)
+                """);
+
+        mvc.perform(post("/api/v1/household-books/1/splits")
+                        .contentType("application/json")
+                        .content("""
+                            {
+                              "targetApartmentId": 3,
+                              "bookNo": "SPLIT",
+                              "effectiveDate": "2020-04-01",
+                              "representative": {
+                                "residentName": "Binh",
+                                "cccd": "000000000002",
+                                "phone": "0900000002"
+                              },
+                              "members": [{"residentId": 2, "relationship": "HEAD"}]
+                            }
+                            """))
+                .andExpect(status().isCreated());
+
+        mvc.perform(get("/api/v1/residents/2"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.residencyStatus").value("PERMANENT"));
+        mvc.perform(get("/api/v1/residency-events?residentId=2&eventType=TEMPORARY"))
+                .andExpect(jsonPath("$.totalElements").value(1));
     }
 }

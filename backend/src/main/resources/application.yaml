@@ -9,6 +9,22 @@ spring:
     hibernate:
       ddl-auto: validate
 
-residency:
-  # ID 4 is the resident officer in docs/seed.sql.
-  audit-user-id: "${RESIDENCY_AUDIT_USER_ID:4}"
+server:
+  servlet:
+    session:
+      # Hết hạn sau 2 giờ không thao tác.
+      timeout: 2h
+      cookie:
+        name: BLUEMOON_SESSION
+        http-only: true
+        # Trang khác không gửi kèm được phiên đăng nhập (chống CSRF).
+        same-site: strict
+        # Đặt true khi giao diện chạy qua HTTPS.
+        secure: "${SESSION_COOKIE_SECURE:false}"
+
+auth:
+  # Mật khẩu ban đầu cho tài khoản trong docs/seed.sql chưa đặt mật khẩu. Để trống: các tài khoản đó không đăng nhập được.
+  demo-password: "${DEMO_ACCOUNT_PASSWORD:}"
+  # Tạo tài khoản quản trị đầu tiên khi bảng users trống.
+  admin-username: "${ADMIN_USERNAME:}"
+  admin-password: "${ADMIN_PASSWORD:}"
