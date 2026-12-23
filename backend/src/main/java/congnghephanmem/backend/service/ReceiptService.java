@@ -162,15 +162,12 @@ public class ReceiptService {
     public CreateReceiptResult createReceipt(
             String idempotencyKey,
             CreateReceiptRequest request,
-            Long cashierId,
-            String cashierName
+            Long cashierId
     ) {
         var cashier = userRepository.findById(cashierId)
                 .orElseThrow(() -> new ApiException(HttpStatus.BAD_REQUEST, "CASHIER_NOT_FOUND",
                         "Không tìm thấy cán bộ thu tiền có id " + cashierId));
-        if (cashierName == null || cashierName.isBlank()) {
-            cashierName = cashier.fullName;
-        }
+        String cashierName = cashier.fullName;
         try {
             return runCreateReceipt(idempotencyKey, request, cashierId, cashierName);
         } catch (DataIntegrityViolationException e) {
@@ -444,6 +441,12 @@ public class ReceiptService {
         if (req == null || req.apartmentId() == null || req.payerName() == null || req.payerName().isBlank()) {
             throw new ApiException(HttpStatus.BAD_REQUEST, "INVALID_REQUEST", "Thiếu thông tin người nộp hoặc căn hộ");
         }
+        if (req.payerName().trim().length() > 100) {
+            throw new ApiException(HttpStatus.BAD_REQUEST, "INVALID_REQUEST", "Tên người nộp dài tối đa 100 ký tự");
+        }
+        if (req.note() != null && req.note().length() > 255) {
+            throw new ApiException(HttpStatus.BAD_REQUEST, "INVALID_REQUEST", "Ghi chú dài tối đa 255 ký tự");
+        }
         if (!"CASH".equals(req.paymentMethod()) && !"BANK_TRANSFER".equals(req.paymentMethod())) {
             throw new ApiException(HttpStatus.BAD_REQUEST, "INVALID_PAYMENT_METHOD",
                     "paymentMethod phải là CASH hoặc BANK_TRANSFER");
@@ -453,7 +456,7 @@ public class ReceiptService {
         }
         Set<String> seenKeys = new HashSet<>();
         for (PaymentLineInput line : req.items()) {
-            if (line.sourceKind() == null || line.sourceId() == null
+            if (line == null || line.sourceKind() == null || line.sourceId() == null
                     || line.amount() == null || line.amount().compareTo(BigDecimal.ZERO) <= 0) {
                 throw new ApiException(HttpStatus.BAD_REQUEST, "INVALID_AMOUNT", "Số tiền mỗi dòng phải lớn hơn 0");
             }

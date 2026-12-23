@@ -36,6 +36,7 @@ import org.junit.jupiter.api.Test;
 import org.hibernate.exception.ConstraintViolationException;
 import org.mockito.ArgumentCaptor;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.boot.webmvc.test.autoconfigure.WebMvcTest;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.data.domain.PageRequest;
@@ -47,6 +48,7 @@ import org.springframework.test.web.servlet.MockMvc;
 
 /** Kiểm tra tầng web của BillingController: định dạng JSON, mã lỗi và cách đọc body PATCH. Không cần cơ sở dữ liệu. */
 @WebMvcTest(BillingController.class)
+@AutoConfigureMockMvc(addFilters = false)
 class BillingControllerTests {
 
     @Autowired

@@ -5,6 +5,7 @@ import congnghephanmem.backend.dto.PageResponse;
 import congnghephanmem.backend.dto.ReceiptDtos.CreateReceiptRequest;
 import congnghephanmem.backend.dto.ReceiptDtos.ReceiptResponse;
 import congnghephanmem.backend.dto.ReceiptDtos.ReceiptSummaryDto;
+import congnghephanmem.backend.security.CurrentStaff;
 import congnghephanmem.backend.service.ReceiptService;
 import congnghephanmem.backend.service.ReceiptService.CreateReceiptResult;
 import java.time.LocalDate;
@@ -34,8 +35,11 @@ public class ReceiptController {
 
     private final ReceiptService receiptService;
 
-    public ReceiptController(ReceiptService receiptService) {
+    private final CurrentStaff currentStaff;
+
+    public ReceiptController(ReceiptService receiptService, CurrentStaff currentStaff) {
         this.receiptService = receiptService;
+        this.currentStaff = currentStaff;
     }
 
     /** C01: GET /api/v1/debts */
@@ -51,16 +55,10 @@ public class ReceiptController {
     @PostMapping("/receipts")
     public ResponseEntity<ReceiptResponse> createReceipt(
             @RequestHeader("Idempotency-Key") String idempotencyKey,
-            @RequestHeader(value = "X-User-Id", required = false) Long cashierId,
-            @RequestHeader(value = "X-User-Name", required = false) String cashierName,
             @RequestBody CreateReceiptRequest request
     ) {
-        // TODO: lấy từ người đăng nhập khi ghép nhánh Auth
-        Long effectiveCashierId = cashierId != null ? cashierId : 1L;
-        // Không có X-User-Name thì dùng họ tên của cán bộ theo X-User-Id (header HTTP không mang được tiếng Việt)
-        String effectiveCashierName = cashierName;
-        CreateReceiptResult result = receiptService.createReceipt(
-                idempotencyKey, request, effectiveCashierId, effectiveCashierName);
+        // Người thu luôn là cán bộ đang đăng nhập
+        CreateReceiptResult result = receiptService.createReceipt(idempotencyKey, request, currentStaff.id());
         HttpStatus status = result.created() ? HttpStatus.CREATED : HttpStatus.OK;
         return ResponseEntity.status(status).body(result.receipt());
     }

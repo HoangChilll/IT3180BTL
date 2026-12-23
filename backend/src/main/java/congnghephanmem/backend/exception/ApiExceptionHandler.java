@@ -37,12 +37,12 @@ public class ApiExceptionHandler extends ResponseEntityExceptionHandler {
     private String message(Exception ex, HttpStatusCode status) {
         if (ex instanceof MethodArgumentNotValidException validation
                 && validation.getBindingResult().getFieldError() != null) {
-            return "Invalid " + validation.getBindingResult().getFieldError().getField();
+            return ErrorLabels.invalid(validation.getBindingResult().getFieldError().getField());
         }
         if (ex instanceof MethodArgumentTypeMismatchException mismatch) {
-            return "Invalid " + mismatch.getName();
+            return ErrorLabels.invalid(mismatch.getName());
         }
-        if (ex instanceof HttpMessageNotReadableException) return "Invalid request body";
+        if (ex instanceof HttpMessageNotReadableException) return "Nội dung gửi lên không hợp lệ";
         if (ex instanceof ResponseStatusException failure && failure.getReason() != null) {
             return failure.getReason();
         }
@@ -50,18 +50,23 @@ public class ApiExceptionHandler extends ResponseEntityExceptionHandler {
         return httpStatus == null ? "Request failed" : httpStatus.getReasonPhrase();
     }
 
+    @ExceptionHandler(ApiException.class)
+    public ResponseEntity<ErrorResponse> business(ApiException ex) {
+        return error(ex.getStatus(), ex.getCode(), ex.getMessage());
+    }
+
     @ExceptionHandler(DataIntegrityViolationException.class)
     public ResponseEntity<ErrorResponse> constraint(DataIntegrityViolationException ex) {
         if (ex.getMostSpecificCause() instanceof SQLException sql && sql.getErrorCode() == 1062) {
-            return error(HttpStatus.CONFLICT, "DUPLICATE_RECORD", "Duplicate record");
+            return error(HttpStatus.CONFLICT, "DUPLICATE_RECORD", "Dữ liệu đã tồn tại");
         }
-        return error(HttpStatus.BAD_REQUEST, "CONSTRAINT_VIOLATION", "Record violates a data constraint");
+        return error(HttpStatus.BAD_REQUEST, "CONSTRAINT_VIOLATION", "Dữ liệu vi phạm ràng buộc của hệ thống");
     }
 
     @ExceptionHandler(Exception.class)
     public ResponseEntity<ErrorResponse> unexpected(Exception ex) {
         logger.error("Unexpected API error", ex);
-        return error(HttpStatus.INTERNAL_SERVER_ERROR, "INTERNAL_ERROR", "Internal server error");
+        return error(HttpStatus.INTERNAL_SERVER_ERROR, "INTERNAL_ERROR", "Lỗi máy chủ, vui lòng thử lại sau");
     }
 
     private ResponseEntity<ErrorResponse> error(HttpStatus status, String code, String message) {

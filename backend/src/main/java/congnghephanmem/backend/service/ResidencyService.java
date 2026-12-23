@@ -6,8 +6,8 @@ import congnghephanmem.backend.dto.response.*;
 import congnghephanmem.backend.entity.*;
 import congnghephanmem.backend.exception.InvalidRequestException;
 import congnghephanmem.backend.exception.ResourceNotFoundException;
-import congnghephanmem.backend.exception.ServiceUnavailableException;
 import congnghephanmem.backend.repository.*;
+import congnghephanmem.backend.security.CurrentStaff;
 import congnghephanmem.backend.util.VnTime;
 
 import org.springframework.stereotype.Service;
@@ -25,7 +25,7 @@ public class ResidencyService {
     private final RepresentativeHistoryRepository representatives;
     private final ResidentRepository residents;
     private final ResidencyEventRepository events;
-    private final UserRepository users;
+    private final CurrentStaff currentStaff;
 
     public ResidencyService(
             ApartmentRepository apartments,
@@ -34,14 +34,14 @@ public class ResidencyService {
             RepresentativeHistoryRepository representatives,
             ResidentRepository residents,
             ResidencyEventRepository events,
-            UserRepository users) {
+            CurrentStaff currentStaff) {
         this.apartments = apartments;
         this.books = books;
         this.members = members;
         this.representatives = representatives;
         this.residents = residents;
         this.events = events;
-        this.users = users;
+        this.currentStaff = currentStaff;
     }
 
     private ApartmentSummaryResponse row(Apartment a) {
@@ -142,14 +142,8 @@ public class ResidencyService {
                 live ? members.membersAt(id, day) : List.of());
     }
 
-    @org.springframework.beans.factory.annotation.Value("${residency.audit-user-id}")
-    private long auditUserId;
-
     private long actor() {
-        if (!users.existsById(auditUserId))
-            throw new ServiceUnavailableException(
-                    "Configure RESIDENCY_AUDIT_USER_ID with an existing staff ID");
-        return auditUserId;
+        return currentStaff.id();
     }
 
     private RepresentativeHistory registerRepresentative(
@@ -371,6 +365,7 @@ public class ResidencyService {
         for (var member : selected) {
             var r = residents.lockById(member.residentId())
                     .orElseThrow(() -> new ResourceNotFoundException("Resident", member.residentId()));
+            endFinishedTemporaryStay(r, day);
             endMember(id, r.id, day);
             join(dest.id, r, day, member.relationship(), user);
             r.apartmentId = target;
@@ -507,6 +502,7 @@ public class ResidencyService {
                                 .orElseThrow(() -> new InvalidRequestException("destination household"));
                 writableBook(dest.id, day);
                 r.apartmentId = target;
+                endFinishedTemporaryStay(r, day);
                 if (!"TEMPORARY".equals(r.residencyStatus)) r.residencyStatus = "PERMANENT";
                 join(dest.id, r, day, input.destinationRelationship(), event.recordedBy);
                 recordTemporaryEntry(r, day, event.recordedBy);
@@ -631,6 +627,18 @@ public class ResidencyService {
                         request = page.nextPageable();
                     }
                 });
+    }
+
+    /**
+     * Cư dân đã kết thúc đợt tạm trú (A24) thì chuyển sang thường trú trước khi đổi sổ. Nếu không,
+     * {@link #recordTemporaryEntry} sẽ tự mở một đợt tạm trú mới mà cán bộ không khai báo.
+     */
+    private void endFinishedTemporaryStay(Resident r, LocalDate day) {
+        if (!"TEMPORARY".equals(r.residencyStatus)) return;
+        events.findFirstByResidentIdAndEventTypeAndFromDateLessThanEqualOrderByFromDateDescIdDesc(
+                        r.id, "TEMPORARY", day)
+                .filter(stay -> stay.toDate != null && stay.toDate.isBefore(day))
+                .ifPresent(stay -> r.residencyStatus = "PERMANENT");
     }
 
     private void recordTemporaryEntry(Resident r, LocalDate day, long actor) {

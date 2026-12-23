@@ -14,4 +14,8 @@ public interface ResidencyEventRepository
 
     List<ResidencyEvent> findByResidentIdInAndFromDateLessThanEqualOrderByFromDateDescIdDesc(
             java.util.Collection<Long> residents, java.time.LocalDate day);
+
+    java.util.Optional<ResidencyEvent>
+            findFirstByResidentIdAndEventTypeAndFromDateLessThanEqualOrderByFromDateDescIdDesc(
+                    Long residentId, String eventType, java.time.LocalDate day);
 }
