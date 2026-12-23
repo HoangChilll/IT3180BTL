@@ -1,16 +1,13 @@
-package congnghephanmem.backend.controller;
+package congnghephanmem.backend.collection;
 
-import congnghephanmem.backend.dto.DebtDtos.DebtSummaryResponse;
+import congnghephanmem.backend.collection.ReceiptService.CreateReceiptResult;
+import congnghephanmem.backend.collection.dto.ReceiptDtos.CreateReceiptRequest;
+import congnghephanmem.backend.collection.dto.ReceiptDtos.ReceiptResponse;
+import congnghephanmem.backend.collection.dto.ReceiptDtos.ReceiptSummaryDto;
 import congnghephanmem.backend.common.page.PageResponse;
-import congnghephanmem.backend.dto.ReceiptDtos.CreateReceiptRequest;
-import congnghephanmem.backend.dto.ReceiptDtos.ReceiptResponse;
-import congnghephanmem.backend.dto.ReceiptDtos.ReceiptSummaryDto;
+import congnghephanmem.backend.common.page.Paging;
 import congnghephanmem.backend.security.CurrentStaff;
-import congnghephanmem.backend.service.ReceiptService;
-import congnghephanmem.backend.service.ReceiptService.CreateReceiptResult;
 import java.time.LocalDate;
-import java.time.YearMonth;
-import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
 import org.springframework.format.annotation.DateTimeFormat;
 import org.springframework.http.HttpHeaders;
@@ -26,29 +23,16 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
-/**
- * REST controller for debt lookup and receipt management (C01-C05).
- */
+/** API lập, tra cứu và in phiếu thu. */
 @RestController
 @RequestMapping("/api/v1")
 public class ReceiptController {
-
     private final ReceiptService receiptService;
-
     private final CurrentStaff currentStaff;
 
     public ReceiptController(ReceiptService receiptService, CurrentStaff currentStaff) {
         this.receiptService = receiptService;
         this.currentStaff = currentStaff;
-    }
-
-    /** C01: GET /api/v1/debts */
-    @GetMapping("/debts")
-    public ResponseEntity<DebtSummaryResponse> getDebts(
-            @RequestParam String apartmentCode,
-            @RequestParam YearMonth throughPeriod
-    ) {
-        return ResponseEntity.ok(receiptService.getDebts(apartmentCode, throughPeriod));
     }
 
     /** C02: POST /api/v1/receipts */
@@ -74,7 +58,7 @@ public class ReceiptController {
             @RequestParam(defaultValue = "0") int page,
             @RequestParam(defaultValue = "20") int size
     ) {
-        Pageable pageable = PageRequest.of(Math.max(0, page), Math.min(100, Math.max(1, size)));
+        Pageable pageable = Paging.of(page, size);
         return ResponseEntity.ok(receiptService.listReceipts(
                 apartmentId, receiptNo, cashierId, fromDate, toDate, pageable));
     }

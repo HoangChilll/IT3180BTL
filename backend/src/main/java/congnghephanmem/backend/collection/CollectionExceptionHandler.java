@@ -1,7 +1,6 @@
-package congnghephanmem.backend.exception;
+package congnghephanmem.backend.collection;
 
-import congnghephanmem.backend.common.error.ApiException;
-import congnghephanmem.backend.controller.ReceiptController;
+import congnghephanmem.backend.common.error.ApiExceptionHandler;
 import congnghephanmem.backend.report.ReportController;
 import java.util.Map;
 import org.springframework.core.Ordered;
@@ -14,22 +13,10 @@ import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
 import org.springframework.web.method.annotation.MethodArgumentTypeMismatchException;
 
-/**
- * Translates business and request-binding exceptions into {code, message} JSON responses.
- *
- * <p>Scoped to the collections/report controllers and ordered first: otherwise the residency branch's
- * {@code ApiExceptionHandler}, which handles {@code Exception.class}, is consulted first and turns every
- * {@link ApiException} into a 500.
- */
-@RestControllerAdvice(assignableTypes = {ReceiptController.class, ReportController.class})
+/** Lỗi đọc tham số của các API thu tiền và báo cáo. Lỗi khác do {@link ApiExceptionHandler} xử lý chung. */
+@RestControllerAdvice(basePackageClasses = {ReceiptController.class, ReportController.class})
 @Order(Ordered.HIGHEST_PRECEDENCE)
-public class GlobalExceptionHandler {
-
-    @ExceptionHandler(ApiException.class)
-    public ResponseEntity<Map<String, String>> handleApiException(ApiException ex) {
-        return ResponseEntity.status(ex.getStatus())
-                .body(Map.of("code", ex.getCode(), "message", ex.getMessage()));
-    }
+public class CollectionExceptionHandler {
 
     @ExceptionHandler(MethodArgumentTypeMismatchException.class)
     public ResponseEntity<Map<String, String>> handleTypeMismatch(MethodArgumentTypeMismatchException ex) {

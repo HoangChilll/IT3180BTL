@@ -12,11 +12,7 @@ import org.springframework.data.repository.query.Param;
 
 public interface ReceiptRepository extends JpaRepository<Receipt, Long> {
 
-    Optional<Receipt> findByReceiptNo(String receiptNo);
-
     Optional<Receipt> findByRequestKey(String requestKey);
-
-    Page<Receipt> findByApartmentIdOrderByPaymentDateDescIdDesc(Long apartmentId, Pageable pageable);
 
     @Query("""
             SELECT r FROM Receipt r

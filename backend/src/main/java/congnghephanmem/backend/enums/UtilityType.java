@@ -16,4 +16,9 @@ public enum UtilityType {
     public String label() {
         return label;
     }
+
+    /** Mô tả một hóa đơn thu hộ, ví dụ "Tiền điện - EVN". */
+    public String describe(String provider) {
+        return label + " - " + provider;
+    }
 }

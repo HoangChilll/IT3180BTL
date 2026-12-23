@@ -1,4 +1,4 @@
-package congnghephanmem.backend.dto;
+package congnghephanmem.backend.collection.dto;
 
 import java.math.BigDecimal;
 import java.util.List;

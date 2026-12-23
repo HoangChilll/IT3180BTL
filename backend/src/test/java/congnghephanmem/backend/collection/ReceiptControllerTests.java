@@ -1,4 +1,4 @@
-package congnghephanmem.backend;
+package congnghephanmem.backend.collection;
 
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.eq;
@@ -12,17 +12,15 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
-import congnghephanmem.backend.controller.ReceiptController;
-import congnghephanmem.backend.dto.DebtDtos.DebtLineDto;
-import congnghephanmem.backend.dto.DebtDtos.DebtSummaryResponse;
-import congnghephanmem.backend.common.page.PageResponse;
-import congnghephanmem.backend.dto.ReceiptDtos.ReceiptLineDto;
-import congnghephanmem.backend.dto.ReceiptDtos.ReceiptResponse;
-import congnghephanmem.backend.dto.ReceiptDtos.ReceiptSummaryDto;
+import congnghephanmem.backend.collection.ReceiptService.CreateReceiptResult;
+import congnghephanmem.backend.collection.dto.DebtDtos.DebtLineDto;
+import congnghephanmem.backend.collection.dto.DebtDtos.DebtSummaryResponse;
+import congnghephanmem.backend.collection.dto.ReceiptDtos.ReceiptLineDto;
+import congnghephanmem.backend.collection.dto.ReceiptDtos.ReceiptResponse;
+import congnghephanmem.backend.collection.dto.ReceiptDtos.ReceiptSummaryDto;
 import congnghephanmem.backend.common.error.ApiException;
+import congnghephanmem.backend.common.page.PageResponse;
 import congnghephanmem.backend.security.CurrentStaff;
-import congnghephanmem.backend.service.ReceiptService;
-import congnghephanmem.backend.service.ReceiptService.CreateReceiptResult;
 import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.time.OffsetDateTime;
@@ -41,7 +39,7 @@ import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.MockMvc;
 
 /** Kiểm tra tầng web của ReceiptController (C01-C05): mapping tham số, header và mã trạng thái HTTP. */
-@WebMvcTest(ReceiptController.class)
+@WebMvcTest({ReceiptController.class, DebtController.class})
 @AutoConfigureMockMvc(addFilters = false)
 class ReceiptControllerTests {
 
@@ -49,6 +47,9 @@ class ReceiptControllerTests {
 
     @Autowired
     private MockMvc mvc;
+
+    @MockitoBean
+    private DebtService debtService;
 
     @MockitoBean
     private ReceiptService receiptService;
@@ -74,7 +75,7 @@ class ReceiptControllerTests {
                         new BigDecimal("755000"),
                         "UNPAID")),
                 new BigDecimal("755000"));
-        when(receiptService.getDebts("P501", YearMonth.of(2026, 12))).thenReturn(response);
+        when(debtService.getDebts("P501", YearMonth.of(2026, 12))).thenReturn(response);
 
         mvc.perform(get("/api/v1/debts")
                         .param("apartmentCode", "P501")
