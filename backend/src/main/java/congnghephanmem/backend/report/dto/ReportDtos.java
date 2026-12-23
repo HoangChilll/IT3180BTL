@@ -1,4 +1,4 @@
-package congnghephanmem.backend.dto;
+package congnghephanmem.backend.report.dto;
 
 import congnghephanmem.backend.common.page.PageResponse;
 import java.math.BigDecimal;

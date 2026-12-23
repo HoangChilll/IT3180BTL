@@ -1,5 +1,6 @@
-package congnghephanmem.backend;
+package congnghephanmem.backend.report;
 
+import static org.hamcrest.Matchers.startsWith;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.ArgumentMatchers.isNull;
@@ -12,16 +13,14 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
-import congnghephanmem.backend.controller.ReportController;
 import congnghephanmem.backend.common.page.PageResponse;
-import congnghephanmem.backend.dto.ReportDtos.ApartmentBalanceReportResponse;
-import congnghephanmem.backend.dto.ReportDtos.BalanceRowDto;
-import congnghephanmem.backend.dto.ReportDtos.CollectionBucketDto;
-import congnghephanmem.backend.dto.ReportDtos.CollectionReportResponse;
-import congnghephanmem.backend.dto.ReportDtos.DonationReportResponse;
-import congnghephanmem.backend.dto.ReportDtos.DonorApartmentDto;
-import congnghephanmem.backend.dto.ReportDtos.DonorRowDto;
-import congnghephanmem.backend.service.ReportService;
+import congnghephanmem.backend.report.dto.ReportDtos.ApartmentBalanceReportResponse;
+import congnghephanmem.backend.report.dto.ReportDtos.BalanceRowDto;
+import congnghephanmem.backend.report.dto.ReportDtos.CollectionBucketDto;
+import congnghephanmem.backend.report.dto.ReportDtos.CollectionReportResponse;
+import congnghephanmem.backend.report.dto.ReportDtos.DonationReportResponse;
+import congnghephanmem.backend.report.dto.ReportDtos.DonorApartmentDto;
+import congnghephanmem.backend.report.dto.ReportDtos.DonorRowDto;
 import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.time.OffsetDateTime;
@@ -117,11 +116,9 @@ class ReportControllerTests {
                 .andExpect(jsonPath("$.rows.items[0].apartmentCode").value("P501"))
                 .andExpect(jsonPath("$.totalOutstanding").value(755000));
 
-        byte[] xlsxBytes = new byte[] {0x50, 0x4B, 0x03, 0x04};
         when(reportService.getApartmentBalancesReport(
                 eq(YearMonth.of(2026, 12)), isNull(), isNull(), isNull(), isNull(), eq(Pageable.unpaged())))
                 .thenReturn(jsonReport);
-        when(reportService.exportBalances(jsonReport, "xlsx")).thenReturn(xlsxBytes);
 
         mvc.perform(get("/api/v1/reports/apartment-balances")
                         .param("period", "2026-12")
@@ -130,7 +127,7 @@ class ReportControllerTests {
                 .andExpect(content().contentType(XLSX_MIME))
                 .andExpect(header().string(HttpHeaders.CONTENT_DISPOSITION,
                         "attachment; filename=\"apartment-balances.xlsx\""))
-                .andExpect(content().bytes(xlsxBytes));
+                .andExpect(content().string(startsWith("PK")));
 
         verify(reportService).getApartmentBalancesReport(
                 YearMonth.of(2026, 12), null, null, null, null, Pageable.unpaged());
@@ -148,9 +145,7 @@ class ReportControllerTests {
                         new BigDecimal("500000"))),
                 List.of(new DonorApartmentDto("P501", new BigDecimal("500000"))),
                 new BigDecimal("500000"));
-        byte[] pdfBytes = "%PDF-1.4\n".getBytes();
-        when(reportService.getDonationsReport(1L, "public")).thenReturn(report);
-        when(reportService.exportDonations(any(), eq("pdf"))).thenReturn(pdfBytes);
+        when(reportService.getDonationsReport(1L, "bulletin")).thenReturn(report);
 
         mvc.perform(get("/api/v1/reports/donations")
                         .param("campaignId", "1")
@@ -160,6 +155,6 @@ class ReportControllerTests {
                 .andExpect(content().contentType(MediaType.APPLICATION_PDF))
                 .andExpect(header().string(HttpHeaders.CONTENT_DISPOSITION,
                         "attachment; filename=\"donations.pdf\""))
-                .andExpect(content().bytes(pdfBytes));
+                .andExpect(content().string(startsWith("%PDF")));
     }
 }

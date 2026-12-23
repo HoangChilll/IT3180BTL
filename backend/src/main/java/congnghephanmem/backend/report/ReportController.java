@@ -1,13 +1,13 @@
-package congnghephanmem.backend.controller;
+package congnghephanmem.backend.report;
 
-import congnghephanmem.backend.dto.ReportDtos.ApartmentBalanceReportResponse;
-import congnghephanmem.backend.dto.ReportDtos.CollectionReportResponse;
-import congnghephanmem.backend.dto.ReportDtos.DonationReportResponse;
 import congnghephanmem.backend.common.error.ApiException;
-import congnghephanmem.backend.service.ReportService;
+import congnghephanmem.backend.common.export.ExcelExporter;
+import congnghephanmem.backend.common.page.Paging;
+import congnghephanmem.backend.report.dto.ReportDtos.ApartmentBalanceReportResponse;
+import congnghephanmem.backend.report.dto.ReportDtos.CollectionReportResponse;
+import congnghephanmem.backend.report.dto.ReportDtos.DonationReportResponse;
 import java.time.LocalDate;
 import java.time.YearMonth;
-import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
 import org.springframework.format.annotation.DateTimeFormat;
 import org.springframework.http.HttpHeaders;
@@ -20,14 +20,13 @@ import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
 /**
- * REST controller for collection, apartment balance, and donation reports (C06-C08).
+ * API báo cáo thu tiền, công nợ và đóng góp (C06–C08); {@code format} chọn json, pdf hoặc xlsx.
  */
 @RestController
 @RequestMapping("/api/v1/reports")
 public class ReportController {
 
-    private static final MediaType XLSX_MEDIA_TYPE = MediaType.parseMediaType(
-            "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet");
+    private static final MediaType XLSX_MEDIA_TYPE = MediaType.parseMediaType(ExcelExporter.MEDIA_TYPE);
 
     private final ReportService reportService;
 
@@ -50,7 +49,7 @@ public class ReportController {
         CollectionReportResponse report = reportService.getCollectionsReport(
                 fromPeriod, toPeriod, groupBy, asOf, floor, apartmentType);
         if ("pdf".equalsIgnoreCase(format) || "xlsx".equalsIgnoreCase(format)) {
-            return buildFileResponse(reportService.exportCollections(report, format), "collections", format);
+            return buildFileResponse(ReportExporter.exportCollections(report, format), "collections", format);
         }
         return ResponseEntity.ok(report);
     }
@@ -72,11 +71,11 @@ public class ReportController {
         // File xuất chứa mọi căn khớp bộ lọc, không chỉ trang đang xem.
         Pageable pageable = exporting
                 ? Pageable.unpaged()
-                : PageRequest.of(Math.max(0, page), Math.min(100, Math.max(1, size)));
+                : Paging.of(page, size);
         ApartmentBalanceReportResponse report = reportService.getApartmentBalancesReport(
                 period, asOf, floor, apartmentType, status, pageable);
         if (exporting) {
-            return buildFileResponse(reportService.exportBalances(report, format), "apartment-balances", format);
+            return buildFileResponse(ReportExporter.exportBalances(report, format), "apartment-balances", format);
         }
         return ResponseEntity.ok(report);
     }
@@ -91,7 +90,7 @@ public class ReportController {
         checkFormat(format);
         DonationReportResponse report = reportService.getDonationsReport(campaignId, audience);
         if ("pdf".equalsIgnoreCase(format) || "xlsx".equalsIgnoreCase(format)) {
-            return buildFileResponse(reportService.exportDonations(report, format), "donations", format);
+            return buildFileResponse(ReportExporter.exportDonations(report, format), "donations", format);
         }
         return ResponseEntity.ok(report);
     }
