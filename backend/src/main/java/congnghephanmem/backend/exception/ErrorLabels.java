@@ -44,6 +44,7 @@ final class ErrorLabels {
             Map.entry("overlapping household books", "căn hộ đã có sổ hộ trong khoảng thời gian này"),
             Map.entry("overlapping books", "căn hộ đã có sổ hộ khác trong khoảng thời gian này"),
             Map.entry("overlapping memberships", "cư dân đang thuộc một sổ hộ khác trong khoảng thời gian này"),
+            Map.entry("overlapping absences", "cư dân đã có đợt tạm vắng khác trùng ngày, hãy kết thúc đợt đó trước"),
             Map.entry("book date", "sổ hộ đã đóng hoặc ngày trước ngày cấp sổ"),
             Map.entry("membership date", "ngày phải sau ngày cư dân vào sổ hộ này"),
             Map.entry("no membership on fromDate", "cư dân không thuộc sổ hộ nào vào ngày bắt đầu"),

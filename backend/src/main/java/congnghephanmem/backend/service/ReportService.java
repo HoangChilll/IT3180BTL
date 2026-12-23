@@ -47,9 +47,12 @@ public class ReportService {
     /** Giới hạn khoảng kỳ của C06 để một request không tạo hàng triệu nhóm. */
     static final int MAX_REPORT_MONTHS = 120;
 
-    private static final Set<String> VALID_BALANCE_STATUSES = Set.of(
-            "NOT_BILLED", "UNPAID", "PARTIAL", "PAID"
-    );
+    /** Trạng thái công nợ hợp lệ và tên in trên file xuất. */
+    private static final Map<String, String> BALANCE_LABELS = Map.of(
+            "NOT_BILLED", "Chưa lập hóa đơn",
+            "UNPAID", "Chưa nộp",
+            "PARTIAL", "Nộp một phần",
+            "PAID", "Đã nộp đủ");
 
     private final ApartmentRepository apartmentRepository;
     private final FeeInvoiceRepository feeInvoiceRepository;
@@ -188,7 +191,7 @@ public class ReportService {
         String normalizedStatus = (status == null || status.isBlank())
                 ? null
                 : status.trim().toUpperCase(Locale.ROOT);
-        if (normalizedStatus != null && !VALID_BALANCE_STATUSES.contains(normalizedStatus)) {
+        if (normalizedStatus != null && !BALANCE_LABELS.containsKey(normalizedStatus)) {
             throw new ApiException(HttpStatus.BAD_REQUEST, "INVALID_STATUS",
                     "status phải là một trong: NOT_BILLED, UNPAID, PARTIAL, PAID");
         }
@@ -364,7 +367,7 @@ public class ReportService {
                     r.billed().toPlainString(),
                     r.paidAmount().toPlainString(),
                     r.outstanding().toPlainString(),
-                    r.status()
+                    BALANCE_LABELS.get(r.status())
             ));
         }
         rows.add(List.of("Tổng cộng", "", "",

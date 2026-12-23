@@ -7,6 +7,7 @@ import org.springframework.data.jpa.repository.*;
 import org.springframework.data.jpa.repository.JpaRepository;
 
 import java.time.LocalDate;
+import java.util.Collection;
 import java.util.List;
 import java.util.Optional;
 
@@ -38,4 +39,25 @@ and (m.toDate is null or m.toDate>:day) order by m.id
     boolean existsByHouseholdBookIdAndToDateIsNull(Long book);
 
     boolean existsByResidentIdAndToDateAfter(Long resident, LocalDate day);
+
+    @Query("""
+            select count(m)>0 from HouseholdMembership m join HouseholdBook b on b.id=m.householdBookId
+            where b.apartmentId=:apartment and m.toDate is null
+            """)
+    boolean hasActiveMember(long apartment);
+
+    /** Số người đang ở của từng căn; căn không có người thì không có dòng. */
+    @Query("""
+            select b.apartmentId as apartmentId, count(m) as total
+            from HouseholdMembership m join HouseholdBook b on b.id=m.householdBookId
+            where b.apartmentId in :apartments and m.fromDate<=:day and (m.toDate is null or m.toDate>:day)
+            group by b.apartmentId
+            """)
+    List<OccupantCount> countAtAll(Collection<Long> apartments, LocalDate day);
+
+    interface OccupantCount {
+        Long getApartmentId();
+
+        Long getTotal();
+    }
 }

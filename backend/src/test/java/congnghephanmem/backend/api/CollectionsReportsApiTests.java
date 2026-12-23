@@ -235,4 +235,31 @@ class CollectionsReportsApiTests extends ApiIntegrationSupport {
                                 """.formatted(seed.apartmentId(), seed.invoiceId())))
                 .andExpect(jsonPath("$.code").value("OVERPAYMENT"));
     }
+
+    @Test
+    void receiptAtMidnightBelongsToOneDayAndPrintsVietnameseLabels() throws Exception {
+        SeedIds seed = seedBillingData();
+        // 17:00 UTC ngày 20 là 00:00 ngày 21 theo giờ Việt Nam
+        db.update("""
+                INSERT INTO receipts(receipt_no, request_key, apartment_id, apartment_code_snapshot, payer_name,
+                    payment_method, payment_date, total_amount, cashier_id, cashier_name_snapshot)
+                VALUES ('PT-202612-0777', '22222222-2222-4222-8222-222222222222', ?, 'P501', 'A', 'CASH',
+                    '2026-12-20 17:00:00', 1000, ?, 'Lan')
+                """, seed.apartmentId(), seed.cashierId());
+        for (String[] day : new String[][] {{"2026-12-20", "0"}, {"2026-12-21", "1"}}) {
+            mvc.perform(get("/api/v1/receipts").param("fromDate", day[0]).param("toDate", day[0]))
+                    .andExpect(jsonPath("$.totalElements").value(Integer.parseInt(day[1])));
+        }
+        long id = db.queryForObject("SELECT id FROM receipts WHERE receipt_no = 'PT-202612-0777'", Long.class);
+        byte[] pdf = mvc.perform(get("/api/v1/receipts/" + id + "/pdf")).andReturn().getResponse().getContentAsByteArray();
+        assertThat(new com.lowagie.text.pdf.parser.PdfTextExtractor(new com.lowagie.text.pdf.PdfReader(pdf))
+                .getTextFromPage(1)).contains("Tiền mặt").doesNotContain("CASH");
+
+        db.update("""
+                INSERT INTO utility_bills(apartment_id, period, utility_type, provider, amount)
+                VALUES (?, '2026-12-01', 'ELECTRICITY', 'EVN', 90000)
+                """, seed.apartmentId());
+        mvc.perform(get("/api/v1/debts").param("apartmentCode", "P501").param("throughPeriod", "2026-12"))
+                .andExpect(jsonPath("$.items[1].label").value("Tiền điện - EVN"));
+    }
 }

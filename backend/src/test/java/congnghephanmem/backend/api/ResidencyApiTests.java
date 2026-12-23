@@ -6,6 +6,7 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.test.context.jdbc.Sql;
 import org.springframework.web.context.WebApplicationContext;
 
+import static org.assertj.core.api.Assertions.assertThat;
 import static org.springframework.security.test.web.servlet.setup.SecurityMockMvcConfigurers.springSecurity;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.*;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
@@ -14,6 +15,7 @@ import static org.springframework.test.web.servlet.setup.MockMvcBuilders.webAppC
 @Sql({"/staff-fixture.sql", "/residency-fixture.sql"})
 class ResidencyApiTests extends ApiIntegrationSupport {
     @Autowired WebApplicationContext context;
+    @Autowired jakarta.persistence.EntityManager em;
 
     /** Mọi request trong lớp này chạy với phiên của cán bộ ID 4 (staff-fixture.sql). */
     @BeforeEach
@@ -505,5 +507,85 @@ class ResidencyApiTests extends ApiIntegrationSupport {
                 .andExpect(jsonPath("$.residencyStatus").value("PERMANENT"));
         mvc.perform(get("/api/v1/residency-events?residentId=2&eventType=TEMPORARY"))
                 .andExpect(jsonPath("$.totalElements").value(1));
+    }
+
+    private org.springframework.test.web.servlet.ResultActions send(
+            org.springframework.test.web.servlet.request.MockHttpServletRequestBuilder request, String json)
+            throws Exception {
+        return mvc.perform(request.contentType("application/json").content(json));
+    }
+
+    private void sync() {
+        em.flush();
+        em.clear();
+    }
+
+    private String apartmentStatus(long apartment) {
+        sync();
+        return db.queryForObject("SELECT status FROM apartments WHERE id = ?", String.class, apartment);
+    }
+
+    @Test
+    void trimsApartmentCodeAndBookNumber() throws Exception {
+        send(post("/api/v1/apartments"), "{\"code\":\" X-01 \",\"floor\":3,\"area\":50,\"apartmentType\":\"1PN\"}")
+                .andExpect(jsonPath("$.code").value("X-01"));
+        send(patch("/api/v1/apartments/3"), "{\"code\":\" P602 \"}").andExpect(jsonPath("$.code").value("P602"));
+    }
+
+    @Test
+    void correctingCccdKeepsResidentAsRepresentative() throws Exception {
+        send(patch("/api/v1/residents/1"), "{\"cccd\":\"000000000009\"}").andExpect(status().isOk());
+        sync();
+        String move = "{\"eventType\":\"MOVE\",\"fromDate\":\"2026-12-01\",\"reason\":\"x\"%s}";
+        send(post("/api/v1/residents/1/residency-events"), move.formatted("")).andExpect(status().isBadRequest());
+    }
+
+    @Test
+    void movingRepresentativeAfterCccdCorrectionEndsOldTerm() throws Exception {
+        send(patch("/api/v1/residents/1"), "{\"cccd\":\"000000000009\"}").andExpect(status().isOk());
+        sync();
+        send(post("/api/v1/residents/1/residency-events"), """
+                {"eventType":"MOVE","fromDate":"2026-12-01","reason":"x","replacementRepresentative":
+                 {"residentName":"Binh","cccd":"000000000002","phone":"0900000002"}}""")
+                .andExpect(status().isCreated());
+        sync();
+        assertThat(db.queryForObject(
+                "SELECT resident_name FROM representative_history WHERE apartment_id = 1 AND end_date IS NULL",
+                String.class)).isEqualTo("Binh");
+    }
+
+    @Test
+    void rejectsOverlappingAbsencesButAllowsAdjacentOnes() throws Exception {
+        String absent = "{\"eventType\":\"ABSENT\",\"fromDate\":\"%s\",\"toDate\":\"%s\",\"reason\":\"x\"}";
+        var url = "/api/v1/residents/2/residency-events";
+        send(post(url), absent.formatted("2020-02-05", "2020-02-09")).andExpect(status().isBadRequest());
+        send(post(url), absent.formatted("2020-02-06", "2020-02-09")).andExpect(status().isCreated());
+        sync();
+        send(patch("/api/v1/residency-events/1"), "{\"toDate\":\"2020-02-06\"}").andExpect(status().isBadRequest());
+        send(patch("/api/v1/residency-events/1"), "{\"toDate\":\"2020-02-04\"}").andExpect(status().isOk());
+    }
+
+    @Test
+    void apartmentStatusFollowsOccupants() throws Exception {
+        send(post("/api/v1/apartments/3/household-books"), """
+                {"bookNo":"B-3","issuedOn":"2026-12-01","representative":
+                 {"residentName":"Binh","cccd":"000000000002","phone":"0900000002"}}""").andExpect(status().isCreated());
+        String to3 = "{\"eventType\":\"MOVE\",\"fromDate\":\"2026-12-02\",\"reason\":\"x\","
+                + "\"destinationApartmentId\":3,\"destinationRelationship\":\"HEAD\"}";
+        send(post("/api/v1/residents/2/residency-events"), to3).andExpect(status().isCreated());
+        assertThat(apartmentStatus(3)).isEqualTo("OCCUPIED");
+        assertThat(apartmentStatus(1)).isEqualTo("OCCUPIED");
+        send(post("/api/v1/residents/1/residency-events"),
+                "{\"eventType\":\"MOVE\",\"fromDate\":\"2026-12-02\",\"reason\":\"x\"}").andExpect(status().isCreated());
+        assertThat(apartmentStatus(1)).isEqualTo("VACANT");
+    }
+
+    @Test
+    void declarationPrintsStaffName() throws Exception {
+        byte[] pdf = mvc.perform(get("/api/v1/residency-events/1/declaration")).andExpect(status().isOk())
+                .andReturn().getResponse().getContentAsByteArray();
+        String text = new com.lowagie.text.pdf.parser.PdfTextExtractor(new com.lowagie.text.pdf.PdfReader(pdf))
+                .getTextFromPage(1);
+        assertThat(text).contains("Lan Nguyen");
     }
 }

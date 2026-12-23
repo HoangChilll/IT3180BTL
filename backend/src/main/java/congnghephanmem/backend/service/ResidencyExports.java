@@ -22,7 +22,8 @@ public final class ResidencyExports {
                 .body(bytes);
     }
 
-    public static ResponseEntity<byte[]> declaration(ResidencyEvent e, Resident r, Apartment a) {
+    public static ResponseEntity<byte[]> declaration(
+            ResidencyEvent e, Resident r, Apartment a, String recorderName) {
         var output = new ByteArrayOutputStream();
         try (var document = new Document(PageSize.A4, 50, 50, 55, 50)) {
             PdfWriter.getInstance(document, output);
@@ -52,7 +53,7 @@ public final class ResidencyExports {
                             "Ngày ghi nhận: "
                                     + VnTime.fromUtc(e.createdAt).toLocalDate()
                                     + "     Cán bộ ghi nhận: "
-                                    + e.recordedBy,
+                                    + recorderName,
                             body));
             document.add(new Paragraph("Người khai (ký và ghi rõ họ tên)", body));
         } catch (IOException ex) {
@@ -63,6 +64,7 @@ public final class ResidencyExports {
 
     public static ResponseEntity<byte[]> roster(
             java.time.LocalDate day,
+            java.util.Map<Long, String> staffNames,
             java.util.function.Consumer<
                             java.util.function.Consumer<
                                     congnghephanmem.backend.dto.response.RosterRowResponse>>
@@ -122,7 +124,7 @@ public final class ResidencyExports {
                                     e.fromDate(),
                                     e.toDate(),
                                     e.reason(),
-                                    e.recordedBy(),
+                                    staffNames.getOrDefault(e.recordedBy(), String.valueOf(e.recordedBy())),
                                     e.createdAt());
                     });
             for (var sheet : java.util.List.of(people, events)) {

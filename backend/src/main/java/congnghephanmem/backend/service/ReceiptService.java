@@ -15,6 +15,7 @@ import congnghephanmem.backend.entity.Receipt;
 import congnghephanmem.backend.entity.ReceiptItem;
 import congnghephanmem.backend.entity.ReceiptSequence;
 import congnghephanmem.backend.entity.UtilityBill;
+import congnghephanmem.backend.enums.UtilityType;
 import congnghephanmem.backend.exception.ApiException;
 import congnghephanmem.backend.repository.ApartmentRepository;
 import congnghephanmem.backend.repository.DonationCampaignRepository;
@@ -136,7 +137,7 @@ public class ReceiptService {
                     "UTILITY",
                     bill.id,
                     YearMonth.from(bill.period).toString(),
-                    bill.utilityType + " - " + bill.provider,
+                    utilityDescription(bill),
                     bill.amount,
                     bill.paidAmount,
                     outstanding,
@@ -308,7 +309,7 @@ public class ReceiptService {
         lines.add("Số phiếu: " + receipt.receiptNo());
         lines.add("Căn hộ: " + receipt.apartmentCode());
         lines.add("Người nộp: " + receipt.payerName());
-        lines.add("Hình thức: " + receipt.paymentMethod());
+        lines.add("Hình thức: " + ("CASH".equals(receipt.paymentMethod()) ? "Tiền mặt" : "Chuyển khoản"));
         lines.add("Thời gian: " + receipt.paymentDate().format(PRINT_TIME));
         lines.add("Thu ngân: " + receipt.cashierName());
         lines.add("------------------------------------------------------------");
@@ -327,9 +328,10 @@ public class ReceiptService {
         return vnDate.atStartOfDay(VN_ZONE).withZoneSameInstant(ZoneOffset.UTC).toLocalDateTime();
     }
 
+    /** Giây cuối của ngày. Cột datetime lưu đến giây; để phần lẻ .999999999 thì MySQL làm tròn sang ngày hôm sau. */
     public static LocalDateTime toUtcEndOfDay(LocalDate vnDate) {
         return vnDate.plusDays(1).atStartOfDay(VN_ZONE).withZoneSameInstant(ZoneOffset.UTC)
-                .toLocalDateTime().minusNanos(1);
+                .toLocalDateTime().minusSeconds(1);
     }
 
     public static OffsetDateTime toVnOffsetDateTime(LocalDateTime utcDateTime) {
@@ -384,7 +386,7 @@ public class ReceiptService {
                 utilityBillRepository.save(bill);
 
                 item.utilityBillId = bill.id;
-                item.description = bill.utilityType + " - " + bill.provider;
+                item.description = utilityDescription(bill);
                 item.period = bill.period;
                 item.provider = bill.provider;
             }
@@ -409,6 +411,10 @@ public class ReceiptService {
                     "sourceKind không hợp lệ: " + line.sourceKind());
         }
         return item;
+    }
+
+    private static String utilityDescription(UtilityBill bill) {
+        return UtilityType.valueOf(bill.utilityType).label() + " - " + bill.provider;
     }
 
     private String nextReceiptNo(YearMonth ym) {

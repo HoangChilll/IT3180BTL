@@ -25,6 +25,7 @@ public class ResidencyService {
     private final RepresentativeHistoryRepository representatives;
     private final ResidentRepository residents;
     private final ResidencyEventRepository events;
+    private final UserRepository users;
     private final CurrentStaff currentStaff;
 
     public ResidencyService(
@@ -34,6 +35,7 @@ public class ResidencyService {
             RepresentativeHistoryRepository representatives,
             ResidentRepository residents,
             ResidencyEventRepository events,
+            UserRepository users,
             CurrentStaff currentStaff) {
         this.apartments = apartments;
         this.books = books;
@@ -41,11 +43,11 @@ public class ResidencyService {
         this.representatives = representatives;
         this.residents = residents;
         this.events = events;
+        this.users = users;
         this.currentStaff = currentStaff;
     }
 
-    private ApartmentSummaryResponse row(Apartment a) {
-        var day = VnTime.today();
+    private static ApartmentSummaryResponse row(Apartment a, String representative, long occupants) {
         return new ApartmentSummaryResponse(
                 a.id,
                 a.code,
@@ -53,8 +55,8 @@ public class ResidencyService {
                 a.area,
                 a.apartmentType,
                 a.status,
-                representatives.at(a.id, day).map(r -> r.residentName).orElse(null),
-                members.countAt(a.id, day));
+                representative,
+                occupants);
     }
 
     @Transactional(readOnly = true)
@@ -64,16 +66,21 @@ public class ResidencyService {
                         .and(Filters.equal("floor", query.floor()))
                         .and(Filters.equal("apartmentType", query.apartmentType()))
                         .and(Filters.equal("status", query.status()));
-        return ApiPage.of(
-                apartments
-                        .findAll(filter, ApiPage.request(query.page(), query.size(), "code"))
-                        .map(this::row));
+        var page = apartments.findAll(filter, ApiPage.request(query.page(), query.size(), "code"));
+        // Lấy đại diện và số người của cả trang trong hai truy vấn, thay vì hai truy vấn cho mỗi căn.
+        var day = VnTime.today();
+        var ids = page.map(a -> a.id).getContent();
+        var names = new HashMap<Long, String>();
+        for (var rep : representatives.atAll(ids, day)) names.putIfAbsent(rep.apartmentId, rep.residentName);
+        var counts = new HashMap<Long, Long>();
+        for (var row : members.countAtAll(ids, day)) counts.put(row.getApartmentId(), row.getTotal());
+        return ApiPage.of(page.map(a -> row(a, names.get(a.id), counts.getOrDefault(a.id, 0L))));
     }
 
     public ApartmentResponse apartment(long id) {
         var a = apartments.findById(id)
                 .orElseThrow(() -> new ResourceNotFoundException("Apartment", id));
-        var row = row(a);
+        var day = VnTime.today();
         return new ApartmentResponse(
                 a.id,
                 a.code,
@@ -81,8 +88,8 @@ public class ResidencyService {
                 a.area,
                 a.apartmentType,
                 a.status,
-                row.representativeName(),
-                row.residentCount(),
+                representatives.at(a.id, day).map(r -> r.residentName).orElse(null),
+                members.countAt(a.id, day),
                 a.notes,
                 VnTime.fromUtc(a.createdAt));
     }
@@ -91,7 +98,7 @@ public class ResidencyService {
         var a = new Apartment();
         a.status = "VACANT";
         a.createdAt = VnTime.nowUtc();
-        a.code = input.code();
+        a.code = input.code().strip();
         a.floor = input.floor();
         a.area = input.area();
         a.apartmentType = input.apartmentType();
@@ -103,7 +110,7 @@ public class ResidencyService {
     public ApartmentResponse editApartment(long id, UpdateApartmentRequest input) {
         var a = apartments.findById(id)
                 .orElseThrow(() -> new ResourceNotFoundException("Apartment", id));
-        if (input.code != null) a.code = input.code;
+        if (input.code != null) a.code = input.code.strip();
         if (input.floor != null) a.floor = input.floor;
         if (input.area != null) a.area = input.area;
         if (input.apartmentType != null) a.apartmentType = input.apartmentType;
@@ -173,7 +180,7 @@ public class ResidencyService {
             throw new InvalidRequestException("overlapping household books");
         var b = new HouseholdBook();
         b.apartmentId = apartment;
-        b.bookNo = number;
+        b.bookNo = number.strip();
         b.issuedOn = day;
         b.sourceBookId = source;
         b.createdBy = actor;
@@ -213,7 +220,7 @@ public class ResidencyService {
                 .orElseThrow(() -> new ResourceNotFoundException("Household book", id));
         apartments.lockById(b.apartmentId)
                 .orElseThrow(() -> new ResourceNotFoundException("Apartment", b.apartmentId));
-        if (input.bookNo != null) b.bookNo = input.bookNo;
+        if (input.bookNo != null) b.bookNo = input.bookNo.strip();
         if (input.issuedOn != null) {
             var next = input.issuedOn;
             if (members.existsByHouseholdBookIdAndFromDateBefore(id, next))
@@ -374,6 +381,8 @@ public class ResidencyService {
             cards.add(r.cccd);
         }
         handleDeparture(source, day, cards, input.replacementRepresentative(), user);
+        refreshOccupancy(source.apartmentId);
+        refreshOccupancy(target);
         return new SplitHouseholdResponse(id, dest.id, target, day, moved);
     }
 
@@ -440,6 +449,7 @@ public class ResidencyService {
         long user = actor();
         var m = join(id, r, day, r.relationship, user);
         recordTemporaryEntry(r, day, user);
+        refreshOccupancy(b.apartmentId);
         return new AddMemberResponse(
                 id,
                 new MemberResponse(m.id, r.id, r.fullName, m.relationship, day, null),
@@ -449,6 +459,11 @@ public class ResidencyService {
     public ResidentResponse editResident(long id, UpdateResidentRequest input) {
         var r = residents.lockById(id)
                 .orElseThrow(() -> new ResourceNotFoundException("Resident", id));
+        // Người đại diện nhận diện bằng CCCD, nên sửa CCCD hoặc họ tên phải sửa cả bản ghi đại diện đang hiệu lực.
+        for (var rep : representatives.findByCccdAndEndDateIsNull(r.cccd)) {
+            if (input.fullName != null) rep.residentName = input.fullName;
+            if (input.cccd != null) rep.cccd = input.cccd;
+        }
         if (input.fullName != null) r.fullName = input.fullName;
         if (input.cccd != null) r.cccd = input.cccd;
         if (input.dob != null) r.dob = input.dob;
@@ -507,7 +522,9 @@ public class ResidencyService {
                 join(dest.id, r, day, input.destinationRelationship(), event.recordedBy);
                 recordTemporaryEntry(r, day, event.recordedBy);
                 event.destinationApartmentId = target;
+                refreshOccupancy(target);
             } else r.residencyStatus = "MOVED_OUT";
+            refreshOccupancy(b.apartmentId);
         } else {
             if ((input.destinationApartmentId() != null)
                     || (input.destinationRelationship() != null)
@@ -517,6 +534,7 @@ public class ResidencyService {
                 event.toDate = input.toDate();
                 if (event.toDate.isBefore(day)) throw new InvalidRequestException("toDate");
             }
+            if (type.equals("ABSENT")) requireNoOverlappingAbsence(event);
         }
         return ResidencyEventResponse.of(events.save(event));
     }
@@ -553,6 +571,7 @@ public class ResidencyService {
         if (e.eventType.equals("MOVE") || end.isBefore(e.fromDate))
             throw new InvalidRequestException("toDate");
         e.toDate = end;
+        if (e.eventType.equals("ABSENT")) requireNoOverlappingAbsence(e);
         return ResidencyEventResponse.of(e);
     }
 
@@ -566,7 +585,14 @@ public class ResidencyService {
                 residents.findById(e.residentId)
                         .orElseThrow(() -> new ResourceNotFoundException("Resident", e.residentId)),
                 apartments.findById(e.apartmentId)
-                        .orElseThrow(() -> new ResourceNotFoundException("Apartment", e.apartmentId)));
+                        .orElseThrow(() -> new ResourceNotFoundException("Apartment", e.apartmentId)),
+                staffNames().getOrDefault(e.recordedBy, String.valueOf(e.recordedBy)));
+    }
+
+    private Map<Long, String> staffNames() {
+        var names = new HashMap<Long, String>();
+        for (var user : users.findAll()) names.put(user.id, user.fullName);
+        return names;
     }
 
     private org.springframework.data.domain.Page<RosterRowResponse> rosterPage(
@@ -618,6 +644,7 @@ public class ResidencyService {
         if (!"xlsx".equals(format)) throw new InvalidRequestException("format");
         return ResidencyExports.roster(
                 day,
+                staffNames(),
                 consumer -> {
                     var request = ApiPage.request(0, 500, "id");
                     while (true) {
@@ -639,6 +666,21 @@ public class ResidencyService {
                         r.id, "TEMPORARY", day)
                 .filter(stay -> stay.toDate != null && stay.toDate.isBefore(day))
                 .ifPresent(stay -> r.residencyStatus = "PERMANENT");
+    }
+
+    /** Một cư dân không thể có hai đợt tạm vắng trùng ngày tại cùng căn hộ. */
+    private void requireNoOverlappingAbsence(ResidencyEvent absence) {
+        long self = absence.id == null ? -1 : absence.id;
+        if (events.overlapsAbsence(
+                absence.residentId, absence.apartmentId, absence.fromDate, absence.toDate, self))
+            throw new InvalidRequestException("overlapping absences");
+    }
+
+    /** Căn hộ có người đang ở thì là {@code OCCUPIED}, người cuối cùng rời đi thì về {@code VACANT}. */
+    private void refreshOccupancy(long apartmentId) {
+        var apartment = apartments.lockById(apartmentId)
+                .orElseThrow(() -> new ResourceNotFoundException("Apartment", apartmentId));
+        apartment.status = members.hasActiveMember(apartmentId) ? "OCCUPIED" : "VACANT";
     }
 
     private void recordTemporaryEntry(Resident r, LocalDate day, long actor) {
