@@ -1,7 +1,7 @@
 import React, { useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { Eye, FileText, Search } from 'lucide-react';
-import { collectionsService } from '@/services/collectionsService';
+import { collectionsApi } from '@/features/collections/api';
 import type { ReceiptDetail, ReceiptRow } from '@/types/api';
 import { PAYMENT_METHOD_LABELS, SOURCE_KIND_LABELS } from '@/lib/labels';
 import { formatDateTime, formatPeriod, formatVND } from '@/lib/format';
@@ -27,7 +27,7 @@ export const ReceiptsPage: React.FC = () => {
   const { data: receiptsPage, isLoading } = useQuery({
     queryKey: ['receipts', { receiptNo, apartmentId, fromDate, toDate, page, size }],
     queryFn: () =>
-      collectionsService.getReceipts({
+      collectionsApi.getReceipts({
         receiptNo: receiptNo || undefined,
         apartmentId: apartmentId ? Number(apartmentId) : undefined,
         fromDate: fromDate || undefined,
@@ -38,12 +38,12 @@ export const ReceiptsPage: React.FC = () => {
   });
 
   const openDetail = async (row: ReceiptRow) => {
-    const res = await collectionsService.getReceiptDetail(row.id);
+    const res = await collectionsApi.getReceiptDetail(row.id);
     setDetail(res);
   };
 
   const openPdf = async (row: { id: number; receiptNo: string; apartmentCode: string }) => {
-    const blob = await collectionsService.getReceiptPdf(row.id);
+    const blob = await collectionsApi.getReceiptPdf(row.id);
     setPdfTitle(`Phiếu thu ${row.receiptNo} · Căn ${row.apartmentCode}`);
     setPdfFile(`${row.receiptNo}.pdf`);
     setPdfBlob(blob);

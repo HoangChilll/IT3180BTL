@@ -11,8 +11,8 @@ import {
   Search,
   Trash2,
 } from 'lucide-react';
-import { collectionsService } from '@/services/collectionsService';
 import { billingApi } from '@/features/billing/api';
+import { collectionsApi } from '@/features/collections/api';
 import { AppApiError, isMockEnabled } from '@/lib/axios';
 import type { DebtSummary, PaymentLineInput, PaymentMethod, ReceiptDetail } from '@/types/api';
 import { PAYMENT_STATUS_LABELS, SOURCE_KIND_LABELS } from '@/lib/labels';
@@ -92,7 +92,7 @@ export const CollectionCounterPage: React.FC = () => {
     setRetryableError(null);
     setConflict409(null);
     try {
-      const res = await collectionsService.getDebts({
+      const res = await collectionsApi.getDebts({
         apartmentCode: codeToQuery,
         throughPeriod,
       });
@@ -187,7 +187,7 @@ export const CollectionCounterPage: React.FC = () => {
     const keyToUse = idempotencyKey;
 
     try {
-      const { receipt, isReplay } = await collectionsService.createReceipt(
+      const { receipt, isReplay } = await collectionsApi.createReceipt(
         {
           apartmentId: debt.apartmentId,
           payerName: payerName.trim(),
@@ -212,7 +212,7 @@ export const CollectionCounterPage: React.FC = () => {
 
       // Tiền đã thu xong. Lỗi tải PDF không được báo thành lỗi giao dịch: chỉ nhắc in lại ở trang Tra cứu.
       try {
-        setPdfBlob(await collectionsService.getReceiptPdf(receipt.id));
+        setPdfBlob(await collectionsApi.getReceiptPdf(receipt.id));
       } catch {
         toast.warning('Phiếu đã lập nhưng chưa tải được PDF', `Mở "Tra cứu phiếu thu" để in lại ${receipt.receiptNo}.`);
       }
