@@ -1,7 +1,7 @@
 import React, { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { AlertCircle, Check, KeyRound, Lock, Moon, ShieldCheck } from 'lucide-react';
-import { authService } from '@/services/authService';
+import { authApi } from '@/features/auth/api';
 import { AppApiError } from '@/lib/axios';
 import { useRole } from '@/context/RoleContext';
 import { toast } from '@/lib/toast';
@@ -29,7 +29,7 @@ export const LoginPage: React.FC = () => {
     setIsLocked(false);
     setLoading(true);
     try {
-      const session = await authService.login({ username, password });
+      const session = await authApi.login({ username, password });
       setSession(session);
       toast.success('Đăng nhập thành công', `Xin chào ${session.fullName}`);
       navigate(session.roleCode === 'CASHIER' ? '/collections/counter' : '/', { replace: true });

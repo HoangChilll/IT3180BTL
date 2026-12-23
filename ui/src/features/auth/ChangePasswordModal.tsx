@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { authService } from '@/services/authService';
+import { authApi } from '@/features/auth/api';
 import { AppApiError } from '@/lib/axios';
 import { useRole } from '@/context/RoleContext';
 import { Modal } from '@/components/ui/Modal';
@@ -32,7 +32,7 @@ export const ChangePasswordModal: React.FC<ChangePasswordModalProps> = ({ open, 
 
     setSubmitting(true);
     try {
-      await authService.changePassword(session?.username ?? 'admin.quan', {
+      await authApi.changePassword(session?.username ?? 'admin.quan', {
         oldPassword,
         newPassword,
       });
