@@ -20,7 +20,7 @@ import {
 } from 'recharts';
 import { residencyService } from '@/services/residencyService';
 import { billingApi } from '@/features/billing/api';
-import { collectionsService } from '@/services/collectionsService';
+import { reportsApi } from '@/features/reports/api';
 import { currentYearMonth, formatPeriod, formatVND, monthsBefore } from '@/lib/format';
 import { BALANCE_STATUS_LABELS } from '@/lib/labels';
 import { Badge } from '@/components/ui/Badge';
@@ -54,7 +54,7 @@ export const DashboardPage: React.FC = () => {
   const { data: collectionReport } = useQuery({
     queryKey: ['dashboard', 'collections', period],
     queryFn: () =>
-      collectionsService.getCollectionReport({
+      reportsApi.getCollectionReport({
         fromPeriod: monthsBefore(period, 4),
         toPeriod: period,
         groupBy: 'month',
@@ -66,7 +66,7 @@ export const DashboardPage: React.FC = () => {
     queryKey: ['dashboard', 'balances', period],
     queryFn: () =>
       fetchAllPages(async (page, size) =>
-        (await collectionsService.getApartmentBalances({ period, page, size })).rows,
+        (await reportsApi.getApartmentBalances({ period, page, size })).rows,
       ),
     enabled: mayViewReports,
   });
