@@ -21,7 +21,7 @@ import {
   Zap,
 } from 'lucide-react';
 import { canOpen, type PagePath } from '@/lib/permissions';
-import { useRole } from '@/context/RoleContext';
+import { useRole } from '@/features/staff/RoleContext';
 
 interface NavItem {
   label: string;

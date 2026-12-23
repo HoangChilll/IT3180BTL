@@ -2,10 +2,10 @@ import React, { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { Database, KeyRound, LogOut, Menu, Search, UserCog, Wifi } from 'lucide-react';
 import { ROLE_LABELS } from '@/lib/labels';
-import { useRole } from '@/context/RoleContext';
+import { useRole } from '@/features/staff/RoleContext';
 import type { RoleCode } from '@/types/api';
 import { residencyApi } from '@/features/residency/api';
-import { ChangePasswordModal } from '@/features/auth/ChangePasswordModal';
+import { ChangePasswordModal } from '@/features/staff/ChangePasswordModal';
 import { toast } from '@/lib/toast';
 
 function initials(name: string): string {

@@ -24,7 +24,7 @@ import { reportsApi } from '@/features/reports/api';
 import { currentYearMonth, formatPeriod, formatVND, monthsBefore } from '@/lib/format';
 import { BALANCE_STATUS_LABELS } from '@/lib/labels';
 import { Badge } from '@/components/ui/Badge';
-import { useRole } from '@/context/RoleContext';
+import { useRole } from '@/features/staff/RoleContext';
 import { fetchAllPages } from '@/lib/fetchAllPages';
 import { canCollect, canViewReports } from '@/lib/permissions';
 

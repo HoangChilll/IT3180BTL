@@ -2,7 +2,7 @@ import React, { createContext, useContext, useEffect, useState } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
 import type { RoleCode, SessionDTO } from '@/types/api';
 import { isMockEnabled, onSessionExpired, setMockEnabled } from '@/lib/axios';
-import { authApi } from '@/features/auth/api';
+import { authApi } from '@/features/staff/api';
 import { toast } from '@/lib/toast';
 
 interface RoleContextValue {

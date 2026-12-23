@@ -1,7 +1,7 @@
 import React, { useState } from 'react';
-import { authApi } from '@/features/auth/api';
+import { authApi } from '@/features/staff/api';
 import { AppApiError } from '@/lib/axios';
-import { useRole } from '@/context/RoleContext';
+import { useRole } from '@/features/staff/RoleContext';
 import { Modal } from '@/components/ui/Modal';
 import { toast } from '@/lib/toast';
 

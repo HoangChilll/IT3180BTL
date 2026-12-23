@@ -1,9 +1,9 @@
 import React, { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { AlertCircle, Check, KeyRound, Lock, Moon, ShieldCheck } from 'lucide-react';
-import { authApi } from '@/features/auth/api';
+import { authApi } from '@/features/staff/api';
 import { AppApiError } from '@/lib/axios';
-import { useRole } from '@/context/RoleContext';
+import { useRole } from '@/features/staff/RoleContext';
 import { toast } from '@/lib/toast';
 
 const QUICK_ACCOUNTS = [

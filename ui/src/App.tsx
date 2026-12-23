@@ -1,19 +1,19 @@
 import React, { lazy } from 'react';
 import { BrowserRouter, Link, Navigate, Route, Routes } from 'react-router-dom';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import { RoleProvider } from '@/context/RoleContext';
+import { RoleProvider } from '@/features/staff/RoleContext';
 import { ROLE_LABELS } from '@/lib/labels';
 import { canOpen, type PagePath } from '@/lib/permissions';
 import { ToastContainer } from '@/lib/toast';
 import { AppLayout } from '@/components/layout/AppLayout';
-import { LoginPage } from '@/features/auth/LoginPage';
-import { useRole } from '@/context/RoleContext';
+import { LoginPage } from '@/features/staff/LoginPage';
+import { useRole } from '@/features/staff/RoleContext';
 
 // Dashboard
 const DashboardPage = lazy(() => import('@/features/dashboard/DashboardPage').then((m) => ({ default: m.DashboardPage })));
 
 // Phân hệ 1 · Quản trị & Dân cư (A01–A26)
-const StaffUsersPage = lazy(() => import('@/features/admin/StaffUsersPage').then((m) => ({ default: m.StaffUsersPage })));
+const StaffUsersPage = lazy(() => import('@/features/staff/StaffUsersPage').then((m) => ({ default: m.StaffUsersPage })));
 const ApartmentsPage = lazy(() => import('@/features/residency/ApartmentsPage').then((m) => ({ default: m.ApartmentsPage })));
 const ApartmentDetailPage = lazy(() => import('@/features/residency/ApartmentDetailPage').then((m) => ({ default: m.ApartmentDetailPage })));
 const ResidentsPage = lazy(() => import('@/features/residency/ResidentsPage').then((m) => ({ default: m.ResidentsPage })));
