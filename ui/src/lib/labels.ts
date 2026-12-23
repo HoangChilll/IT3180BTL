@@ -8,7 +8,7 @@ import type {
   VehicleType,
 } from '@/features/billing/types';
 import type { PaymentMethod, SourceKind } from '@/features/collection/types';
-import type { Audience, BalanceStatus } from '@/features/report/types';
+import type { BalanceStatus } from '@/features/report/types';
 import type {
   ApartmentStatus,
   ApartmentType,
@@ -133,9 +133,4 @@ export const SOURCE_KIND_LABELS: Record<SourceKind, EnumMeta> = {
 export const PAYMENT_METHOD_LABELS: Record<PaymentMethod, string> = {
   CASH: 'Tiền mặt',
   BANK_TRANSFER: 'Chuyển khoản',
-};
-
-export const AUDIENCE_LABELS: Record<Audience, string> = {
-  internal: 'Nội bộ (đầy đủ)',
-  bulletin: 'Bảng tin công khai',
 };

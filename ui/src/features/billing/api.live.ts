@@ -53,12 +53,6 @@ export const billingLive = {
     return data;
   },
 
-  // B04 · GET /donation-campaigns/{id}
-  async getCampaignDetail(id: Id): Promise<Campaign> {
-    const { data } = await apiClient.get<Campaign>(`/donation-campaigns/${id}`);
-    return data;
-  },
-
   // B05 · POST /donation-campaigns
   async createCampaign(payload: CreateCampaign): Promise<Campaign> {
     const { data } = await apiClient.post<Campaign>('/donation-campaigns', payload);
@@ -118,12 +112,6 @@ export const vehicleUtilityLive = {
     return data;
   },
 
-  // V2-B03 · GET /vehicles/{id}
-  async getVehicleDetail(id: Id): Promise<VehicleDetail> {
-    const { data } = await apiClient.get<VehicleDetail>(`/vehicles/${id}`);
-    return data;
-  },
-
   // V2-B04 · PATCH /vehicles/{id}
   async updateVehicle(id: Id, payload: UpdateVehicle): Promise<VehicleDetail> {
     const { data } = await apiClient.patch<VehicleDetail>(`/vehicles/${id}`, payload);
@@ -143,12 +131,6 @@ export const vehicleUtilityLive = {
   // V2-B06 · POST /utility-bills
   async createUtilityBill(payload: CreateUtility): Promise<UtilityDetail> {
     const { data } = await apiClient.post<UtilityDetail>('/utility-bills', payload);
-    return data;
-  },
-
-  // V2-B07 · GET /utility-bills/{id}
-  async getUtilityBillDetail(id: Id): Promise<UtilityDetail> {
-    const { data } = await apiClient.get<UtilityDetail>(`/utility-bills/${id}`);
     return data;
   },
 

@@ -8,7 +8,6 @@ export type ISODate = string;
 export type YearMonth = string;
 /** Dạng YYYY-MM-DDTHH:mm:ss+07:00, ví dụ: "2026-12-08T10:30:00+07:00" */
 export type ISODateTime = string;
-export type PdfFormat = 'pdf';
 
 export interface Page<T> {
   items: T[];

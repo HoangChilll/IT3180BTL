@@ -121,14 +121,6 @@ export const billingMock: typeof billingLive = {
     return paginate(list, query.page, query.size);
   },
 
-  // B04 · GET /donation-campaigns/{id}
-  async getCampaignDetail(id: Id): Promise<Campaign> {
-    await delay();
-    const found = mockDb.campaigns.find((c) => c.id === id);
-    if (!found) throw new AppApiError(404, 'CAMPAIGN_NOT_FOUND', 'Không tìm thấy đợt đóng góp.');
-    return { ...found };
-  },
-
   // B05 · POST /donation-campaigns
   async createCampaign(payload: CreateCampaign): Promise<Campaign> {
     await delay();
@@ -296,14 +288,6 @@ export const vehicleUtilityMock: typeof vehicleUtilityLive = {
     return created;
   },
 
-  // V2-B03 · GET /vehicles/{id}
-  async getVehicleDetail(id: Id): Promise<VehicleDetail> {
-    await delay();
-    const v = mockDb.vehicles.find((x) => x.id === id);
-    if (!v) throw new AppApiError(404, 'VEHICLE_NOT_FOUND', 'Không tìm thấy hồ sơ xe.');
-    return { ...v };
-  },
-
   // V2-B04 · PATCH /vehicles/{id}
   async updateVehicle(id: Id, payload: UpdateVehicle): Promise<VehicleDetail> {
     await delay();
@@ -360,14 +344,6 @@ export const vehicleUtilityMock: typeof vehicleUtilityLive = {
     };
     mockDb.utilityBills.unshift(created);
     return created;
-  },
-
-  // V2-B07 · GET /utility-bills/{id}
-  async getUtilityBillDetail(id: Id): Promise<UtilityDetail> {
-    await delay();
-    const u = mockDb.utilityBills.find((x) => x.id === id);
-    if (!u) throw new AppApiError(404, 'UTILITY_NOT_FOUND', 'Không tìm thấy hóa đơn thu hộ.');
-    return { ...u };
   },
 
   // V2-B08 · PATCH /utility-bills/{id}
