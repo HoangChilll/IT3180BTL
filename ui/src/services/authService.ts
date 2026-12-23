@@ -1,6 +1,6 @@
 import { apiClient, AppApiError, isMockEnabled } from '@/lib/axios';
 import { nowISODateTime } from '@/lib/format';
-import { mockDb } from '@/services/mock/db';
+import { mockDb } from '@/mock/db';
 import type { ChangePasswordCommand, LoginCommand, SessionDTO } from '@/types/api';
 
 const delay = (ms = 220) => new Promise((r) => setTimeout(r, ms));

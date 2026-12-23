@@ -1,7 +1,7 @@
 import { apiClient, AppApiError, fetchBinaryBlob, isMockEnabled } from '@/lib/axios';
 import { formatDateTime, formatVND, nowISODateTime, todayISO } from '@/lib/format';
-import { createMockExcelBlob, createMockPdfBlob } from '@/services/mock/blobHelper';
-import { mockDb, paginate } from '@/services/mock/db';
+import { createMockExcelBlob, createMockPdfBlob } from '@/mock/files';
+import { mockDb, paginate } from '@/mock/db';
 import type {
   BalanceReportQuery,
   BalanceResult,

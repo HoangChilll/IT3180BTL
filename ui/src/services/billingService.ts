@@ -1,6 +1,6 @@
 import { apiClient, AppApiError, isMockEnabled } from '@/lib/axios';
 import { nowISODateTime } from '@/lib/format';
-import { mockDb, paginate } from '@/services/mock/db';
+import { mockDb, paginate } from '@/mock/db';
 import type {
   Campaign,
   CampaignListQuery,
