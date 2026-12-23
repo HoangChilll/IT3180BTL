@@ -7,6 +7,7 @@ Nên đọc phần 1 đến 3 trước, sau đó chọn luồng mình quan tâm 
 - [1. Hệ thống làm gì](#1-hệ-thống-làm-gì)
 - [2. Dữ liệu liên hệ với nhau ra sao](#2-dữ-liệu-liên-hệ-với-nhau-ra-sao)
 - [3. Một yêu cầu đi qua code thế nào](#3-một-yêu-cầu-đi-qua-code-thế-nào)
+- [4. Năm luồng quan trọng](#4-năm-luồng-quan-trọng)
 
 ## 1. Hệ thống làm gì
 
@@ -101,3 +102,129 @@ sequenceDiagram
 Service trả về **DTO** (`ApartmentResponse`), không trả entity. Entity phản ánh bảng, DTO phản ánh những gì client được thấy, nên cột nhạy cảm như `password_hash` không lọt ra ngoài.
 
 **Khi có lỗi,** service ném `ApiException` với mã HTTP, mã lỗi và câu thông báo. [`ApiExceptionHandler`](../backend/src/main/java/congnghephanmem/backend/common/error/ApiExceptionHandler.java) đổi nó thành JSON `{code, message, statusCode}`. Ở giao diện, [`lib/axios.ts`](../ui/src/lib/axios.ts) đọc JSON này và hiện thông báo. Vì vậy trong controller không có `try/catch`.
+
+## 4. Năm luồng quan trọng
+
+### 4.1 Đăng nhập và kiểm tra quyền
+
+Đọc: [`AuthController.login`](../backend/src/main/java/congnghephanmem/backend/staff/AuthController.java) → [`AuthService.authenticate`](../backend/src/main/java/congnghephanmem/backend/staff/AuthService.java) → [`StaffSessionFilter`](../backend/src/main/java/congnghephanmem/backend/security/StaffSessionFilter.java) → [`SecurityConfig`](../backend/src/main/java/congnghephanmem/backend/security/SecurityConfig.java).
+
+`authenticate` làm lần lượt:
+
+1. Tìm và **khóa dòng** của người dùng, để hai lần đăng nhập đồng thời không đếm sai số lần nhập sai.
+2. Tài khoản bị quản trị khóa (`LOCKED`) thì từ chối.
+3. Đang bị khóa tạm (`lockedUntil`) thì từ chối kèm số phút còn lại; hết hạn thì xóa bộ đếm.
+4. Mật khẩu sai thì tăng bộ đếm; lần thứ 5 khóa tạm 15 phút.
+5. Mật khẩu đúng thì xóa bộ đếm và ghi giờ đăng nhập.
+
+Đăng nhập xong, máy chủ giữ phiên, trình duyệt chỉ giữ cookie `BLUEMOON_SESSION`. Từ đó **mỗi yêu cầu** đều qua hai cửa:
+
+- `StaffSessionFilter` đọc lại người dùng từ bảng `users`. Tài khoản bị khóa hoặc mật khẩu đã đổi thì phiên bị hủy ngay, không phải chờ hết hạn.
+- `SecurityConfig` so đường dẫn với vai trò. Dòng cuối là `.anyRequest().denyAll()`: API quên khai báo quyền thì bị chặn, không bị hở.
+
+**Chỗ dễ hiểu sai.** `AuthService` có `noRollbackFor = ApiException.class`. Bình thường, ném lỗi thì mọi thay đổi trong giao dịch bị hủy. Ở đây bộ đếm nhập sai phải được lưu dù yêu cầu trả lỗi, nếu không sẽ không bao giờ đếm tới 5.
+
+`permissions.ts` ở giao diện chỉ để ẩn menu và nút. Người dùng có thể sửa code trong trình duyệt, nên việc chặn thật luôn ở backend.
+
+### 4.2 Lập hóa đơn cho cả tòa nhà
+
+Đọc: [`InvoiceService.generateInvoices`](../backend/src/main/java/congnghephanmem/backend/billing/InvoiceService.java).
+
+```mermaid
+flowchart TD
+    A[Khóa tất cả căn hộ theo thứ tự id] --> B[Đọc hóa đơn đã có của kỳ]
+    B --> C[Đếm xe gửi trong kỳ theo căn]
+    C --> D{Với từng căn<br/>và từng loại phí}
+    D -->|Đã có hóa đơn| E[Bỏ qua, tăng skippedCount]
+    D -->|Chưa có| F[linesFor: tính các dòng tiền]
+    F -->|Không có dòng nào| D
+    F -->|Có dòng| G[insertInvoice: lưu hóa đơn và các dòng]
+    G --> D
+    E --> D
+```
+
+Công thức mỗi dòng: **số lượng × đơn giá**, làm tròn đến đồng. Ví dụ căn P501 trong dữ liệu mẫu, rộng 75,5 m², có 2 xe máy và 1 ô tô:
+
+| Hóa đơn | Cách tính | Số tiền |
+| --- | --- | ---: |
+| Dịch vụ 11/2026 | 75,5 × 10.000 | 755.000 |
+| Dịch vụ 12/2026 | 75,5 × 11.000 | 830.500 |
+| Quản lý 12/2026 | 75,5 × 7.000 | 528.500 |
+| Gửi xe 12/2026 | 2 × 70.000 + 1 × 1.200.000 | 1.340.000 |
+
+Hai tháng có tiền dịch vụ khác nhau vì đơn giá mới có hiệu lực từ 01/12. `ratesEffectiveOn` lấy đơn giá **mới nhất có hiệu lực trước hoặc đúng ngày đầu kỳ**.
+
+- **Lập lại an toàn.** Bấm hai lần không sinh hóa đơn trùng: lần sau bỏ qua những gì đã có. MySQL cũng chặn bằng khóa duy nhất (căn hộ, kỳ, loại phí).
+- **Được ăn cả, ngã về không.** Thiếu một đơn giá cần dùng thì ném lỗi và cả giao dịch bị hủy, không có chuyện lập được nửa tòa nhà.
+- **Chụp lại số liệu.** Hóa đơn lưu diện tích (`areaSnapshot`), dòng hóa đơn lưu đơn giá. Sau này sửa diện tích căn hộ, hóa đơn cũ không đổi.
+
+### 4.3 Thu tiền và chống thu trùng
+
+Đây là phần khó nhất và đáng đọc kỹ nhất. Đọc: [`CollectionCounterPage.tsx`](../ui/src/features/collections/CollectionCounterPage.tsx) → [`ReceiptController.createReceipt`](../backend/src/main/java/congnghephanmem/backend/collection/ReceiptController.java) → [`ReceiptService`](../backend/src/main/java/congnghephanmem/backend/collection/ReceiptService.java).
+
+**Bài toán:** thủ quỹ bấm "Thu tiền", mạng đứt trước khi có phản hồi. Tiền đã ghi hay chưa? Bấm lại thì có bị thu hai lần không?
+
+**Cách giải:** giao diện sinh một mã giao dịch (UUID) cho mỗi lần thu và gửi trong header `Idempotency-Key`. Khi thử lại, nó gửi **đúng mã cũ**.
+
+```mermaid
+sequenceDiagram
+    participant U as Quầy thu
+    participant S as ReceiptService
+    participant D as MySQL
+    U->>S: Thu 328.500, mã K1
+    S->>D: Lưu phiếu, cộng số đã nộp
+    S--xU: Mạng đứt, không nhận được phản hồi
+    U->>S: Thử lại, vẫn mã K1
+    S->>D: Tìm phiếu có mã K1
+    D-->>S: Đã có
+    S-->>U: 200, trả lại phiếu cũ, không thu thêm
+```
+
+| Tình huống | Kết quả |
+| --- | --- |
+| Mã mới | `201`, lập phiếu |
+| Mã cũ, nội dung giống | `200`, trả phiếu đã lập |
+| Mã cũ, nội dung khác | `409 IDEMPOTENCY_CONFLICT` |
+| Thu nhiều hơn số còn nợ | `409 OVERPAYMENT` |
+
+`createReceiptTx` làm trong **một giao dịch**:
+
+1. `ReceiptValidator` kiểm tra mã và dữ liệu gửi lên.
+2. Tìm phiếu đã có cùng mã (bảng trên).
+3. Sắp xếp các khoản theo loại và id, rồi gọi `collect` cho từng khoản.
+4. `collect` chuyển sang `payInvoice`, `payUtilityBill` hoặc `donate`: khóa dòng, kiểm tra thuộc đúng căn hộ và không thu quá, rồi cộng `paidAmount`.
+5. `nextReceiptNo` khóa bộ đếm của tháng và cấp số dạng `PT-202612-0005`.
+6. Lưu phiếu và các dòng.
+
+**Vì sao phải sắp xếp ở bước 3?** Hai quầy cùng thu hóa đơn 1 và 2. Nếu quầy A khóa 1 rồi chờ 2, quầy B khóa 2 rồi chờ 1, cả hai chờ nhau mãi (deadlock). Khóa theo cùng một thứ tự làm giảm hẳn khả năng này.
+
+**Vì sao `createReceipt` thử lại một lần?** Hai yêu cầu cùng mã đến gần như đồng thời thì cả hai đều chưa thấy phiếu cũ. Yêu cầu chậm hơn sẽ gặp lỗi trùng mã hoặc thấy khoản nợ đã trả xong. Chạy lại lần nữa, nó tìm thấy phiếu vừa lập và trả về phiếu đó.
+
+### 4.4 Tách sổ hộ
+
+Đọc: [`HouseholdService.splitBook`](../backend/src/main/java/congnghephanmem/backend/residency/HouseholdService.java) và [`HouseholdOperations`](../backend/src/main/java/congnghephanmem/backend/residency/HouseholdOperations.java).
+
+Ví dụ: hai vợ chồng trẻ chuyển từ căn của bố mẹ sang căn mới.
+
+1. `writableBook` khóa sổ nguồn, kiểm tra sổ còn mở.
+2. `openBook` mở sổ mới ở căn đích, kèm người đại diện mới.
+3. Với từng người chuyển đi: `endMember` (rời sổ cũ) → `join` (vào sổ mới) → `recordTemporaryEntry` (nếu là người tạm trú).
+4. `handleDeparture`: nếu người đại diện của sổ cũ cũng chuyển đi mà sổ vẫn còn người, **bắt buộc** phải có người thay thế.
+5. `refreshOccupancy` cập nhật trạng thái "đang ở" hoặc "trống" cho cả hai căn.
+
+`HouseholdOperations` tồn tại vì thêm nhân khẩu, đổi đại diện, tách sổ và chuyển đi đều ghép từ cùng các bước nhỏ này. Biết các bước nhỏ rồi thì đọc hàm nào trong `HouseholdService` và `ResidencyEventService` cũng nhanh.
+
+### 4.5 Báo cáo thu tiền
+
+Đọc: [`ReportService.getCollectionsReport`](../backend/src/main/java/congnghephanmem/backend/report/ReportService.java).
+
+Báo cáo có hai con số trông giống nhau nhưng khác nghĩa:
+
+| Cột | Hỏi điều gì | Xếp vào tháng nào |
+| --- | --- | --- |
+| Đã phân bổ | Hóa đơn của tháng này đã được trả bao nhiêu | Tháng **của hóa đơn** |
+| Thực thu | Tháng này thu được bao nhiêu tiền | Tháng **nộp tiền** |
+
+Ví dụ: tháng 12 mới nộp phí tháng 11. Số tiền đó là "đã phân bổ" của tháng 11, nhưng là "thực thu" của tháng 12. `addBilledAndAllocated` tính cột đầu, `addCashReceived` tính cột sau.
+
+Cả hai chỉ tính phiếu thu đến hết ngày chốt (`asOf`), nên có thể xem lại số liệu của một ngày trong quá khứ. Vì vậy báo cáo cộng từ các dòng phiếu thu, không dùng `paid_amount` hiện tại của hóa đơn.
