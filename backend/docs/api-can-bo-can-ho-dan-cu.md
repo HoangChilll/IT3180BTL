@@ -1,6 +1,6 @@
 # BlueMoon · Hướng dẫn 26 API quản lý cán bộ, căn hộ và dân cư
 
-Trên nhánh `feat/residency-admin`, `AdminUserController` phụ trách tài khoản cán bộ (A01–A06). `ResidencyController` phụ trách căn hộ, sổ hộ, cư dân, biến động và báo cáo (A07–A26).
+Gói `staff` có `AdminUserController` phụ trách tài khoản cán bộ (A01–A06). Gói `residency` phụ trách A07–A26, mỗi controller một nhóm: `ApartmentController` (A07–A10), `HouseholdController` (A11–A17, A20), `ResidentController` (A18, A19, A21), `ResidencyEventController` (A22–A25), `RosterController` (A26).
 
 ## Quy ước khi gọi
 

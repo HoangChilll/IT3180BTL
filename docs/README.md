@@ -9,7 +9,7 @@ Backend dùng MySQL 8.4. Flyway tạo 17 bảng nghiệp vụ từ [migration V1
 | Tệp | Nội dung |
 | --- | --- |
 | [schema.sql](schema.sql) | Bản sao migration V1 để tra cứu hoặc khởi tạo cơ sở dữ liệu độc lập |
-| [DATA_DICTIONARY.md](DATA_DICTIONARY.md) | Kiểu dữ liệu, khóa, ràng buộc và ý nghĩa từng cột theo [tài liệu backend](../backend/docs/database.md) |
+| [DATA_DICTIONARY.md](DATA_DICTIONARY.md) | Kiểu dữ liệu, khóa, ràng buộc và ý nghĩa từng cột |
 | [seed.sql](seed.sql) | Dữ liệu mẫu về cán bộ, căn hộ, sổ hộ, cư dân, hóa đơn và phiếu thu |
 
 ### Khởi tạo để chạy backend
