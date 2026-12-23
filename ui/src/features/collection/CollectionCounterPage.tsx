@@ -12,7 +12,7 @@ import {
   Trash2,
 } from 'lucide-react';
 import { billingApi } from '@/features/billing/api';
-import { collectionsApi } from '@/features/collections/api';
+import { collectionsApi } from '@/features/collection/api';
 import { AppApiError, isMockEnabled } from '@/lib/axios';
 import type { DebtSummary, PaymentLineInput, PaymentMethod, ReceiptDetail } from '@/types/api';
 import { PAYMENT_STATUS_LABELS, SOURCE_KIND_LABELS } from '@/lib/labels';

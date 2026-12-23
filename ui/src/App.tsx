@@ -28,9 +28,9 @@ const VehiclesPage = lazy(() => import('@/features/billing/VehiclesPage').then((
 const UtilityBillsPage = lazy(() => import('@/features/billing/UtilityBillsPage').then((m) => ({ default: m.UtilityBillsPage })));
 
 // Phân hệ 3 · Thu tiền & Báo cáo (C01–C08)
-const CollectionCounterPage = lazy(() => import('@/features/collections/CollectionCounterPage').then((m) => ({ default: m.CollectionCounterPage })));
-const ReceiptsPage = lazy(() => import('@/features/collections/ReceiptsPage').then((m) => ({ default: m.ReceiptsPage })));
-const ReportsCenterPage = lazy(() => import('@/features/reports/ReportsCenterPage').then((m) => ({ default: m.ReportsCenterPage })));
+const CollectionCounterPage = lazy(() => import('@/features/collection/CollectionCounterPage').then((m) => ({ default: m.CollectionCounterPage })));
+const ReceiptsPage = lazy(() => import('@/features/collection/ReceiptsPage').then((m) => ({ default: m.ReceiptsPage })));
+const ReportsCenterPage = lazy(() => import('@/features/report/ReportsCenterPage').then((m) => ({ default: m.ReportsCenterPage })));
 
 const queryClient = new QueryClient({
   defaultOptions: {
