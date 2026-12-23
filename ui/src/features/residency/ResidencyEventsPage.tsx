@@ -1,7 +1,7 @@
 import React, { useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { CheckCircle, FileText, Plus } from 'lucide-react';
-import { residencyService } from '@/services/residencyService';
+import { residencyApi } from '@/features/residency/api';
 import type { EventRow, Relationship, ResidencyEventType } from '@/types/api';
 import { RELATIONSHIP_LABELS, RESIDENCY_EVENT_LABELS } from '@/lib/labels';
 import { formatDate, normalizeCCCD, todayISO } from '@/lib/format';
@@ -51,7 +51,7 @@ export const ResidencyEventsPage: React.FC = () => {
   const { data: eventsPage, isLoading } = useQuery({
     queryKey: ['residency-events', { eventTypeFilter, apartmentFilter, page, size }],
     queryFn: () =>
-      residencyService.getResidencyEvents({
+      residencyApi.getResidencyEvents({
         eventType: eventTypeFilter || undefined,
         apartmentId: apartmentFilter ? Number(apartmentFilter) : undefined,
         page,
@@ -61,7 +61,7 @@ export const ResidencyEventsPage: React.FC = () => {
 
   const recordMutation = useMutation({
     mutationFn: () =>
-      residencyService.recordResidencyEvent(residentId, {
+      residencyApi.recordResidencyEvent(residentId, {
         eventType,
         fromDate,
         reason: reason.trim(),
@@ -92,7 +92,7 @@ export const ResidencyEventsPage: React.FC = () => {
   });
 
   const endMutation = useMutation({
-    mutationFn: () => residencyService.endResidencyEvent(endingEvent!.id, { toDate: endToDate }),
+    mutationFn: () => residencyApi.endResidencyEvent(endingEvent!.id, { toDate: endToDate }),
     onSuccess: () => {
       toast.success('Đã ghi nhận ngày kết thúc sự kiện');
       qc.invalidateQueries({ queryKey: ['residency-events'] });
@@ -102,7 +102,7 @@ export const ResidencyEventsPage: React.FC = () => {
   });
 
   const handlePreviewDeclaration = async (ev: EventRow) => {
-    const blob = await residencyService.getDeclarationPdf(ev.id);
+    const blob = await residencyApi.getDeclarationPdf(ev.id);
     setPdfTitle(`Phiếu khai báo #${ev.id} · ${RESIDENCY_EVENT_LABELS[ev.eventType].label}`);
     setPdfFilename(`phieu-khai-bao-${ev.id}.pdf`);
     setPdfBlob(blob);

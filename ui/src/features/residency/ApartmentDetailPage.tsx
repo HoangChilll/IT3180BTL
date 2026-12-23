@@ -16,7 +16,7 @@ import {
 } from 'lucide-react';
 import { useRole } from '@/context/RoleContext';
 import { canCollect, canManageResidency } from '@/lib/permissions';
-import { residencyService } from '@/services/residencyService';
+import { residencyApi } from '@/features/residency/api';
 import type {
   ApartmentStatus,
   ApartmentType,
@@ -58,14 +58,14 @@ export const ApartmentDetailPage: React.FC = () => {
   // A08 · Chi tiết căn hộ
   const { data: apartment, isLoading } = useQuery({
     queryKey: ['apartment', apartmentId],
-    queryFn: () => residencyService.getApartmentDetail(apartmentId),
+    queryFn: () => residencyApi.getApartmentDetail(apartmentId),
     enabled: !!apartmentId,
   });
 
   // A11 · Danh sách sổ hộ khẩu
   const { data: booksPage } = useQuery({
     queryKey: ['apartment', apartmentId, 'books'],
-    queryFn: () => residencyService.getHouseholdBooks(apartmentId, { page: 0, size: 50 }),
+    queryFn: () => residencyApi.getHouseholdBooks(apartmentId, { page: 0, size: 50 }),
     enabled: !!apartmentId && mayManage,
   });
 
@@ -80,14 +80,14 @@ export const ApartmentDetailPage: React.FC = () => {
   // A12 · Chi tiết sổ theo ngày asOf
   const { data: bookDetail } = useQuery({
     queryKey: ['household-book', selectedBookId, bookAsOf],
-    queryFn: () => residencyService.getHouseholdBookDetail(selectedBookId!, bookAsOf),
+    queryFn: () => residencyApi.getHouseholdBookDetail(selectedBookId!, bookAsOf),
     enabled: !!selectedBookId,
   });
 
   // A15 · Lịch sử người đại diện
   const { data: repsPage } = useQuery({
     queryKey: ['apartment', apartmentId, 'representatives'],
-    queryFn: () => residencyService.getRepresentatives(apartmentId, { page: 0, size: 50 }),
+    queryFn: () => residencyApi.getRepresentatives(apartmentId, { page: 0, size: 50 }),
     enabled: !!apartmentId && mayManage,
   });
 
@@ -115,7 +115,7 @@ export const ApartmentDetailPage: React.FC = () => {
 
   const updateAptMutation = useMutation({
     mutationFn: () =>
-      residencyService.updateApartment(apartmentId, {
+      residencyApi.updateApartment(apartmentId, {
         code: editCode,
         floor: editFloor,
         area: editArea,
@@ -140,7 +140,7 @@ export const ApartmentDetailPage: React.FC = () => {
 
   const openBookMutation = useMutation({
     mutationFn: () =>
-      residencyService.openHouseholdBook(apartmentId, {
+      residencyApi.openHouseholdBook(apartmentId, {
         bookNo: newBookNo.trim(),
         issuedOn: newIssuedOn,
         representative: {
@@ -168,7 +168,7 @@ export const ApartmentDetailPage: React.FC = () => {
   // Form Đóng sổ (A14)
   const [closedOn, setClosedOn] = useState(todayISO());
   const closeBookMutation = useMutation({
-    mutationFn: () => residencyService.updateHouseholdBook(selectedBookId!, { closedOn }),
+    mutationFn: () => residencyApi.updateHouseholdBook(selectedBookId!, { closedOn }),
     onSuccess: () => {
       toast.success('Đã đóng sổ hộ khẩu');
       qc.invalidateQueries({ queryKey: ['apartment', apartmentId, 'books'] });
@@ -200,7 +200,7 @@ export const ApartmentDetailPage: React.FC = () => {
         residentId: Number(rid),
         relationship: rel,
       }));
-      return residencyService.changeRepresentative(selectedBookId!, {
+      return residencyApi.changeRepresentative(selectedBookId!, {
         effectiveDate: chDate,
         residentName: chName.trim(),
         cccd: normalizeCCCD(chCccd),
@@ -243,7 +243,7 @@ export const ApartmentDetailPage: React.FC = () => {
 
   const splitMutation = useMutation({
     mutationFn: () =>
-      residencyService.splitHouseholdBook(selectedBookId!, {
+      residencyApi.splitHouseholdBook(selectedBookId!, {
         targetApartmentId: splitTargetAptId,
         bookNo: splitBookNo.trim(),
         effectiveDate: splitDate,
@@ -292,7 +292,7 @@ export const ApartmentDetailPage: React.FC = () => {
 
   const addMemberMutation = useMutation({
     mutationFn: () =>
-      residencyService.addMemberToBook(
+      residencyApi.addMemberToBook(
         selectedBookId!,
         memberMode === 'existing'
           ? {

@@ -7,7 +7,7 @@ import { z } from 'zod';
 import { Building2, ChevronRight, Plus, Search, Users } from 'lucide-react';
 import { useRole } from '@/context/RoleContext';
 import { canManageResidency } from '@/lib/permissions';
-import { residencyService } from '@/services/residencyService';
+import { residencyApi } from '@/features/residency/api';
 import type { ApartmentStatus, ApartmentType } from '@/types/api';
 import { APARTMENT_STATUS_LABELS, APARTMENT_TYPE_LABELS } from '@/lib/labels';
 import { formatArea } from '@/lib/format';
@@ -41,7 +41,7 @@ export const ApartmentsPage: React.FC = () => {
   const { data: apartmentsPage, isLoading } = useQuery({
     queryKey: ['apartments', { code, floor, apartmentType, status, page, size }],
     queryFn: () =>
-      residencyService.getApartments({
+      residencyApi.getApartments({
         code: code || undefined,
         floor: floor ? Number(floor) : undefined,
         apartmentType: apartmentType || undefined,
@@ -57,7 +57,7 @@ export const ApartmentsPage: React.FC = () => {
   });
 
   const createMutation = useMutation({
-    mutationFn: (values: CreateApartmentForm) => residencyService.createApartment(values),
+    mutationFn: (values: CreateApartmentForm) => residencyApi.createApartment(values),
     onSuccess: (created) => {
       toast.success('Tạo căn hộ thành công', `Đã thêm căn hộ ${created.code}.`);
       qc.invalidateQueries({ queryKey: ['apartments'] });

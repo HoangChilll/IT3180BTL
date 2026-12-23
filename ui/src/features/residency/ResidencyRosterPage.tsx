@@ -1,7 +1,7 @@
 import React, { useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { Download } from 'lucide-react';
-import { residencyService } from '@/services/residencyService';
+import { residencyApi } from '@/features/residency/api';
 import type { ResidencyStatus } from '@/types/api';
 import { RELATIONSHIP_LABELS, RESIDENCY_EVENT_LABELS, RESIDENCY_STATUS_LABELS } from '@/lib/labels';
 import { formatDate, todayISO, triggerBlobDownload } from '@/lib/format';
@@ -21,7 +21,7 @@ export const ResidencyRosterPage: React.FC = () => {
   const { data: roster, isLoading } = useQuery({
     queryKey: ['residency-roster', { apartmentId, residencyStatus, asOf, page, size }],
     queryFn: () =>
-      residencyService.getResidencyRoster({
+      residencyApi.getResidencyRoster({
         apartmentId: apartmentId ? Number(apartmentId) : undefined,
         residencyStatus: residencyStatus || undefined,
         asOf,
@@ -33,7 +33,7 @@ export const ResidencyRosterPage: React.FC = () => {
   const handleExportXlsx = async () => {
     setExporting(true);
     try {
-      const blob = await residencyService.exportResidencyRosterXlsx({
+      const blob = await residencyApi.exportResidencyRosterXlsx({
         apartmentId: apartmentId ? Number(apartmentId) : undefined,
         residencyStatus: residencyStatus || undefined,
         asOf,

@@ -18,7 +18,7 @@ import {
   XAxis,
   YAxis,
 } from 'recharts';
-import { residencyService } from '@/services/residencyService';
+import { residencyApi } from '@/features/residency/api';
 import { billingApi } from '@/features/billing/api';
 import { reportsApi } from '@/features/reports/api';
 import { currentYearMonth, formatPeriod, formatVND, monthsBefore } from '@/lib/format';
@@ -37,12 +37,12 @@ export const DashboardPage: React.FC = () => {
 
   const { data: apartmentsPage } = useQuery({
     queryKey: ['dashboard', 'apartments'],
-    queryFn: () => residencyService.getApartments({ page: 0, size: 1 }),
+    queryFn: () => residencyApi.getApartments({ page: 0, size: 1 }),
   });
 
   const { data: occupiedPage } = useQuery({
     queryKey: ['dashboard', 'apartments', 'occupied'],
-    queryFn: () => residencyService.getApartments({ status: 'OCCUPIED', page: 0, size: 1 }),
+    queryFn: () => residencyApi.getApartments({ status: 'OCCUPIED', page: 0, size: 1 }),
   });
 
   const { data: campaignsPage } = useQuery({

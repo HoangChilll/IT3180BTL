@@ -1,7 +1,7 @@
 import React, { useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Pencil, Search } from 'lucide-react';
-import { residencyService } from '@/services/residencyService';
+import { residencyApi } from '@/features/residency/api';
 import type { Gender, ResidencyStatus, ResidentDetail, ResidentRow } from '@/types/api';
 import { GENDER_LABELS, RELATIONSHIP_LABELS, RESIDENCY_STATUS_LABELS } from '@/lib/labels';
 import { formatDate, normalizeCCCD } from '@/lib/format';
@@ -33,7 +33,7 @@ export const ResidentsPage: React.FC = () => {
   const { data: residentsPage, isLoading } = useQuery({
     queryKey: ['residents', { q, apartmentId, residencyStatus, page, size }],
     queryFn: () =>
-      residencyService.getResidents({
+      residencyApi.getResidents({
         q: q || undefined,
         apartmentId: apartmentId ? Number(apartmentId) : undefined,
         residencyStatus: residencyStatus || undefined,
@@ -43,7 +43,7 @@ export const ResidentsPage: React.FC = () => {
   });
 
   const openEdit = async (row: ResidentRow) => {
-    const detail = await residencyService.getResidentDetail(row.id);
+    const detail = await residencyApi.getResidentDetail(row.id);
     setEditing(detail);
     setFullName(detail.fullName);
     setCccd(detail.cccd);
@@ -55,7 +55,7 @@ export const ResidentsPage: React.FC = () => {
 
   const updateMutation = useMutation({
     mutationFn: () =>
-      residencyService.updateResident(editing!.id, {
+      residencyApi.updateResident(editing!.id, {
         fullName: fullName.trim(),
         cccd: normalizeCCCD(cccd),
         dob,

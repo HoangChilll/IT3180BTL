@@ -1,13 +1,13 @@
 import { useMemo } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { fetchAllPages } from '@/lib/fetchAllPages';
-import { residencyService } from '@/services/residencyService';
+import { residencyApi } from '@/features/residency/api';
 
 /** Toàn bộ căn hộ, dùng cho ô chọn và để đổi ID thành mã căn. */
 export function useApartments(enabled = true) {
   const { data } = useQuery({
     queryKey: ['apartments', 'directory'],
-    queryFn: () => fetchAllPages((page, size) => residencyService.getApartments({ page, size })),
+    queryFn: () => fetchAllPages((page, size) => residencyApi.getApartments({ page, size })),
     enabled,
   });
   return useMemo(() => {
@@ -20,7 +20,7 @@ export function useApartments(enabled = true) {
 export function useResidents(enabled = true) {
   const { data } = useQuery({
     queryKey: ['residents', 'directory'],
-    queryFn: () => fetchAllPages((page, size) => residencyService.getResidents({ page, size })),
+    queryFn: () => fetchAllPages((page, size) => residencyApi.getResidents({ page, size })),
     enabled,
   });
   return useMemo(() => {

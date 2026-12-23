@@ -4,7 +4,7 @@ import { Database, KeyRound, LogOut, Menu, Search, UserCog, Wifi } from 'lucide-
 import { ROLE_LABELS } from '@/lib/labels';
 import { useRole } from '@/context/RoleContext';
 import type { RoleCode } from '@/types/api';
-import { residencyService } from '@/services/residencyService';
+import { residencyApi } from '@/features/residency/api';
 import { ChangePasswordModal } from '@/features/auth/ChangePasswordModal';
 import { toast } from '@/lib/toast';
 
@@ -28,7 +28,7 @@ export const Topbar: React.FC<{ onOpenMenu: () => void }> = ({ onOpenMenu }) => 
     if (!q) return;
     setSearching(true);
     try {
-      const res = await residencyService.getApartments({ code: q, page: 0, size: 5 });
+      const res = await residencyApi.getApartments({ code: q, page: 0, size: 5 });
       const exact = res.items.find((a) => a.code.toLowerCase() === q.toLowerCase()) || res.items[0];
       if (exact) {
         navigate(`/residency/apartments/${exact.id}`);
