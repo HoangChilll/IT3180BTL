@@ -10,7 +10,7 @@ import congnghephanmem.backend.common.error.ResourceNotFoundException;
 import congnghephanmem.backend.repository.*;
 import congnghephanmem.backend.security.CurrentStaff;
 import congnghephanmem.backend.security.PasswordPolicy;
-import congnghephanmem.backend.util.VnTime;
+import congnghephanmem.backend.common.VnTime;
 
 import org.springframework.http.HttpStatus;
 import org.springframework.security.crypto.password.PasswordEncoder;

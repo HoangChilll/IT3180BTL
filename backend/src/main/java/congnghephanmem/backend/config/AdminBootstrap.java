@@ -6,7 +6,7 @@ import congnghephanmem.backend.repository.RoleRepository;
 import congnghephanmem.backend.repository.UserRepository;
 import congnghephanmem.backend.security.PasswordPolicy;
 import congnghephanmem.backend.security.Roles;
-import congnghephanmem.backend.util.VnTime;
+import congnghephanmem.backend.common.VnTime;
 import java.util.LinkedHashMap;
 import java.util.Map;
 import org.slf4j.Logger;

@@ -13,7 +13,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 import congnghephanmem.backend.controller.ReportController;
-import congnghephanmem.backend.dto.PageResponse;
+import congnghephanmem.backend.common.page.PageResponse;
 import congnghephanmem.backend.dto.ReportDtos.ApartmentBalanceReportResponse;
 import congnghephanmem.backend.dto.ReportDtos.BalanceRowDto;
 import congnghephanmem.backend.dto.ReportDtos.CollectionBucketDto;

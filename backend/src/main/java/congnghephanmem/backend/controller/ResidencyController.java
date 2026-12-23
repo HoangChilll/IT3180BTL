@@ -1,5 +1,6 @@
 package congnghephanmem.backend.controller;
 
+import congnghephanmem.backend.common.page.PaginationRequest;
 import congnghephanmem.backend.dto.ApiPage;
 import congnghephanmem.backend.dto.request.*;
 import congnghephanmem.backend.dto.response.*;

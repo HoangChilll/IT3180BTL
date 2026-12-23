@@ -16,7 +16,7 @@ import congnghephanmem.backend.dto.BillingDtos.UpdateUtility;
 import congnghephanmem.backend.dto.BillingDtos.UpdateVehicle;
 import congnghephanmem.backend.dto.BillingDtos.UtilityDetail;
 import congnghephanmem.backend.dto.BillingDtos.VehicleDetail;
-import congnghephanmem.backend.dto.PageResponse;
+import congnghephanmem.backend.common.page.PageResponse;
 import congnghephanmem.backend.entity.Apartment;
 import congnghephanmem.backend.entity.DonationCampaign;
 import congnghephanmem.backend.entity.FeeInvoice;

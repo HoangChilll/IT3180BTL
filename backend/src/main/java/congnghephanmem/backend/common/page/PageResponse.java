@@ -1,4 +1,4 @@
-package congnghephanmem.backend.dto;
+package congnghephanmem.backend.common.page;
 
 import java.util.List;
 import org.springframework.data.domain.Page;

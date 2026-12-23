@@ -7,7 +7,7 @@ import congnghephanmem.backend.entity.User;
 import congnghephanmem.backend.common.error.ApiException;
 import congnghephanmem.backend.repository.UserRepository;
 import congnghephanmem.backend.security.PasswordPolicy;
-import congnghephanmem.backend.util.VnTime;
+import congnghephanmem.backend.common.VnTime;
 import java.time.Duration;
 import java.time.LocalDateTime;
 import org.springframework.beans.factory.annotation.Value;

@@ -1,4 +1,4 @@
-package congnghephanmem.backend.controller;
+package congnghephanmem.backend.common;
 
 import java.util.Map;
 import org.springframework.web.bind.annotation.GetMapping;

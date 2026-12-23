@@ -15,7 +15,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import congnghephanmem.backend.controller.ReceiptController;
 import congnghephanmem.backend.dto.DebtDtos.DebtLineDto;
 import congnghephanmem.backend.dto.DebtDtos.DebtSummaryResponse;
-import congnghephanmem.backend.dto.PageResponse;
+import congnghephanmem.backend.common.page.PageResponse;
 import congnghephanmem.backend.dto.ReceiptDtos.ReceiptLineDto;
 import congnghephanmem.backend.dto.ReceiptDtos.ReceiptResponse;
 import congnghephanmem.backend.dto.ReceiptDtos.ReceiptSummaryDto;

@@ -2,7 +2,7 @@ package congnghephanmem.backend.service;
 
 import congnghephanmem.backend.dto.DebtDtos.DebtLineDto;
 import congnghephanmem.backend.dto.DebtDtos.DebtSummaryResponse;
-import congnghephanmem.backend.dto.PageResponse;
+import congnghephanmem.backend.common.page.PageResponse;
 import congnghephanmem.backend.dto.ReceiptDtos.CreateReceiptRequest;
 import congnghephanmem.backend.dto.ReceiptDtos.PaymentLineInput;
 import congnghephanmem.backend.dto.ReceiptDtos.ReceiptLineDto;

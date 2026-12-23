@@ -19,7 +19,7 @@ import congnghephanmem.backend.dto.BillingDtos.GenerationResult;
 import congnghephanmem.backend.dto.BillingDtos.RateRow;
 import congnghephanmem.backend.dto.BillingDtos.UpdateUtility;
 import congnghephanmem.backend.dto.BillingDtos.UpdateVehicle;
-import congnghephanmem.backend.dto.PageResponse;
+import congnghephanmem.backend.common.page.PageResponse;
 import congnghephanmem.backend.enums.RateCategory;
 import congnghephanmem.backend.common.error.ApiException;
 import congnghephanmem.backend.service.BillingService;

@@ -15,7 +15,7 @@ import congnghephanmem.backend.dto.BillingDtos.UpdateUtility;
 import congnghephanmem.backend.dto.BillingDtos.UpdateVehicle;
 import congnghephanmem.backend.dto.BillingDtos.UtilityDetail;
 import congnghephanmem.backend.dto.BillingDtos.VehicleDetail;
-import congnghephanmem.backend.dto.PageResponse;
+import congnghephanmem.backend.common.page.PageResponse;
 import congnghephanmem.backend.dto.request.BillingPeriodRequest;
 import congnghephanmem.backend.enums.CampaignStatus;
 import congnghephanmem.backend.enums.FeeType;

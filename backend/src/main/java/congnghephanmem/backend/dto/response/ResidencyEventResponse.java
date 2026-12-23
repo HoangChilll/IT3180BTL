@@ -1,7 +1,7 @@
 package congnghephanmem.backend.dto.response;
 
 import congnghephanmem.backend.entity.ResidencyEvent;
-import congnghephanmem.backend.util.VnTime;
+import congnghephanmem.backend.common.VnTime;
 
 import java.time.LocalDate;
 import java.time.OffsetDateTime;
