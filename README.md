@@ -37,7 +37,7 @@ BlueMoon hỗ trợ ban quản trị chung cư quản lý căn hộ, sổ hộ v
 
 ## Kiến trúc và công nghệ
 
-![Kiến trúc phân tầng](docs/01-kien-truc.svg)
+![Kiến trúc phân tầng](docs/so-do/01-kien-truc.svg)
 
 | Thành phần | Công nghệ |
 | --- | --- |
@@ -284,7 +284,7 @@ Quy ước chung:
 - **Xuất file.** Báo cáo nhận `format=json|pdf|xlsx`. Khi xuất PDF hoặc Excel, frontend đọc kết quả bằng `response.blob()`.
 - **Lập phiếu thu.** `POST /receipts` cần header `Idempotency-Key` là UUID chữ thường. Gửi lại cùng UUID trả về phiếu đã lập thay vì tạo phiếu mới.
 
-Chi tiết phân hệ dân cư: [`backend/docs/api-can-bo-can-ho-dan-cu.md`](backend/docs/api-can-bo-can-ho-dan-cu.md).
+Chi tiết phân hệ dân cư: [`docs/api-can-bo-can-ho-dan-cu.md`](docs/api-can-bo-can-ho-dan-cu.md).
 
 ## Kiểm thử
 
@@ -311,7 +311,7 @@ Mỗi pull request được GitHub Actions chạy lại toàn bộ test backend 
 | [`docs/README.md`](docs/README.md) | Tổng quan cơ sở dữ liệu và danh mục 16 sơ đồ: kiến trúc, FDD, use case, lớp, sequence, ERD |
 | [`docs/DATA_DICTIONARY.md`](docs/DATA_DICTIONARY.md) | Kiểu dữ liệu, khóa, ràng buộc và ý nghĩa từng cột |
 | [`docs/seed.sql`](docs/seed.sql) | Dữ liệu mẫu |
-| [`backend/docs/api-can-bo-can-ho-dan-cu.md`](backend/docs/api-can-bo-can-ho-dan-cu.md) | Chi tiết 26 API cán bộ, căn hộ và dân cư |
+| [`docs/api-can-bo-can-ho-dan-cu.md`](docs/api-can-bo-can-ho-dan-cu.md) | Chi tiết 26 API cán bộ, căn hộ và dân cư |
 
 ## Quy trình làm việc nhóm
 

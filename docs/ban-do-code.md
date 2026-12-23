@@ -103,7 +103,7 @@ Thư mục gốc: `backend/src/main/java/congnghephanmem/backend/`.
 | Tạo PDF, Excel, phản hồi tải file | `export/PdfExporter`, `export/ExcelExporter`, `export/FileDownload` |
 | Đổi giờ Việt Nam và UTC | `VnTime` |
 
-> Sơ đồ lớp [08-class-service.svg](08-class-service.svg) vẽ theo thiết kế ban đầu: `BillingService` trong sơ đồ nay là năm service của gói `billing`.
+> Sơ đồ lớp [08-class-service.svg](so-do/08-class-service.svg) vẽ theo thiết kế ban đầu: `BillingService` trong sơ đồ nay là năm service của gói `billing`.
 
 ## Giao diện
 

@@ -32,7 +32,7 @@ import tools.jackson.databind.ObjectMapper;
 /**
  * Xác thực bằng phiên phía máy chủ và phân quyền API theo vai trò.
  *
- * <p>Ma trận quyền theo sơ đồ use case {@code docs/03}, {@code docs/04}, {@code docs/05} và trùng với menu của giao
+ * <p>Ma trận quyền theo sơ đồ use case 03, 04, 05 trong {@code docs/so-do/} và trùng với menu của giao
  * diện ({@code ui/src/lib/permissions.ts}). API không có trong danh sách bị từ chối, nên thêm API mới phải khai báo
  * quyền tại đây.
  */

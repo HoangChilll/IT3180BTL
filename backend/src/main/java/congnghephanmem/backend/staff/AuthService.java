@@ -17,7 +17,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 /**
- * Đăng nhập, đổi mật khẩu theo docs/09-sequence-dang-nhap.svg.
+ * Đăng nhập, đổi mật khẩu theo docs/so-do/09-sequence-dang-nhap.svg.
  *
  * <p>{@code noRollbackFor = ApiException.class}: số lần nhập sai phải được COMMIT dù request trả lỗi.
  */
