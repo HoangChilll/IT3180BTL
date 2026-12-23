@@ -1,14 +1,15 @@
 package congnghephanmem.backend.repository;
 
 import congnghephanmem.backend.entity.Resident;
-
-import org.springframework.data.domain.*;
-import org.springframework.data.jpa.repository.*;
-import org.springframework.data.jpa.repository.JpaRepository;
-
+import jakarta.persistence.LockModeType;
 import java.time.LocalDate;
 import java.util.List;
 import java.util.Optional;
+import org.springframework.data.domain.*;
+import org.springframework.data.jpa.repository.*;
+import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.Lock;
+import org.springframework.data.jpa.repository.Query;
 
 public interface ResidentRepository extends JpaRepository<Resident, Long> {
 
@@ -16,9 +17,9 @@ public interface ResidentRepository extends JpaRepository<Resident, Long> {
 
     List<Resident> findByApartmentId(Long apartmentId);
 
-    @org.springframework.data.jpa.repository.Lock(
-            jakarta.persistence.LockModeType.PESSIMISTIC_WRITE)
-    @org.springframework.data.jpa.repository.Query("from Resident e where e.id=:id")
+    @Lock(
+            LockModeType.PESSIMISTIC_WRITE)
+    @Query("from Resident e where e.id=:id")
     Optional<Resident> lockById(long id);
 
     String STATUS =
@@ -65,7 +66,7 @@ select new congnghephanmem.backend.repository.ResidentSnapshot(r,a.id,a.code,
                             + ") "
                             + SNAPSHOT_FROM,
             countQuery = "select count(r) " + SNAPSHOT_FROM)
-    Page<congnghephanmem.backend.repository.ResidentSnapshot> snapshots(
+    Page<ResidentSnapshot> snapshots(
             LocalDate day,
             Long id,
             String q,
@@ -73,4 +74,9 @@ select new congnghephanmem.backend.repository.ResidentSnapshot(r,a.id,a.code,
             Long book,
             String status,
             Pageable pageable);
+
+    /** Căn hộ, sổ hộ và tình trạng cư trú của một cư dân vào ngày {@code day}. */
+    default Optional<ResidentSnapshot> snapshotOf(long id, LocalDate day) {
+        return snapshots(day, id, null, null, null, null, Pageable.unpaged()).stream().findFirst();
+    }
 }

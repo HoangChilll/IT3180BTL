@@ -1,21 +1,18 @@
 package congnghephanmem.backend.repository;
 
 import congnghephanmem.backend.entity.HouseholdMembership;
-
-import org.springframework.data.domain.*;
-import org.springframework.data.jpa.repository.*;
-import org.springframework.data.jpa.repository.JpaRepository;
-
+import congnghephanmem.backend.residency.dto.MemberResponse;
 import java.time.LocalDate;
 import java.util.Collection;
 import java.util.List;
 import java.util.Optional;
+import org.springframework.data.domain.*;
+import org.springframework.data.jpa.repository.*;
+import org.springframework.data.jpa.repository.JpaRepository;
 
 public interface HouseholdMembershipRepository extends JpaRepository<HouseholdMembership, Long> {
 
     Optional<HouseholdMembership> findByActiveResidentId(Long residentId);
-
-    List<HouseholdMembership> findByHouseholdBookIdAndToDateIsNull(Long householdBookId);
 
     @Query(
             """
@@ -30,7 +27,7 @@ select m.id,m.residentId,r.fullName,m.relationship,m.fromDate,m.toDate from Hous
 join Resident r on r.id=m.residentId where m.householdBookId=:book and m.fromDate<=:day
 and (m.toDate is null or m.toDate>:day) order by m.id
 """)
-    List<congnghephanmem.backend.dto.response.MemberResponse> membersAt(long book, LocalDate day);
+    List<MemberResponse> membersAt(long book, LocalDate day);
 
     boolean existsByHouseholdBookIdAndFromDateBefore(Long book, LocalDate day);
 
