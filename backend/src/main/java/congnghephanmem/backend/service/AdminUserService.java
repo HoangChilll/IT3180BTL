@@ -74,6 +74,11 @@ public class AdminUserService {
                 .orElseThrow(() -> new ResourceNotFoundException("User", id));
     }
 
+    private User lockUser(long id) {
+        return users.lockById(id)
+                .orElseThrow(() -> new ResourceNotFoundException("User", id));
+    }
+
     public UserResponse detail(long id) {
         return view(findUser(id));
     }
@@ -96,7 +101,7 @@ public class AdminUserService {
     }
 
     public UserResponse edit(long id, UpdateUserRequest input) {
-        User u = findUser(id);
+        User u = lockUser(id);
         if (input.roleCode != null && !input.roleCode.equals(u.roleCode) && isSelf(id))
             throw new ApiException(HttpStatus.CONFLICT, "CANNOT_CHANGE_OWN_ROLE",
                     "Bạn không thể tự đổi vai trò của chính mình");
@@ -108,7 +113,7 @@ public class AdminUserService {
     }
 
     public UserResponse status(long id, UpdateUserStatusRequest input) {
-        User u = findUser(id);
+        User u = lockUser(id);
         if ("LOCKED".equals(input.status()) && isSelf(id))
             throw new ApiException(HttpStatus.CONFLICT, "CANNOT_LOCK_SELF",
                     "Bạn không thể tự khóa tài khoản của chính mình");
@@ -122,5 +127,23 @@ public class AdminUserService {
             u.lockedUntil = null;
         }
         return view(u);
+    }
+
+    /**
+     * Đặt lại mật khẩu cho cán bộ quên mật khẩu và gỡ khóa tạm do nhập sai. Mọi phiên đang mở của tài khoản kết thúc.
+     * Khóa hành chính ({@code status = LOCKED}) giữ nguyên. Tự đổi mật khẩu phải qua AuthController để kiểm tra mật
+     * khẩu hiện tại.
+     */
+    public void resetPassword(long id, ResetPasswordRequest input) {
+        if (isSelf(id))
+            throw new ApiException(HttpStatus.CONFLICT, "CANNOT_RESET_OWN_PASSWORD",
+                    "Dùng chức năng Đổi mật khẩu để đổi mật khẩu của chính mình");
+        if (!PasswordPolicy.accepts(input.newPassword()))
+            throw new ApiException(HttpStatus.BAD_REQUEST, "WEAK_PASSWORD",
+                    "Mật khẩu mới phải có ít nhất 8 ký tự và bao gồm cả chữ cái lẫn chữ số.");
+        User u = lockUser(id);
+        u.passwordHash = passwords.encode(input.newPassword());
+        u.failedAttempts = 0;
+        u.lockedUntil = null;
     }
 }

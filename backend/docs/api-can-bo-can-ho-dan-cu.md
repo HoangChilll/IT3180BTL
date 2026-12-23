@@ -21,6 +21,7 @@ Trên nhánh `feat/residency-admin`, `AdminUserController` phụ trách tài kho
 | A04 · `POST /admin/users` | Tạo tài khoản cho cán bộ mới. | Gửi `username`, `initialPassword`, `fullName`, `roleCode` và tùy chọn `email`, `phone`. Mật khẩu ít nhất 8 ký tự, có cả chữ và số. Trả hồ sơ có trạng thái `ACTIVE`. |
 | A05 · `PATCH /admin/users/{id}` | Đổi họ tên, vai trò hoặc thông tin liên hệ. | Gửi các trường cần sửa trong `fullName`, `roleCode`, `email`, `phone`. Hai trường liên hệ nhận `null` để xóa. Trả hồ sơ sau cập nhật. |
 | A06 · `PATCH /admin/users/{id}/status` | Khóa hoặc kích hoạt lại tài khoản. | Khóa bằng `{"status":"LOCKED","reason":"Đã bàn giao công việc"}`. Kích hoạt bằng `{"status":"ACTIVE"}`. Trả hồ sơ với trạng thái mới và xóa lý do khóa khi kích hoạt lại. Khóa có hiệu lực ngay với phiên đang mở. Không thể tự khóa mình hay tự đổi vai trò (`409`). |
+| `POST /admin/users/{id}/password-reset` | Đặt lại mật khẩu cho cán bộ quên mật khẩu. | Gửi `{"newPassword":"..."}` theo quy tắc của A04. Trả `204`, gỡ khóa tạm do nhập sai và kết thúc mọi phiên của tài khoản; khóa hành chính giữ nguyên. Không dùng cho chính mình (`409`). |
 
 ## 2. Căn hộ
 

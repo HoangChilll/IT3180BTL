@@ -29,7 +29,7 @@ BlueMoon hỗ trợ ban quản trị chung cư quản lý căn hộ, sổ hộ v
 
 | Phân hệ | Chức năng chính |
 | --- | --- |
-| **Đăng nhập và phân quyền** | <ul><li>Đăng nhập, đăng xuất, đổi mật khẩu; tạm khóa 15 phút sau 5 lần nhập sai.</li><li>4 vai trò: Trưởng Ban quản trị, Kế toán, Thủ quỹ, Cán bộ dân cư. Mỗi API và trang chỉ mở cho vai trò được cấp.</li></ul> |
+| **Đăng nhập và phân quyền** | <ul><li>Đăng nhập, đăng xuất, đổi mật khẩu; tạm khóa 15 phút sau 5 lần nhập sai.</li><li>Trưởng Ban quản trị đặt lại mật khẩu cho cán bộ quên mật khẩu.</li><li>4 vai trò: Trưởng Ban quản trị, Kế toán, Thủ quỹ, Cán bộ dân cư. Mỗi API và trang chỉ mở cho vai trò được cấp.</li></ul> |
 | **Cán bộ, căn hộ và dân cư** | <ul><li>Quản lý tài khoản cán bộ và vai trò; khóa và mở khóa tài khoản.</li><li>Quản lý căn hộ, sổ hộ và người đại diện theo từng thời kỳ.</li><li>Tách sổ hộ, thêm nhân khẩu.</li><li>Ghi nhận tạm trú, tạm vắng và in phiếu khai báo PDF.</li><li>Xuất danh sách nhân khẩu tại một ngày chốt ra Excel.</li></ul> |
 | **Phí, đóng góp và hóa đơn** | <ul><li>Cấu hình đơn giá theo ngày hiệu lực.</li><li>Lập hóa đơn phí hằng tháng cho toàn bộ căn hộ; lập lại không tạo trùng.</li><li>Quản lý đợt đóng góp và bảng kê phí theo căn.</li><li>Giai đoạn 2: quản lý xe gửi và hóa đơn thu hộ điện, nước, Internet.</li></ul> |
 | **Thu tiền và báo cáo** | <ul><li>Tra công nợ theo căn hộ.</li><li>Lập phiếu thu cho nhiều khoản; gửi lại cùng một yêu cầu không tạo phiếu trùng.</li><li>In phiếu thu PDF.</li><li>Báo cáo thu tiền theo tháng hoặc quý, công nợ từng căn và danh sách đóng góp, xuất PDF hoặc Excel.</li></ul> |
@@ -201,13 +201,13 @@ Lệnh in ra địa chỉ dạng `https://<tên-ngẫu-nhiên>.trycloudflare.com
 
 ## API
 
-52 API nghiệp vụ, 4 API đăng nhập và 1 API kiểm tra hoạt động, đều có tiền tố `/api/v1`:
+53 API nghiệp vụ, 4 API đăng nhập và 1 API kiểm tra hoạt động, đều có tiền tố `/api/v1`:
 
 | Phân hệ | Controller | Số API | Đường dẫn chính |
 | --- | --- | --- | --- |
 | Đăng nhập | `AuthController` | 4 | `/auth/login`, `/auth/me`, `/auth/change-password`, `/auth/logout` |
 | Kiểm tra hoạt động | `HealthController` | 1 | `/health` |
-| Tài khoản cán bộ | `AdminUserController` | 6 | `/admin/roles`, `/admin/users` |
+| Tài khoản cán bộ | `AdminUserController` | 7 | `/admin/roles`, `/admin/users` |
 | Căn hộ, sổ hộ, dân cư | `ResidencyController` | 20 | `/apartments`, `/household-books`, `/residents`, `/residency-events`, `/residency-reports/roster` |
 | Phí, đóng góp, hóa đơn | `BillingController` | 18 | `/fee-rates`, `/donation-campaigns`, `/fee-invoices`, `/fee-statements`, `/vehicles`, `/utility-bills` |
 | Thu tiền | `ReceiptController` | 5 | `/debts`, `/receipts`, `/receipts/{id}/pdf` |
@@ -229,7 +229,7 @@ Lệnh in ra địa chỉ dạng `https://<tên-ngẫu-nhiên>.trycloudflare.com
 
 - Ma trận theo sơ đồ use case trong `docs/`, khai báo tại `SecurityConfig.java`. API chưa khai báo quyền sẽ bị từ chối; `ApiPermissionTests` kiểm tra toàn bộ ma trận.
 - Phiên lưu phía máy chủ, trình duyệt giữ cookie `BLUEMOON_SESSION` (HttpOnly, SameSite=Strict), hết hạn sau 2 giờ không thao tác. Khởi động lại backend thì cần đăng nhập lại.
-- Khóa tài khoản, đổi vai trò, đổi mật khẩu có hiệu lực ngay với phiên đang mở.
+- Khóa tài khoản, đổi vai trò, đổi hoặc đặt lại mật khẩu có hiệu lực ngay với phiên đang mở.
 - Người thao tác ghi trong dữ liệu luôn là cán bộ đang đăng nhập. Header `X-User-Id` không còn được dùng.
 - Chưa đăng nhập trả `401 UNAUTHENTICATED`, sai vai trò trả `403 FORBIDDEN`, tài khoản bị khóa trả `423`.
 
@@ -273,7 +273,7 @@ DB_URL=jdbc:mysql://127.0.0.1:33061/bluemoon_design DB_USERNAME=root DB_PASSWORD
 
 ## Hạn chế hiện tại
 
-- **Chưa có chức năng đặt lại mật khẩu.** Cán bộ quên mật khẩu cần được cấp tài khoản mới.
+- **Chưa bắt buộc đổi mật khẩu sau khi được đặt lại.** Cần thêm cột vào bảng `users`, tức là một migration mới cả nhóm thống nhất.
 - **Thư viện `zod` 3.x có cảnh báo bảo mật** (GHSA-mrhx-c7xc-m3w5, chỉ ảnh hưởng trình duyệt khi kiểm tra dữ liệu rất lớn). Bản sửa nằm ở zod 4, cần nâng `@hookform/resolvers` cùng lúc.
 
 ## Nhóm thực hiện

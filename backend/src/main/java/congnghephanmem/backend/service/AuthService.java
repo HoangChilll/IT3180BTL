@@ -80,7 +80,7 @@ public class AuthService {
     }
 
     public User changePassword(long userId, ChangePasswordRequest input) {
-        User user = find(userId);
+        User user = users.lockById(userId).orElseThrow(AuthService::accountMissing);
         if (!matches(input.oldPassword(), user)) {
             throw new ApiException(HttpStatus.BAD_REQUEST, "WRONG_OLD_PASSWORD", "Mật khẩu hiện tại không chính xác.");
         }
@@ -108,8 +108,11 @@ public class AuthService {
     }
 
     private User find(long userId) {
-        return users.findById(userId).orElseThrow(() -> new ApiException(HttpStatus.UNAUTHORIZED, "UNAUTHENTICATED",
-                "Tài khoản không còn tồn tại"));
+        return users.findById(userId).orElseThrow(AuthService::accountMissing);
+    }
+
+    private static ApiException accountMissing() {
+        return new ApiException(HttpStatus.UNAUTHORIZED, "UNAUTHENTICATED", "Tài khoản không còn tồn tại");
     }
 
     private static ApiException invalidCredentials() {

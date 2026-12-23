@@ -165,4 +165,41 @@ class AuthApiTests extends ApiIntegrationSupport {
                 .andExpect(status().isConflict())
                 .andExpect(jsonPath("$.code").value("CANNOT_CHANGE_OWN_ROLE"));
     }
+
+    private ResultActions reset(long id, String newPassword) throws Exception {
+        return mvc.perform(post("/api/v1/admin/users/" + id + "/password-reset").with(signedIn(4))
+                .contentType("application/json").content("{\"newPassword\":\"%s\"}".formatted(newPassword)));
+    }
+
+    @Test
+    void adminResetReplacesPasswordClearsTemporaryLockAndEndsSessions() throws Exception {
+        var open = session("lan.cash", PASSWORD);
+        for (int i = 0; i < 5; i++) {
+            login("lan.cash", "wrong-pass1");
+        }
+        login("lan.cash", PASSWORD).andExpect(status().isLocked());
+
+        reset(6, "Reset2026").andExpect(status().isNoContent());
+        sync();
+
+        mvc.perform(get("/api/v1/auth/me").session(open)).andExpect(status().isUnauthorized());
+        login("lan.cash", PASSWORD).andExpect(status().isUnauthorized());
+        login("lan.cash", "Reset2026").andExpect(status().isOk());
+    }
+
+    @Test
+    void adminResetKeepsAdministrativeLock() throws Exception {
+        reset(7, "Reset2026").andExpect(status().isNoContent());
+        sync();
+        login("lan.old", "Reset2026").andExpect(jsonPath("$.code").value("ACCOUNT_LOCKED"));
+    }
+
+    @Test
+    void adminResetRejectsSelfWeakPasswordAndUnknownUser() throws Exception {
+        reset(4, "Reset2026").andExpect(status().isConflict())
+                .andExpect(jsonPath("$.code").value("CANNOT_RESET_OWN_PASSWORD"));
+        reset(6, "abcdefgh").andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.code").value("WEAK_PASSWORD"));
+        reset(999, "Reset2026").andExpect(status().isNotFound());
+    }
 }

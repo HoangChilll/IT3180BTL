@@ -34,6 +34,7 @@ class ApiPermissionTests extends ApiIntegrationSupport {
             POST  | /admin/users                              | ADMIN
             PATCH | /admin/users/1                            | ADMIN
             PATCH | /admin/users/1/status                     | ADMIN
+            POST  | /admin/users/1/password-reset             | ADMIN
             GET   | /apartments                               | ADMIN ACCOUNTANT CASHIER RESIDENT_OFFICER
             GET   | /apartments/1                             | ADMIN ACCOUNTANT CASHIER RESIDENT_OFFICER
             POST  | /apartments                               | ADMIN RESIDENT_OFFICER

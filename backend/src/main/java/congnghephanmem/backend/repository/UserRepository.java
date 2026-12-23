@@ -21,5 +21,10 @@ public interface UserRepository
     @Query("from User u where u.username = :username")
     Optional<User> lockByUsername(String username);
 
+    /** Khóa dòng trước khi sửa: UPDATE ghi mọi cột nên sửa song song có thể ghi đè mật khẩu vừa đổi. */
+    @Lock(LockModeType.PESSIMISTIC_WRITE)
+    @Query("from User u where u.id = :id")
+    Optional<User> lockById(long id);
+
     boolean existsByUsername(String username);
 }
