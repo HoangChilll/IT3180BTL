@@ -1,8 +1,9 @@
-package congnghephanmem.backend.api;
+package congnghephanmem.backend.staff;
 
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.*;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
 
+import congnghephanmem.backend.support.ApiIntegrationSupport;
 import org.junit.jupiter.api.Test;
 import org.springframework.security.test.context.support.WithMockUser;
 import org.springframework.test.context.jdbc.Sql;

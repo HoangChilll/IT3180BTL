@@ -1,4 +1,4 @@
-package congnghephanmem.backend.api;
+package congnghephanmem.backend.support;
 
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.authentication;
 
@@ -17,12 +17,12 @@ import org.springframework.transaction.annotation.Transactional;
 @AutoConfigureMockMvc
 @ActiveProfiles("test")
 @Transactional
-abstract class ApiIntegrationSupport {
-    @Autowired MockMvc mvc;
-    @Autowired JdbcTemplate db;
+public abstract class ApiIntegrationSupport {
+    @Autowired protected MockMvc mvc;
+    @Autowired protected JdbcTemplate db;
 
     /** Gọi API với phiên của một cán bộ có trong bảng {@code users}. */
-    RequestPostProcessor signedIn(long userId) {
+    protected RequestPostProcessor signedIn(long userId) {
         return request -> {
             User user = db.queryForObject(
                     "SELECT username, password_hash, role_code FROM users WHERE id = ?",
