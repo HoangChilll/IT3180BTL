@@ -1,7 +1,7 @@
 import React, { useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Lock, Pencil, Plus } from 'lucide-react';
-import { billingService } from '@/services/billingService';
+import { vehicleUtilityApi } from '@/features/vehicles-utilities/api';
 import type { PaymentStatus, UtilityDetail, UtilityType } from '@/types/api';
 import { PAYMENT_STATUS_LABELS, UTILITY_TYPE_LABELS } from '@/lib/labels';
 import { currentYearMonth, formatPeriod, formatVND } from '@/lib/format';
@@ -41,7 +41,7 @@ export const UtilityBillsPage: React.FC = () => {
   const { data: utilitiesPage, isLoading } = useQuery({
     queryKey: ['utility-bills', { utilityType, provider, period, status, page, size }],
     queryFn: () =>
-      billingService.getUtilityBills({
+      vehicleUtilityApi.getUtilityBills({
         utilityType: utilityType || undefined,
         provider: provider || undefined,
         period: period || undefined,
@@ -53,7 +53,7 @@ export const UtilityBillsPage: React.FC = () => {
 
   const createMutation = useMutation({
     mutationFn: () =>
-      billingService.createUtilityBill({
+      vehicleUtilityApi.createUtilityBill({
         apartmentId: cAptId,
         period: cPeriod,
         utilityType: cType,
@@ -72,7 +72,7 @@ export const UtilityBillsPage: React.FC = () => {
   const updateMutation = useMutation({
     mutationFn: () => {
       const locked = (editing?.paidAmount ?? 0) > 0;
-      return billingService.updateUtilityBill(
+      return vehicleUtilityApi.updateUtilityBill(
         editing!.id,
         locked
           ? { note: eNote.trim() || null }

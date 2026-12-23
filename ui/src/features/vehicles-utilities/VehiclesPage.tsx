@@ -1,7 +1,7 @@
 import React, { useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Pencil, Plus, Search } from 'lucide-react';
-import { billingService } from '@/services/billingService';
+import { vehicleUtilityApi } from '@/features/vehicles-utilities/api';
 import type { VehicleDetail, VehicleStatus, VehicleType } from '@/types/api';
 import { VEHICLE_STATUS_LABELS, VEHICLE_TYPE_LABELS } from '@/lib/labels';
 import { formatDate, todayISO } from '@/lib/format';
@@ -42,7 +42,7 @@ export const VehiclesPage: React.FC = () => {
   const { data: vehiclesPage, isLoading } = useQuery({
     queryKey: ['vehicles', { apartmentId, licensePlate, vehicleType, status, page, size }],
     queryFn: () =>
-      billingService.getVehicles({
+      vehicleUtilityApi.getVehicles({
         apartmentId: apartmentId ? Number(apartmentId) : undefined,
         licensePlate: licensePlate || undefined,
         vehicleType: vehicleType || undefined,
@@ -54,7 +54,7 @@ export const VehiclesPage: React.FC = () => {
 
   const createMutation = useMutation({
     mutationFn: () =>
-      billingService.createVehicle({
+      vehicleUtilityApi.createVehicle({
         apartmentId: cAptId,
         vehicleType: cType,
         licensePlate: cPlate.trim(),
@@ -74,7 +74,7 @@ export const VehiclesPage: React.FC = () => {
 
   const updateMutation = useMutation({
     mutationFn: () =>
-      billingService.updateVehicle(editing!.id, {
+      vehicleUtilityApi.updateVehicle(editing!.id, {
         ownerName: eOwner.trim(),
         brandModel: eBrand.trim() || null,
         status: eStatus,
