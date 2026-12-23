@@ -8,9 +8,9 @@ import static congnghephanmem.backend.billing.BillingRules.requireText;
 import static congnghephanmem.backend.billing.BillingRules.required;
 
 import congnghephanmem.backend.billing.FilteredQuery.Where;
-import congnghephanmem.backend.billing.dto.BillingDtos.CreateVehicle;
-import congnghephanmem.backend.billing.dto.BillingDtos.UpdateVehicle;
-import congnghephanmem.backend.billing.dto.BillingDtos.VehicleDetail;
+import congnghephanmem.backend.billing.dto.VehicleDtos.CreateVehicle;
+import congnghephanmem.backend.billing.dto.VehicleDtos.UpdateVehicle;
+import congnghephanmem.backend.billing.dto.VehicleDtos.VehicleDetail;
 import congnghephanmem.backend.common.VnTime;
 import congnghephanmem.backend.common.error.ApiException;
 import congnghephanmem.backend.common.page.PageResponse;

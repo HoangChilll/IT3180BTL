@@ -1,10 +1,10 @@
 package congnghephanmem.backend.residency;
 
 import congnghephanmem.backend.common.page.PageResponse;
-import congnghephanmem.backend.residency.dto.ResidentResponse;
-import congnghephanmem.backend.residency.dto.ResidentSearchRequest;
-import congnghephanmem.backend.residency.dto.ResidentSummaryResponse;
-import congnghephanmem.backend.residency.dto.UpdateResidentRequest;
+import congnghephanmem.backend.residency.dto.ResidentDtos.ResidentResponse;
+import congnghephanmem.backend.residency.dto.ResidentDtos.ResidentSearchRequest;
+import congnghephanmem.backend.residency.dto.ResidentDtos.ResidentSummaryResponse;
+import congnghephanmem.backend.residency.dto.ResidentDtos.UpdateResidentRequest;
 import jakarta.validation.Valid;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.ModelAttribute;

@@ -1,7 +1,7 @@
 import React, { useState } from 'react';
 import { useMutation } from '@tanstack/react-query';
 import { residencyApi } from '@/features/residency/api';
-import type { BookDetail } from '@/types/api';
+import type { BookDetail } from '@/features/residency/types';
 import { todayISO } from '@/lib/format';
 import { Modal } from '@/components/ui/Modal';
 import { toast } from '@/lib/toast';

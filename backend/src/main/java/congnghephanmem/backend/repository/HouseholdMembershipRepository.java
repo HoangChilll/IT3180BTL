@@ -1,7 +1,7 @@
 package congnghephanmem.backend.repository;
 
 import congnghephanmem.backend.entity.HouseholdMembership;
-import congnghephanmem.backend.residency.dto.MemberResponse;
+import congnghephanmem.backend.residency.dto.HouseholdDtos.MemberResponse;
 import java.time.LocalDate;
 import java.util.Collection;
 import java.util.List;

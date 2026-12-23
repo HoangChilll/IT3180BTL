@@ -8,7 +8,7 @@ Backend dùng MySQL 8.4. Flyway tạo 17 bảng nghiệp vụ từ [migration V1
 
 | Tệp | Nội dung |
 | --- | --- |
-| [schema.sql](schema.sql) | Bản sao migration V1 để tra cứu hoặc khởi tạo cơ sở dữ liệu độc lập |
+| [Migration V1](../backend/src/main/resources/db/migration/V1__init_bluemoon_schema.sql) | Câu lệnh tạo bảng, cũng dùng để khởi tạo cơ sở dữ liệu độc lập |
 | [DATA_DICTIONARY.md](DATA_DICTIONARY.md) | Kiểu dữ liệu, khóa, ràng buộc và ý nghĩa từng cột |
 | [seed.sql](seed.sql) | Dữ liệu mẫu về cán bộ, căn hộ, sổ hộ, cư dân, hóa đơn và phiếu thu |
 
@@ -22,7 +22,7 @@ CREATE DATABASE bluemoon_design CHARACTER SET utf8mb4 COLLATE utf8mb4_0900_ai_ci
 
 Thiết lập `DB_USERNAME` và `DB_PASSWORD` cho tài khoản có quyền tạo bảng. Nếu dùng địa chỉ khác `jdbc:mysql://localhost:3306/bluemoon_design`, đặt thêm `DB_URL`. Từ thư mục `backend`, chạy `.\mvnw.cmd spring-boot:run` để Flyway áp dụng migration.
 
-Để nạp dữ liệu mẫu lần đầu sau khi Flyway tạo bảng, mở MySQL từ thư mục gốc dự án, chọn cơ sở dữ liệu bằng `USE bluemoon_design;` rồi chạy `SOURCE docs/seed.sql;`. Các tài khoản mẫu ở trạng thái `LOCKED`.
+Để nạp dữ liệu mẫu lần đầu sau khi Flyway tạo bảng, mở MySQL từ thư mục gốc dự án, chọn cơ sở dữ liệu bằng `USE bluemoon_design;` rồi chạy `SOURCE docs/seed.sql;`. Đặt `DEMO_ACCOUNT_PASSWORD` khi chạy backend để đăng nhập được bằng tài khoản mẫu; riêng bốn tài khoản `demo.*` luôn bị khóa.
 
 ### Đối chiếu dữ liệu mẫu
 
@@ -36,22 +36,22 @@ Các sơ đồ được lưu dưới dạng ảnh **SVG**, có thể mở trực
 
 | Sơ đồ | Ảnh |
 | --- | --- |
-| Kiến trúc phân tầng | [SVG](01-kien-truc.svg) |
-| Phân rã chức năng (FDD) | [SVG](02-fdd.svg) |
-| Use case tổng quan | [SVG](03-use-case-tong-quan.svg) |
-| Use case dân cư | [SVG](04-use-case-dan-cu.svg) |
-| Use case tài chính | [SVG](05-use-case-tai-chinh.svg) |
-| Lớp miền dân cư | [SVG](06-class-dan-cu.svg) |
-| Lớp miền tài chính | [SVG](07-class-tai-chinh.svg) |
-| Lớp Controller/Service/Repository | [SVG](08-class-service.svg) |
-| Sequence đăng nhập | [SVG](09-sequence-dang-nhap.svg) |
-| Sequence thêm nhân khẩu | [SVG](10-sequence-nhan-khau.svg) |
-| Sequence lập bảng kê | [SVG](11-sequence-lap-bang-ke.svg) |
-| Sequence thu phí | [SVG](12-sequence-thu-phi.svg) |
-| Sequence báo cáo | [SVG](13-sequence-bao-cao.svg) |
-| Sequence đổi đại diện | [SVG](14-sequence-doi-dai-dien.svg) |
-| ERD tài khoản và dân cư | [SVG](15-erd-dan-cu.svg) |
-| ERD tài chính | [SVG](16-erd-tai-chinh.svg) |
+| Kiến trúc phân tầng | [SVG](so-do/01-kien-truc.svg) |
+| Phân rã chức năng (FDD) | [SVG](so-do/02-fdd.svg) |
+| Use case tổng quan | [SVG](so-do/03-use-case-tong-quan.svg) |
+| Use case dân cư | [SVG](so-do/04-use-case-dan-cu.svg) |
+| Use case tài chính | [SVG](so-do/05-use-case-tai-chinh.svg) |
+| Lớp miền dân cư | [SVG](so-do/06-class-dan-cu.svg) |
+| Lớp miền tài chính | [SVG](so-do/07-class-tai-chinh.svg) |
+| Lớp Controller/Service/Repository | [SVG](so-do/08-class-service.svg) |
+| Sequence đăng nhập | [SVG](so-do/09-sequence-dang-nhap.svg) |
+| Sequence thêm nhân khẩu | [SVG](so-do/10-sequence-nhan-khau.svg) |
+| Sequence lập bảng kê | [SVG](so-do/11-sequence-lap-bang-ke.svg) |
+| Sequence thu phí | [SVG](so-do/12-sequence-thu-phi.svg) |
+| Sequence báo cáo | [SVG](so-do/13-sequence-bao-cao.svg) |
+| Sequence đổi đại diện | [SVG](so-do/14-sequence-doi-dai-dien.svg) |
+| ERD tài khoản và dân cư | [SVG](so-do/15-erd-dan-cu.svg) |
+| ERD tài chính | [SVG](so-do/16-erd-tai-chinh.svg) |
 
 ## Lưu ý về yêu cầu
 

@@ -1,11 +1,11 @@
 package congnghephanmem.backend.residency;
 
 import congnghephanmem.backend.common.page.PageResponse;
-import congnghephanmem.backend.residency.dto.ApartmentResponse;
-import congnghephanmem.backend.residency.dto.ApartmentSearchRequest;
-import congnghephanmem.backend.residency.dto.ApartmentSummaryResponse;
-import congnghephanmem.backend.residency.dto.CreateApartmentRequest;
-import congnghephanmem.backend.residency.dto.UpdateApartmentRequest;
+import congnghephanmem.backend.residency.dto.ApartmentDtos.ApartmentResponse;
+import congnghephanmem.backend.residency.dto.ApartmentDtos.ApartmentSearchRequest;
+import congnghephanmem.backend.residency.dto.ApartmentDtos.ApartmentSummaryResponse;
+import congnghephanmem.backend.residency.dto.ApartmentDtos.CreateApartmentRequest;
+import congnghephanmem.backend.residency.dto.ApartmentDtos.UpdateApartmentRequest;
 import jakarta.validation.Valid;
 import org.springframework.http.HttpStatus;
 import org.springframework.web.bind.annotation.GetMapping;

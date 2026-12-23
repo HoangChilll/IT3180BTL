@@ -6,9 +6,9 @@ import static congnghephanmem.backend.billing.BillingRules.requireText;
 import static congnghephanmem.backend.billing.BillingRules.required;
 
 import congnghephanmem.backend.billing.FilteredQuery.Where;
-import congnghephanmem.backend.billing.dto.BillingDtos.Campaign;
-import congnghephanmem.backend.billing.dto.BillingDtos.CreateCampaign;
-import congnghephanmem.backend.billing.dto.BillingDtos.UpdateCampaign;
+import congnghephanmem.backend.billing.dto.CampaignDtos.Campaign;
+import congnghephanmem.backend.billing.dto.CampaignDtos.CreateCampaign;
+import congnghephanmem.backend.billing.dto.CampaignDtos.UpdateCampaign;
 import congnghephanmem.backend.common.VnTime;
 import congnghephanmem.backend.common.error.ApiException;
 import congnghephanmem.backend.common.page.PageResponse;

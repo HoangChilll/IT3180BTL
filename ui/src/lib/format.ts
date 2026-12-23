@@ -1,4 +1,4 @@
-import type { ISODate, ISODateTime, YearMonth } from '@/types/api';
+import type { ISODate, ISODateTime, YearMonth } from '@/lib/types';
 
 /**
  * Định dạng tiền tệ VNĐ: 1250000 -> "1.250.000 đ"

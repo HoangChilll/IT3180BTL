@@ -17,9 +17,21 @@ Trang React  →  features/<chức năng>/api.ts  →  Controller  →  Service 
 
 Tên hàm dùng chung một quy ước: `list…` lấy danh sách có phân trang, `get…` lấy một bản ghi, `create…` tạo mới, `update…` sửa một phần.
 
+**Hai bên dùng chung tên.** Biết chức năng thuộc nhóm nào là biết cả hai thư mục:
+
+| Nhóm | Backend | Giao diện |
+| --- | --- | --- |
+| Đăng nhập, cán bộ | `staff` | `features/staff` |
+| Căn hộ, dân cư | `residency` | `features/residency` |
+| Phí, hóa đơn, xe, thu hộ | `billing` | `features/billing` |
+| Công nợ, phiếu thu | `collection` | `features/collection` |
+| Báo cáo thu | `report` | `features/report` |
+
 ## Backend
 
 Thư mục gốc: `backend/src/main/java/congnghephanmem/backend/`.
+
+Trong mỗi nhóm, tên file cho biết vai trò: `ApartmentController` nhận yêu cầu, `ApartmentService` xử lý nghiệp vụ, `dto/ApartmentDtos` chứa mọi dữ liệu gửi và nhận của controller đó. Test nằm ở `backend/src/test`, cùng tên thư mục.
 
 ### `staff` · Đăng nhập và tài khoản cán bộ
 
@@ -103,38 +115,39 @@ Thư mục gốc: `backend/src/main/java/congnghephanmem/backend/`.
 | Tạo PDF, Excel, phản hồi tải file | `export/PdfExporter`, `export/ExcelExporter`, `export/FileDownload` |
 | Đổi giờ Việt Nam và UTC | `VnTime` |
 
-> Sơ đồ lớp [08-class-service.svg](08-class-service.svg) vẽ theo thiết kế ban đầu: `BillingService` trong sơ đồ nay là năm service của gói `billing`.
+> Sơ đồ lớp [08-class-service.svg](so-do/08-class-service.svg) vẽ theo thiết kế ban đầu: `BillingService` trong sơ đồ nay là năm service của gói `billing`.
 
 ## Giao diện
 
-Thư mục gốc: `ui/src/`. Mỗi thư mục trong `features/` có các trang và ba file API:
+Thư mục gốc: `ui/src/`. Mỗi thư mục trong `features/` có các trang và bốn file:
 
 | File | Nội dung |
 | --- | --- |
 | `api.ts` | Trang chỉ import file này. Tự chọn bản thật hoặc dữ liệu mẫu |
 | `api.live.ts` | Gọi backend, mỗi hàm ghi mã và đường dẫn API |
 | `api.mock.ts` | Mô phỏng backend bằng dữ liệu trong `src/mock/` |
+| `types.ts` | Kiểu dữ liệu gửi và nhận, tương ứng thư mục `dto` của backend |
 
 | Chức năng | Thư mục | Trang và hộp thoại |
 | --- | --- | --- |
-| Đăng nhập, đổi mật khẩu | `features/auth` | `LoginPage`, `ChangePasswordModal` |
-| Tài khoản cán bộ | `features/admin` | `StaffUsersPage`, `ResetPasswordModal` |
+| Đăng nhập, đổi mật khẩu | `features/staff` | `LoginPage`, `ChangePasswordModal`; `RoleContext` giữ phiên hiện tại |
+| Tài khoản cán bộ | `features/staff` | `StaffUsersPage`, `ResetPasswordModal` |
 | Căn hộ | `features/residency` | `ApartmentsPage`, `ApartmentDetailPage` |
 | Sổ hộ và người đại diện | `features/residency/apartment-detail` | `HouseholdBooksTab`, `RepresentativesTab`, `OpenBookModal`, `CloseBookModal`, `ChangeRepresentativeModal`, `SplitBookModal`, `AddMemberModal` |
 | Cư dân, biến động, báo cáo nhân khẩu | `features/residency` | `ResidentsPage`, `ResidencyEventsPage`, `ResidencyRosterPage` |
 | Đơn giá, đóng góp, hóa đơn | `features/billing` | `FeeRatesPage`, `DonationCampaignsPage`, `FeeInvoicesPage` |
-| Xe, hóa đơn thu hộ | `features/vehicles-utilities` | `VehiclesPage`, `UtilityBillsPage` |
-| Thu tiền, tra phiếu | `features/collections` | `CollectionCounterPage`, `ReceiptsPage` |
-| Báo cáo thu | `features/reports` | `ReportsCenterPage` |
+| Xe, hóa đơn thu hộ | `features/billing` | `VehiclesPage`, `UtilityBillsPage` |
+| Thu tiền, tra phiếu | `features/collection` | `CollectionCounterPage`, `ReceiptsPage` |
+| Báo cáo thu | `features/report` | `ReportsCenterPage` |
 | Trang tổng quan | `features/dashboard` | `DashboardPage` |
 
 Trang nào hiện với vai trò nào được khai báo ở `lib/permissions.ts`. Quyền thật vẫn do backend quyết định.
 
 ## Thêm một API mới
 
-1. Tạo record cho dữ liệu gửi và nhận trong `<chức năng>/dto/`.
+1. Thêm record cho dữ liệu gửi và nhận vào file `<Nhóm>Dtos.java` trong `<chức năng>/dto/`.
 2. Viết nghiệp vụ trong service; báo lỗi bằng `ApiException` có mã rõ ràng.
 3. Thêm hàm vào controller cùng thư mục.
 4. **Khai báo quyền trong `SecurityConfig`.** API chưa khai báo sẽ bị từ chối.
 5. Thêm một dòng vào ma trận trong `ApiPermissionTests` và viết test cho nghiệp vụ.
-6. Ở giao diện, thêm hàm cùng tên vào `api.live.ts` và `api.mock.ts`; thiếu một bên thì `npm run build` báo lỗi.
+6. Ở giao diện, thêm kiểu vào `types.ts`, rồi thêm hàm cùng tên vào `api.live.ts` và `api.mock.ts`; thiếu một bên thì `npm run build` báo lỗi.

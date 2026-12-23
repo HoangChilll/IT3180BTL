@@ -1,4 +1,4 @@
-import type { Page } from '@/types/api';
+import type { Page } from '@/lib/types';
 
 const MAX_PAGE_SIZE = 100;
 

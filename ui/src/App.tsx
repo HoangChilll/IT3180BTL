@@ -1,19 +1,19 @@
 import React, { lazy } from 'react';
 import { BrowserRouter, Link, Navigate, Route, Routes } from 'react-router-dom';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import { RoleProvider } from '@/context/RoleContext';
+import { RoleProvider } from '@/features/staff/RoleContext';
 import { ROLE_LABELS } from '@/lib/labels';
 import { canOpen, type PagePath } from '@/lib/permissions';
 import { ToastContainer } from '@/lib/toast';
 import { AppLayout } from '@/components/layout/AppLayout';
-import { LoginPage } from '@/features/auth/LoginPage';
-import { useRole } from '@/context/RoleContext';
+import { LoginPage } from '@/features/staff/LoginPage';
+import { useRole } from '@/features/staff/RoleContext';
 
 // Dashboard
 const DashboardPage = lazy(() => import('@/features/dashboard/DashboardPage').then((m) => ({ default: m.DashboardPage })));
 
 // Phân hệ 1 · Quản trị & Dân cư (A01–A26)
-const StaffUsersPage = lazy(() => import('@/features/admin/StaffUsersPage').then((m) => ({ default: m.StaffUsersPage })));
+const StaffUsersPage = lazy(() => import('@/features/staff/StaffUsersPage').then((m) => ({ default: m.StaffUsersPage })));
 const ApartmentsPage = lazy(() => import('@/features/residency/ApartmentsPage').then((m) => ({ default: m.ApartmentsPage })));
 const ApartmentDetailPage = lazy(() => import('@/features/residency/ApartmentDetailPage').then((m) => ({ default: m.ApartmentDetailPage })));
 const ResidentsPage = lazy(() => import('@/features/residency/ResidentsPage').then((m) => ({ default: m.ResidentsPage })));
@@ -24,13 +24,13 @@ const ResidencyRosterPage = lazy(() => import('@/features/residency/ResidencyRos
 const FeeRatesPage = lazy(() => import('@/features/billing/FeeRatesPage').then((m) => ({ default: m.FeeRatesPage })));
 const DonationCampaignsPage = lazy(() => import('@/features/billing/DonationCampaignsPage').then((m) => ({ default: m.DonationCampaignsPage })));
 const FeeInvoicesPage = lazy(() => import('@/features/billing/FeeInvoicesPage').then((m) => ({ default: m.FeeInvoicesPage })));
-const VehiclesPage = lazy(() => import('@/features/vehicles-utilities/VehiclesPage').then((m) => ({ default: m.VehiclesPage })));
-const UtilityBillsPage = lazy(() => import('@/features/vehicles-utilities/UtilityBillsPage').then((m) => ({ default: m.UtilityBillsPage })));
+const VehiclesPage = lazy(() => import('@/features/billing/VehiclesPage').then((m) => ({ default: m.VehiclesPage })));
+const UtilityBillsPage = lazy(() => import('@/features/billing/UtilityBillsPage').then((m) => ({ default: m.UtilityBillsPage })));
 
 // Phân hệ 3 · Thu tiền & Báo cáo (C01–C08)
-const CollectionCounterPage = lazy(() => import('@/features/collections/CollectionCounterPage').then((m) => ({ default: m.CollectionCounterPage })));
-const ReceiptsPage = lazy(() => import('@/features/collections/ReceiptsPage').then((m) => ({ default: m.ReceiptsPage })));
-const ReportsCenterPage = lazy(() => import('@/features/reports/ReportsCenterPage').then((m) => ({ default: m.ReportsCenterPage })));
+const CollectionCounterPage = lazy(() => import('@/features/collection/CollectionCounterPage').then((m) => ({ default: m.CollectionCounterPage })));
+const ReceiptsPage = lazy(() => import('@/features/collection/ReceiptsPage').then((m) => ({ default: m.ReceiptsPage })));
+const ReportsCenterPage = lazy(() => import('@/features/report/ReportsCenterPage').then((m) => ({ default: m.ReportsCenterPage })));
 
 const queryClient = new QueryClient({
   defaultOptions: {
@@ -106,5 +106,3 @@ export const App: React.FC = () => {
     </QueryClientProvider>
   );
 };
-
-export default App;

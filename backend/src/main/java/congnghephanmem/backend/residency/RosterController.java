@@ -3,7 +3,7 @@ package congnghephanmem.backend.residency;
 import congnghephanmem.backend.common.error.InvalidRequestException;
 import congnghephanmem.backend.common.export.ExcelExporter;
 import congnghephanmem.backend.common.export.FileDownload;
-import congnghephanmem.backend.residency.dto.RosterSearchRequest;
+import congnghephanmem.backend.residency.dto.RosterDtos.RosterSearchRequest;
 import jakarta.validation.Valid;
 import java.time.LocalDate;
 import org.springframework.http.ResponseEntity;

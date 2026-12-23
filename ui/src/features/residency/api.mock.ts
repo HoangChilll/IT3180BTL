@@ -13,12 +13,8 @@ import type {
   CreateApartment,
   EndEvent,
   EventRow,
-  Id,
-  ISODate,
   MembershipResult,
   OpenBook,
-  Page,
-  PageQuery,
   RecordEvent,
   Representative,
   RepresentativeListQuery,
@@ -34,7 +30,8 @@ import type {
   UpdateApartment,
   UpdateBook,
   UpdateResident,
-} from '@/types/api';
+} from '@/features/residency/types';
+import type { ISODate, Id, Page, PageQuery } from '@/lib/types';
 import type { residencyLive } from './api.live';
 
 const delay = (ms = 180) => new Promise((r) => setTimeout(r, ms));

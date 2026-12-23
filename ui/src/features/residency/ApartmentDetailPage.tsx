@@ -2,7 +2,7 @@ import React, { useEffect, useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { Link, useParams } from 'react-router-dom';
 import { ArrowLeft, BookOpen, History, Info } from 'lucide-react';
-import { useRole } from '@/context/RoleContext';
+import { useRole } from '@/features/staff/RoleContext';
 import { canCollect, canManageResidency } from '@/lib/permissions';
 import { residencyApi } from '@/features/residency/api';
 import { APARTMENT_STATUS_LABELS } from '@/lib/labels';

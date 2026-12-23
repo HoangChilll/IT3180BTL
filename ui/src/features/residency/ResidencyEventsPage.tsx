@@ -2,15 +2,15 @@ import React, { useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { CheckCircle, FileText, Plus } from 'lucide-react';
 import { residencyApi } from '@/features/residency/api';
-import type { EventRow, Relationship, ResidencyEventType } from '@/types/api';
+import type { EventRow, Relationship, ResidencyEventType } from '@/features/residency/types';
 import { RELATIONSHIP_LABELS, RESIDENCY_EVENT_LABELS } from '@/lib/labels';
 import { formatDate, normalizeCCCD, todayISO } from '@/lib/format';
 import { Badge } from '@/components/ui/Badge';
 import { Modal } from '@/components/ui/Modal';
 import { Pagination } from '@/components/ui/Pagination';
 import { PdfPreviewModal } from '@/components/ui/PdfPreviewModal';
-import { ApartmentSelect } from '@/components/ApartmentSelect';
-import { useApartments, useResidents } from '@/hooks/useDirectory';
+import { ApartmentSelect } from '@/features/residency/ApartmentSelect';
+import { useApartments, useResidents } from '@/features/residency/useDirectory';
 import { SearchSelect } from '@/components/ui/SearchSelect';
 import { toast } from '@/lib/toast';
 

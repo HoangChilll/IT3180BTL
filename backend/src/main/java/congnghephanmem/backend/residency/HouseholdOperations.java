@@ -13,7 +13,7 @@ import congnghephanmem.backend.repository.HouseholdBookRepository;
 import congnghephanmem.backend.repository.HouseholdMembershipRepository;
 import congnghephanmem.backend.repository.RepresentativeHistoryRepository;
 import congnghephanmem.backend.repository.ResidencyEventRepository;
-import congnghephanmem.backend.residency.dto.RepresentativeRequest;
+import congnghephanmem.backend.residency.dto.HouseholdDtos.RepresentativeRequest;
 import java.time.LocalDate;
 import java.util.Set;
 import org.springframework.stereotype.Component;

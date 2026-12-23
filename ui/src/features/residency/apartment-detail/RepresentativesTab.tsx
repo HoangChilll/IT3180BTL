@@ -1,6 +1,6 @@
 import React from 'react';
 import { UserCheck } from 'lucide-react';
-import type { Representative } from '@/types/api';
+import type { Representative } from '@/features/residency/types';
 import { formatDate } from '@/lib/format';
 import { Badge } from '@/components/ui/Badge';
 

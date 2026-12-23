@@ -5,11 +5,11 @@ import static congnghephanmem.backend.billing.BillingRules.requireApartment;
 import static congnghephanmem.backend.billing.BillingRules.required;
 
 import congnghephanmem.backend.billing.FilteredQuery.Where;
-import congnghephanmem.backend.billing.dto.BillingDtos.GenerationResult;
-import congnghephanmem.backend.billing.dto.BillingDtos.InvoiceDetail;
-import congnghephanmem.backend.billing.dto.BillingDtos.InvoiceLine;
-import congnghephanmem.backend.billing.dto.BillingDtos.InvoiceRow;
-import congnghephanmem.backend.billing.dto.BillingDtos.Statement;
+import congnghephanmem.backend.billing.dto.InvoiceDtos.GenerationResult;
+import congnghephanmem.backend.billing.dto.InvoiceDtos.InvoiceDetail;
+import congnghephanmem.backend.billing.dto.InvoiceDtos.InvoiceLine;
+import congnghephanmem.backend.billing.dto.InvoiceDtos.InvoiceRow;
+import congnghephanmem.backend.billing.dto.InvoiceDtos.Statement;
 import congnghephanmem.backend.common.VnTime;
 import congnghephanmem.backend.common.error.ApiException;
 import congnghephanmem.backend.common.page.PageResponse;

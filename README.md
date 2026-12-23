@@ -37,7 +37,7 @@ BlueMoon hỗ trợ ban quản trị chung cư quản lý căn hộ, sổ hộ v
 
 ## Kiến trúc và công nghệ
 
-![Kiến trúc phân tầng](docs/01-kien-truc.svg)
+![Kiến trúc phân tầng](docs/so-do/01-kien-truc.svg)
 
 | Thành phần | Công nghệ |
 | --- | --- |
@@ -47,7 +47,9 @@ BlueMoon hỗ trợ ban quản trị chung cư quản lý căn hộ, sổ hộ v
 | Giao diện | React 18, TypeScript, Vite, Tailwind CSS, Recharts |
 | Triển khai | Docker Compose: MySQL, backend, nginx phục vụ giao diện và chuyển tiếp `/api/` |
 
-Backend chia theo tầng: **Controller → Service → Repository → Entity**. Các file được xếp **theo chức năng**: controller, service và DTO của một chức năng nằm chung một thư mục. Entity, repository và enum dùng chung vì nhiều chức năng cùng cần.
+Backend chia theo tầng: **Controller → Service → Repository → Entity**. Các file được xếp **theo chức năng**: controller, service và DTO của một chức năng nằm chung một thư mục. DTO của mỗi controller gom vào một file `<Nhóm>Dtos.java`. Entity, repository và enum dùng chung vì nhiều chức năng cùng cần.
+
+Giao diện dùng **đúng tên thư mục của backend**: trang nằm ở `ui/src/features/billing` thì code xử lý nằm ở gói `billing`.
 
 Muốn biết một chức năng nằm ở file và hàm nào, xem [**Bản đồ code**](docs/ban-do-code.md).
 
@@ -70,11 +72,13 @@ IT3180BTL/
 │   └── src/test/                   Test, xếp theo cùng cấu trúc
 ├── ui/                             Giao diện React (Vite) và cấu hình nginx
 │   └── src/
-│       ├── features/<chức năng>/   Trang, hộp thoại và lời gọi API của từng chức năng
-│       ├── components/  hooks/     Thành phần giao diện dùng chung
-│       ├── lib/  types/  context/  Tiện ích, kiểu dữ liệu, phiên đăng nhập
+│       ├── features/               Cùng tên với backend: staff, residency, billing, collection, report
+│       │                           và dashboard. Mỗi thư mục có trang, hộp thoại, API và kiểu dữ liệu
+│       ├── components/             Khung trang, nút, hộp thoại, bảng phân trang dùng chung
+│       ├── lib/                    Tiện ích dùng chung: gọi API, định dạng, quyền, thông báo
 │       └── mock/                   Dữ liệu mẫu khi chạy không cần backend
-├── docs/                           Bản đồ code, sơ đồ UML, ERD, từ điển dữ liệu, dữ liệu mẫu
+├── docs/                           Tài liệu đọc hiểu, bản đồ code, API, từ điển dữ liệu, dữ liệu mẫu
+│   └── so-do/                      16 sơ đồ UML và ERD
 ├── deploy/seed-demo.sh             Nạp dữ liệu mẫu khi chạy bằng Docker
 ├── .github/workflows/ci.yml        Tự chạy test backend và build giao diện
 └── docker-compose.yml
@@ -284,7 +288,7 @@ Quy ước chung:
 - **Xuất file.** Báo cáo nhận `format=json|pdf|xlsx`. Khi xuất PDF hoặc Excel, frontend đọc kết quả bằng `response.blob()`.
 - **Lập phiếu thu.** `POST /receipts` cần header `Idempotency-Key` là UUID chữ thường. Gửi lại cùng UUID trả về phiếu đã lập thay vì tạo phiếu mới.
 
-Chi tiết phân hệ dân cư: [`backend/docs/api-can-bo-can-ho-dan-cu.md`](backend/docs/api-can-bo-can-ho-dan-cu.md).
+Chi tiết phân hệ dân cư: [`docs/api-can-bo-can-ho-dan-cu.md`](docs/api-can-bo-can-ho-dan-cu.md).
 
 ## Kiểm thử
 
@@ -300,18 +304,19 @@ DB_URL=jdbc:mysql://127.0.0.1:33061/bluemoon_design DB_USERNAME=root DB_PASSWORD
 
 Giao diện chưa có test tự động; `npm run build` kiểm tra kiểu dữ liệu và biến thừa.
 
-Mỗi pull request được GitHub Actions chạy lại toàn bộ test backend, build giao diện và kiểm tra `docs/schema.sql` còn khớp migration V1.
+Mỗi pull request được GitHub Actions chạy lại toàn bộ test backend và build giao diện.
 
 ## Tài liệu thiết kế
 
 | Tài liệu | Nội dung |
 | --- | --- |
+| [`docs/BlueMoon-tai-lieu-doc-hieu.pdf`](docs/BlueMoon-tai-lieu-doc-hieu.pdf) | **Bản PDF đầy đủ, 31 trang:** nghiệp vụ, kiến trúc, dữ liệu, luồng code, API, cách chạy |
 | [`docs/doc-hieu-source.md`](docs/doc-hieu-source.md) | **Đọc trước tiên:** code chạy thế nào, các luồng chính và câu hỏi tự kiểm tra |
 | [`docs/ban-do-code.md`](docs/ban-do-code.md) | Chức năng nào nằm ở file và hàm nào, cách thêm một API |
 | [`docs/README.md`](docs/README.md) | Tổng quan cơ sở dữ liệu và danh mục 16 sơ đồ: kiến trúc, FDD, use case, lớp, sequence, ERD |
 | [`docs/DATA_DICTIONARY.md`](docs/DATA_DICTIONARY.md) | Kiểu dữ liệu, khóa, ràng buộc và ý nghĩa từng cột |
-| [`docs/schema.sql`](docs/schema.sql), [`docs/seed.sql`](docs/seed.sql) | Lược đồ để tra cứu và dữ liệu mẫu |
-| [`backend/docs/api-can-bo-can-ho-dan-cu.md`](backend/docs/api-can-bo-can-ho-dan-cu.md) | Chi tiết 26 API cán bộ, căn hộ và dân cư |
+| [`docs/seed.sql`](docs/seed.sql) | Dữ liệu mẫu |
+| [`docs/api-can-bo-can-ho-dan-cu.md`](docs/api-can-bo-can-ho-dan-cu.md) | Chi tiết 26 API cán bộ, căn hộ và dân cư |
 
 ## Quy trình làm việc nhóm
 

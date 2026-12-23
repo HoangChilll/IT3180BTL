@@ -1,4 +1,4 @@
-import type { RoleCode } from '@/types/api';
+import type { RoleCode } from '@/features/staff/types';
 
 /**
  * Quyền theo vai trò ở giao diện, trùng với ma trận trong backend (SecurityConfig.java).

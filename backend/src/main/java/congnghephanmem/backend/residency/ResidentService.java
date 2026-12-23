@@ -7,10 +7,10 @@ import congnghephanmem.backend.common.page.Paging;
 import congnghephanmem.backend.repository.RepresentativeHistoryRepository;
 import congnghephanmem.backend.repository.ResidentRepository;
 import congnghephanmem.backend.repository.ResidentSnapshot;
-import congnghephanmem.backend.residency.dto.ResidentResponse;
-import congnghephanmem.backend.residency.dto.ResidentSearchRequest;
-import congnghephanmem.backend.residency.dto.ResidentSummaryResponse;
-import congnghephanmem.backend.residency.dto.UpdateResidentRequest;
+import congnghephanmem.backend.residency.dto.ResidentDtos.ResidentResponse;
+import congnghephanmem.backend.residency.dto.ResidentDtos.ResidentSearchRequest;
+import congnghephanmem.backend.residency.dto.ResidentDtos.ResidentSummaryResponse;
+import congnghephanmem.backend.residency.dto.ResidentDtos.UpdateResidentRequest;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 

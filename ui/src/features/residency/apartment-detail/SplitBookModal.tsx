@@ -1,12 +1,12 @@
 import React, { useState } from 'react';
 import { useMutation } from '@tanstack/react-query';
 import { residencyApi } from '@/features/residency/api';
-import type { BookDetail, Relationship } from '@/types/api';
+import type { BookDetail, Relationship } from '@/features/residency/types';
 import { RELATIONSHIP_LABELS } from '@/lib/labels';
 import { normalizeCCCD, todayISO } from '@/lib/format';
 import { Badge } from '@/components/ui/Badge';
 import { Modal } from '@/components/ui/Modal';
-import { ApartmentSelect } from '@/components/ApartmentSelect';
+import { ApartmentSelect } from '@/features/residency/ApartmentSelect';
 import { toast } from '@/lib/toast';
 import { useRefreshHousehold } from './useRefreshHousehold';
 

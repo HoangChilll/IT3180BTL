@@ -6,8 +6,8 @@ import static congnghephanmem.backend.billing.BillingRules.requireText;
 import static congnghephanmem.backend.billing.BillingRules.required;
 
 import congnghephanmem.backend.billing.FilteredQuery.Where;
-import congnghephanmem.backend.billing.dto.BillingDtos.CreateRate;
-import congnghephanmem.backend.billing.dto.BillingDtos.RateRow;
+import congnghephanmem.backend.billing.dto.FeeRateDtos.CreateRate;
+import congnghephanmem.backend.billing.dto.FeeRateDtos.RateRow;
 import congnghephanmem.backend.common.VnTime;
 import congnghephanmem.backend.common.error.ApiException;
 import congnghephanmem.backend.common.page.PageResponse;

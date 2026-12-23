@@ -1,8 +1,8 @@
 import axios, { AxiosError, type AxiosRequestConfig } from 'axios';
-import type { ApiError } from '@/types/api';
+import type { ApiError } from '@/lib/types';
 import { toast } from '@/lib/toast';
 
-export const API_BASE_URL = import.meta.env.VITE_API_BASE_URL || '/api/v1';
+const API_BASE_URL = import.meta.env.VITE_API_BASE_URL || '/api/v1';
 
 // Cho phép bật/tắt Mock Mode động từ Topbar hoặc .env
 const STORAGE_KEY = 'bluemoon_use_mock';

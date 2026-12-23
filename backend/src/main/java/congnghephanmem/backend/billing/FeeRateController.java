@@ -1,7 +1,7 @@
 package congnghephanmem.backend.billing;
 
-import congnghephanmem.backend.billing.dto.BillingDtos.CreateRate;
-import congnghephanmem.backend.billing.dto.BillingDtos.RateRow;
+import congnghephanmem.backend.billing.dto.FeeRateDtos.CreateRate;
+import congnghephanmem.backend.billing.dto.FeeRateDtos.RateRow;
 import congnghephanmem.backend.common.page.PageResponse;
 import congnghephanmem.backend.common.page.Paging;
 import congnghephanmem.backend.enums.RateCategory;

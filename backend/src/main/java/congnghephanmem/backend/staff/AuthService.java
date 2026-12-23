@@ -5,9 +5,9 @@ import congnghephanmem.backend.common.error.ApiException;
 import congnghephanmem.backend.entity.User;
 import congnghephanmem.backend.repository.UserRepository;
 import congnghephanmem.backend.security.PasswordPolicy;
-import congnghephanmem.backend.staff.dto.ChangePasswordRequest;
-import congnghephanmem.backend.staff.dto.LoginRequest;
-import congnghephanmem.backend.staff.dto.SessionResponse;
+import congnghephanmem.backend.staff.dto.AuthDtos.ChangePasswordRequest;
+import congnghephanmem.backend.staff.dto.AuthDtos.LoginRequest;
+import congnghephanmem.backend.staff.dto.AuthDtos.SessionResponse;
 import java.time.Duration;
 import java.time.LocalDateTime;
 import org.springframework.beans.factory.annotation.Value;
@@ -17,7 +17,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 /**
- * Đăng nhập, đổi mật khẩu theo docs/09-sequence-dang-nhap.svg.
+ * Đăng nhập, đổi mật khẩu theo docs/so-do/09-sequence-dang-nhap.svg.
  *
  * <p>{@code noRollbackFor = ApiException.class}: số lần nhập sai phải được COMMIT dù request trả lỗi.
  */

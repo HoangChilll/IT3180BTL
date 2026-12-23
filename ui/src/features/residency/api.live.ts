@@ -10,12 +10,8 @@ import type {
   CreateApartment,
   EndEvent,
   EventRow,
-  Id,
-  ISODate,
   MembershipResult,
   OpenBook,
-  Page,
-  PageQuery,
   RecordEvent,
   Representative,
   RepresentativeListQuery,
@@ -30,7 +26,8 @@ import type {
   UpdateApartment,
   UpdateBook,
   UpdateResident,
-} from '@/types/api';
+} from '@/features/residency/types';
+import type { ISODate, Id, Page, PageQuery } from '@/lib/types';
 
 /** Căn hộ, sổ hộ, cư dân và biến động cư trú (A07–A26): gọi backend thật. */
 export const residencyLive = {

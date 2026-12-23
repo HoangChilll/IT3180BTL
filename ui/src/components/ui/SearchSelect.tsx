@@ -1,7 +1,7 @@
 import React, { useEffect, useId, useMemo, useRef, useState } from 'react';
 import { ChevronDown, X } from 'lucide-react';
 
-export interface SelectOption {
+interface SelectOption {
   value: number;
   label: string;
 }
