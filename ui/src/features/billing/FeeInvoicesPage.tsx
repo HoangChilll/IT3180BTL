@@ -8,7 +8,7 @@ import { currentYearMonth, formatArea, formatDateTime, formatPeriod, formatVND }
 import { Badge } from '@/components/ui/Badge';
 import { Modal } from '@/components/ui/Modal';
 import { Pagination } from '@/components/ui/Pagination';
-import { ApartmentSelect } from '@/components/ApartmentSelect';
+import { ApartmentSelect } from '@/features/residency/ApartmentSelect';
 import { toast } from '@/lib/toast';
 
 export const FeeInvoicesPage: React.FC = () => {

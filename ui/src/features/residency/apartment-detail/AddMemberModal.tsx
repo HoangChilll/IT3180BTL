@@ -6,7 +6,7 @@ import { RELATIONSHIP_LABELS } from '@/lib/labels';
 import { normalizeCCCD, todayISO } from '@/lib/format';
 import { Modal } from '@/components/ui/Modal';
 import { SearchSelect } from '@/components/ui/SearchSelect';
-import { useResidents } from '@/hooks/useDirectory';
+import { useResidents } from '@/features/residency/useDirectory';
 import { toast } from '@/lib/toast';
 import { useRefreshHousehold } from './useRefreshHousehold';
 

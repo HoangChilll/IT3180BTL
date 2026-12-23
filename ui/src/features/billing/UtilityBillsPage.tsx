@@ -8,8 +8,8 @@ import { currentYearMonth, formatPeriod, formatVND } from '@/lib/format';
 import { Badge } from '@/components/ui/Badge';
 import { Modal } from '@/components/ui/Modal';
 import { Pagination } from '@/components/ui/Pagination';
-import { ApartmentSelect } from '@/components/ApartmentSelect';
-import { useApartments } from '@/hooks/useDirectory';
+import { ApartmentSelect } from '@/features/residency/ApartmentSelect';
+import { useApartments } from '@/features/residency/useDirectory';
 import { toast } from '@/lib/toast';
 
 export const UtilityBillsPage: React.FC = () => {

@@ -1,6 +1,6 @@
 import React, { useMemo } from 'react';
 import { SearchSelect } from '@/components/ui/SearchSelect';
-import { useApartments } from '@/hooks/useDirectory';
+import { useApartments } from '@/features/residency/useDirectory';
 
 interface ApartmentSelectProps {
   value: number | string | null;

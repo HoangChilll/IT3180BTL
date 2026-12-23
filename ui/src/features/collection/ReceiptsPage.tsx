@@ -5,7 +5,7 @@ import { collectionsApi } from '@/features/collection/api';
 import type { ReceiptDetail, ReceiptRow } from '@/types/api';
 import { PAYMENT_METHOD_LABELS, SOURCE_KIND_LABELS } from '@/lib/labels';
 import { formatDateTime, formatPeriod, formatVND } from '@/lib/format';
-import { ApartmentSelect } from '@/components/ApartmentSelect';
+import { ApartmentSelect } from '@/features/residency/ApartmentSelect';
 import { Badge } from '@/components/ui/Badge';
 import { Modal } from '@/components/ui/Modal';
 import { Pagination } from '@/components/ui/Pagination';

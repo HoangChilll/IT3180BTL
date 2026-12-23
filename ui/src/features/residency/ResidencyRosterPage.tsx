@@ -7,7 +7,7 @@ import { RELATIONSHIP_LABELS, RESIDENCY_EVENT_LABELS, RESIDENCY_STATUS_LABELS } 
 import { formatDate, todayISO, triggerBlobDownload } from '@/lib/format';
 import { Badge } from '@/components/ui/Badge';
 import { Pagination } from '@/components/ui/Pagination';
-import { ApartmentSelect } from '@/components/ApartmentSelect';
+import { ApartmentSelect } from '@/features/residency/ApartmentSelect';
 import { toast } from '@/lib/toast';
 
 export const ResidencyRosterPage: React.FC = () => {

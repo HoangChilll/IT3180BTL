@@ -9,8 +9,8 @@ import { Badge } from '@/components/ui/Badge';
 import { Modal } from '@/components/ui/Modal';
 import { Pagination } from '@/components/ui/Pagination';
 import { PdfPreviewModal } from '@/components/ui/PdfPreviewModal';
-import { ApartmentSelect } from '@/components/ApartmentSelect';
-import { useApartments, useResidents } from '@/hooks/useDirectory';
+import { ApartmentSelect } from '@/features/residency/ApartmentSelect';
+import { useApartments, useResidents } from '@/features/residency/useDirectory';
 import { SearchSelect } from '@/components/ui/SearchSelect';
 import { toast } from '@/lib/toast';
 
