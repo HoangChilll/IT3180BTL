@@ -24,8 +24,8 @@ const ResidencyRosterPage = lazy(() => import('@/features/residency/ResidencyRos
 const FeeRatesPage = lazy(() => import('@/features/billing/FeeRatesPage').then((m) => ({ default: m.FeeRatesPage })));
 const DonationCampaignsPage = lazy(() => import('@/features/billing/DonationCampaignsPage').then((m) => ({ default: m.DonationCampaignsPage })));
 const FeeInvoicesPage = lazy(() => import('@/features/billing/FeeInvoicesPage').then((m) => ({ default: m.FeeInvoicesPage })));
-const VehiclesPage = lazy(() => import('@/features/vehicles-utilities/VehiclesPage').then((m) => ({ default: m.VehiclesPage })));
-const UtilityBillsPage = lazy(() => import('@/features/vehicles-utilities/UtilityBillsPage').then((m) => ({ default: m.UtilityBillsPage })));
+const VehiclesPage = lazy(() => import('@/features/billing/VehiclesPage').then((m) => ({ default: m.VehiclesPage })));
+const UtilityBillsPage = lazy(() => import('@/features/billing/UtilityBillsPage').then((m) => ({ default: m.UtilityBillsPage })));
 
 // Phân hệ 3 · Thu tiền & Báo cáo (C01–C08)
 const CollectionCounterPage = lazy(() => import('@/features/collections/CollectionCounterPage').then((m) => ({ default: m.CollectionCounterPage })));

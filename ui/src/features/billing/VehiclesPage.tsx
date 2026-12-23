@@ -1,7 +1,7 @@
 import React, { useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Pencil, Plus, Search } from 'lucide-react';
-import { vehicleUtilityApi } from '@/features/vehicles-utilities/api';
+import { vehicleUtilityApi } from '@/features/billing/api';
 import type { VehicleDetail, VehicleStatus, VehicleType } from '@/types/api';
 import { VEHICLE_STATUS_LABELS, VEHICLE_TYPE_LABELS } from '@/lib/labels';
 import { formatDate, todayISO } from '@/lib/format';
