@@ -20,14 +20,13 @@ import {
   X,
   Zap,
 } from 'lucide-react';
-import type { RoleCode } from '@/types/api';
+import { canOpen, type PagePath } from '@/lib/permissions';
 import { useRole } from '@/context/RoleContext';
 
 interface NavItem {
   label: string;
-  to: string;
+  to: PagePath;
   icon: React.ComponentType<{ className?: string }>;
-  roles: RoleCode[];
 }
 
 interface NavGroup {
@@ -43,7 +42,6 @@ const NAV_GROUPS: NavGroup[] = [
         label: 'Bảng điều khiển',
         to: '/',
         icon: LayoutDashboard,
-        roles: ['ADMIN', 'ACCOUNTANT', 'CASHIER', 'RESIDENT_OFFICER'],
       },
     ],
   },
@@ -54,31 +52,26 @@ const NAV_GROUPS: NavGroup[] = [
         label: 'Tài khoản cán bộ',
         to: '/admin/staff',
         icon: ShieldCheck,
-        roles: ['ADMIN'],
       },
       {
         label: 'Căn hộ',
         to: '/residency/apartments',
         icon: Building2,
-        roles: ['ADMIN', 'RESIDENT_OFFICER', 'ACCOUNTANT', 'CASHIER'],
       },
       {
         label: 'Cư dân',
         to: '/residency/residents',
         icon: Users,
-        roles: ['ADMIN', 'RESIDENT_OFFICER'],
       },
       {
         label: 'Biến động cư trú',
         to: '/residency/events',
         icon: Repeat,
-        roles: ['ADMIN', 'RESIDENT_OFFICER'],
       },
       {
         label: 'Báo cáo nhân khẩu',
         to: '/residency/roster',
         icon: ClipboardList,
-        roles: ['ADMIN', 'RESIDENT_OFFICER'],
       },
     ],
   },
@@ -89,31 +82,26 @@ const NAV_GROUPS: NavGroup[] = [
         label: 'Đơn giá dịch vụ',
         to: '/billing/fee-rates',
         icon: Tag,
-        roles: ['ADMIN', 'ACCOUNTANT'],
       },
       {
         label: 'Đợt đóng góp',
         to: '/billing/campaigns',
         icon: HeartHandshake,
-        roles: ['ADMIN', 'ACCOUNTANT'],
       },
       {
         label: 'Hóa đơn & bảng kê',
         to: '/billing/invoices',
         icon: FileSpreadsheet,
-        roles: ['ADMIN', 'ACCOUNTANT'],
       },
       {
         label: 'Xe gửi hầm',
         to: '/v2/vehicles',
         icon: Car,
-        roles: ['ADMIN', 'ACCOUNTANT', 'RESIDENT_OFFICER'],
       },
       {
         label: 'Hóa đơn thu hộ',
         to: '/v2/utilities',
         icon: Zap,
-        roles: ['ADMIN', 'ACCOUNTANT'],
       },
     ],
   },
@@ -124,19 +112,16 @@ const NAV_GROUPS: NavGroup[] = [
         label: 'Quầy thu tiền',
         to: '/collections/counter',
         icon: CreditCard,
-        roles: ['ADMIN', 'ACCOUNTANT', 'CASHIER'],
       },
       {
         label: 'Phiếu thu',
         to: '/collections/receipts',
         icon: Receipt,
-        roles: ['ADMIN', 'ACCOUNTANT', 'CASHIER'],
       },
       {
         label: 'Báo cáo tài chính',
         to: '/reports',
         icon: FileBarChart2,
-        roles: ['ADMIN', 'ACCOUNTANT'],
       },
     ],
   },
@@ -194,7 +179,7 @@ export const Sidebar: React.FC<SidebarProps> = ({ collapsed, onToggle, mobileOpe
 
         <nav className="flex-1 space-y-6 overflow-y-auto px-3 py-4">
           {NAV_GROUPS.map((group) => {
-            const visibleItems = group.items.filter((item) => item.roles.includes(role));
+            const visibleItems = group.items.filter((item) => canOpen(role, item.to));
             if (visibleItems.length === 0) return null;
             return (
               <div key={group.title}>

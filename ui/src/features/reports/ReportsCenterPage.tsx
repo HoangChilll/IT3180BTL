@@ -20,8 +20,7 @@ import {
   formatDateTime,
   formatVND,
   todayISO,
-  triggerBlobDownload,
-} from '@/lib/format';
+  triggerBlobDownload, monthsBefore } from '@/lib/format';
 import { Badge } from '@/components/ui/Badge';
 import { Pagination } from '@/components/ui/Pagination';
 import { PdfPreviewModal } from '@/components/ui/PdfPreviewModal';
@@ -36,7 +35,7 @@ export const ReportsCenterPage: React.FC = () => {
   const [pdfFilename, setPdfFilename] = useState('bao-cao.pdf');
 
   // TAB 1: C06 Đối chiếu thu phí
-  const [fromPeriod, setFromPeriod] = useState('2026-08');
+  const [fromPeriod, setFromPeriod] = useState(() => monthsBefore(currentYearMonth(), 4));
   const [toPeriod, setToPeriod] = useState(currentYearMonth());
   const [groupBy, setGroupBy] = useState<GroupBy>('month');
   const [c06AsOf, setC06AsOf] = useState(todayISO());

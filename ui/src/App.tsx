@@ -1,7 +1,9 @@
 import React, { lazy } from 'react';
-import { BrowserRouter, Navigate, Route, Routes } from 'react-router-dom';
+import { BrowserRouter, Link, Navigate, Route, Routes } from 'react-router-dom';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { RoleProvider } from '@/context/RoleContext';
+import { ROLE_LABELS } from '@/lib/labels';
+import { canOpen, type PagePath } from '@/lib/permissions';
 import { ToastContainer } from '@/lib/toast';
 import { AppLayout } from '@/components/layout/AppLayout';
 import { LoginPage } from '@/features/auth/LoginPage';
@@ -40,9 +42,29 @@ const queryClient = new QueryClient({
 });
 
 const ProtectedLayout: React.FC = () => {
-  const { session } = useRole();
+  const { session, checkingSession } = useRole();
   if (!session) return <Navigate to="/login" replace />;
+  if (checkingSession) {
+    return <div className="flex min-h-screen items-center justify-center text-sm text-slate-400">Đang kiểm tra phiên làm việc...</div>;
+  }
   return <AppLayout />;
+};
+
+/** Mở thẳng địa chỉ trang không thuộc vai trò của mình thì báo rõ, không gọi API để nhận lỗi 403. */
+const Guard: React.FC<{ page: PagePath; children: React.ReactNode }> = ({ page, children }) => {
+  const { role } = useRole();
+  if (canOpen(role, page)) return <>{children}</>;
+  return (
+    <div className="bm-card mx-auto mt-10 max-w-md p-8 text-center">
+      <h1 className="text-base font-semibold text-slate-900">Bạn không có quyền xem trang này</h1>
+      <p className="mt-2 text-sm text-slate-500">
+        Vai trò {ROLE_LABELS[role].label} không được cấp chức năng này. Liên hệ Trưởng Ban quản trị nếu bạn cần sử dụng.
+      </p>
+      <Link to="/" className="bm-btn-primary mt-5 inline-flex">
+        Về bảng điều khiển
+      </Link>
+    </div>
+  );
 };
 
 export const App: React.FC = () => {
@@ -56,24 +78,24 @@ export const App: React.FC = () => {
               <Route index element={<DashboardPage />} />
 
               {/* Phân hệ 1 */}
-              <Route path="admin/staff" element={<StaffUsersPage />} />
-              <Route path="residency/apartments" element={<ApartmentsPage />} />
-              <Route path="residency/apartments/:id" element={<ApartmentDetailPage />} />
-              <Route path="residency/residents" element={<ResidentsPage />} />
-              <Route path="residency/events" element={<ResidencyEventsPage />} />
-              <Route path="residency/roster" element={<ResidencyRosterPage />} />
+              <Route path="admin/staff" element={<Guard page="/admin/staff"><StaffUsersPage /></Guard>} />
+              <Route path="residency/apartments" element={<Guard page="/residency/apartments"><ApartmentsPage /></Guard>} />
+              <Route path="residency/apartments/:id" element={<Guard page="/residency/apartments"><ApartmentDetailPage /></Guard>} />
+              <Route path="residency/residents" element={<Guard page="/residency/residents"><ResidentsPage /></Guard>} />
+              <Route path="residency/events" element={<Guard page="/residency/events"><ResidencyEventsPage /></Guard>} />
+              <Route path="residency/roster" element={<Guard page="/residency/roster"><ResidencyRosterPage /></Guard>} />
 
               {/* Phân hệ 2 */}
-              <Route path="billing/fee-rates" element={<FeeRatesPage />} />
-              <Route path="billing/campaigns" element={<DonationCampaignsPage />} />
-              <Route path="billing/invoices" element={<FeeInvoicesPage />} />
-              <Route path="v2/vehicles" element={<VehiclesPage />} />
-              <Route path="v2/utilities" element={<UtilityBillsPage />} />
+              <Route path="billing/fee-rates" element={<Guard page="/billing/fee-rates"><FeeRatesPage /></Guard>} />
+              <Route path="billing/campaigns" element={<Guard page="/billing/campaigns"><DonationCampaignsPage /></Guard>} />
+              <Route path="billing/invoices" element={<Guard page="/billing/invoices"><FeeInvoicesPage /></Guard>} />
+              <Route path="v2/vehicles" element={<Guard page="/v2/vehicles"><VehiclesPage /></Guard>} />
+              <Route path="v2/utilities" element={<Guard page="/v2/utilities"><UtilityBillsPage /></Guard>} />
 
               {/* Phân hệ 3 */}
-              <Route path="collections/counter" element={<CollectionCounterPage />} />
-              <Route path="collections/receipts" element={<ReceiptsPage />} />
-              <Route path="reports" element={<ReportsCenterPage />} />
+              <Route path="collections/counter" element={<Guard page="/collections/counter"><CollectionCounterPage /></Guard>} />
+              <Route path="collections/receipts" element={<Guard page="/collections/receipts"><ReceiptsPage /></Guard>} />
+              <Route path="reports" element={<Guard page="/reports"><ReportsCenterPage /></Guard>} />
 
               <Route path="*" element={<Navigate to="/" replace />} />
             </Route>

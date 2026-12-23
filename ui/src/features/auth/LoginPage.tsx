@@ -17,8 +17,8 @@ export const LoginPage: React.FC = () => {
   const navigate = useNavigate();
   const { setSession, mockMode, toggleMockMode } = useRole();
 
-  const [username, setUsername] = useState('admin.quan');
-  const [password, setPassword] = useState('BlueMoon2026');
+  const [username, setUsername] = useState(mockMode ? 'admin.quan' : '');
+  const [password, setPassword] = useState(mockMode ? 'BlueMoon2026' : '');
   const [loading, setLoading] = useState(false);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
   const [isLocked, setIsLocked] = useState(false);
@@ -125,7 +125,8 @@ export const LoginPage: React.FC = () => {
             <input
               value={username}
               onChange={(e) => setUsername(e.target.value)}
-              placeholder="admin.quan"
+              placeholder="Tên đăng nhập"
+              autoComplete="username"
               required
               className="bm-input"
             />
@@ -135,6 +136,7 @@ export const LoginPage: React.FC = () => {
             <label className="bm-label">Mật khẩu</label>
             <input
               type="password"
+              autoComplete="current-password"
               value={password}
               onChange={(e) => setPassword(e.target.value)}
               placeholder="••••••••"
@@ -159,17 +161,15 @@ export const LoginPage: React.FC = () => {
             <span>
               Nguồn dữ liệu: <b>{mockMode ? 'Dữ liệu mẫu (Mock)' : 'Backend API thật'}</b>
             </span>
-            <button type="button" onClick={toggleMockMode} className="font-semibold text-indigo-700 hover:underline">
+            <button type="button" onClick={() => {
+                toggleMockMode();
+                setUsername('');
+                setPassword('');
+                setErrorMsg(null);
+              }} className="font-semibold text-indigo-700 hover:underline">
               {mockMode ? 'Chuyển sang Live API' : 'Chuyển sang Mock'}
             </button>
           </div>
-
-          {!mockMode && (
-            <p className="rounded-lg border border-sky-200 bg-sky-50 p-2.5 text-[11px] text-sky-900">
-              Backend chưa có API xác thực. Ở chế độ Live API, hệ thống chỉ kiểm tra tài khoản cán bộ có tồn tại và
-              chưa bị khóa, chưa kiểm tra mật khẩu.
-            </p>
-          )}
 
           {/* Quick demo accounts */}
           {mockMode && (

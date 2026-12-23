@@ -37,20 +37,20 @@ export const apiClient = axios.create({
   },
 });
 
-// Gắn X-User-Id của cán bộ đang thao tác (C02 ghi người thu tiền theo header này).
-// Chỉ gửi khi phiên gắn với tài khoản có thật trên backend để tránh id của dữ liệu mẫu.
-apiClient.interceptors.request.use((config) => {
-  try {
-    const raw = localStorage.getItem('bluemoon_session');
-    const session = raw ? (JSON.parse(raw) as { userId?: number; live?: boolean } | null) : null;
-    if (session?.live && session.userId) {
-      config.headers.set('X-User-Id', String(session.userId));
-    }
-  } catch {
-    // phiên hỏng thì bỏ qua, backend dùng cán bộ mặc định
-  }
-  return config;
-});
+type SessionExpiredListener = () => void;
+let sessionExpiredListener: SessionExpiredListener | null = null;
+
+/** Gọi khi backend trả UNAUTHENTICATED: hết phiên, tài khoản bị khóa hoặc mật khẩu vừa được đổi ở nơi khác. */
+export function onSessionExpired(listener: SessionExpiredListener): () => void {
+  sessionExpiredListener = listener;
+  return () => {
+    if (sessionExpiredListener === listener) sessionExpiredListener = null;
+  };
+}
+
+function isSessionExpired(status: number, code: string): boolean {
+  return status === 401 && code === 'UNAUTHENTICATED';
+}
 
 // Interceptor xử lý lỗi tập trung đọc { code, message } từ backend
 apiClient.interceptors.response.use(
@@ -88,7 +88,9 @@ apiClient.interceptors.response.use(
       message = 'Không kết nối được máy chủ. Vui lòng thử lại sau ít phút.';
     }
 
-    if (!suppressToast) {
+    if (isSessionExpired(status, code)) {
+      sessionExpiredListener?.();
+    } else if (!suppressToast) {
       toast.error(code === 'NETWORK_ERROR' || code === 'SERVER_UNAVAILABLE' ? 'Mất kết nối máy chủ' : 'Không thực hiện được', message);
     }
 
@@ -127,7 +129,8 @@ export async function fetchBinaryBlob(
     } catch {
       // bỏ qua nếu không phải JSON
     }
-    toast.error('Không tải được tệp', message);
+    if (isSessionExpired(response.status, code)) sessionExpiredListener?.();
+    else toast.error('Không tải được tệp', message);
     throw new AppApiError(response.status, code, message);
   }
 

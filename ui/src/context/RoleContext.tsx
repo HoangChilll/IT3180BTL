@@ -1,12 +1,16 @@
 import React, { createContext, useContext, useEffect, useState } from 'react';
+import { useQueryClient } from '@tanstack/react-query';
 import type { RoleCode, SessionDTO } from '@/types/api';
-import { isMockEnabled, setMockEnabled } from '@/lib/axios';
-import { authService, findLiveStaffByRole } from '@/services/authService';
+import { isMockEnabled, onSessionExpired, setMockEnabled } from '@/lib/axios';
+import { authService } from '@/services/authService';
 import { toast } from '@/lib/toast';
 
 interface RoleContextValue {
   session: SessionDTO | null;
+  /** true khi đang hỏi backend xem phiên lưu trên trình duyệt còn hiệu lực không */
+  checkingSession: boolean;
   role: RoleCode;
+  /** Đổi vai trò thử nghiệm, chỉ dùng được với dữ liệu mẫu */
   setRole: (role: RoleCode) => void;
   setSession: (session: SessionDTO | null) => void;
   logout: () => Promise<void>;
@@ -48,67 +52,65 @@ const DEMO_SESSIONS: Record<RoleCode, SessionDTO> = {
 
 const SESSION_KEY = 'bluemoon_session';
 
+/** Phiên đã lưu, bỏ qua nếu thuộc nguồn dữ liệu khác (dữ liệu mẫu hoặc máy chủ) với nguồn đang chọn. */
+function readSavedSession(): SessionDTO | null {
+  try {
+    const saved = JSON.parse(localStorage.getItem(SESSION_KEY) ?? 'null') as SessionDTO | null;
+    return saved && Boolean(saved.live) !== isMockEnabled() ? saved : null;
+  } catch {
+    return null;
+  }
+}
+
 const RoleContext = createContext<RoleContextValue | null>(null);
 
 export const RoleProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
-  const [session, setSessionState] = useState<SessionDTO | null>(() => {
-    const raw = localStorage.getItem(SESSION_KEY);
-    if (raw === 'null') return null;
-    if (raw) {
-      try {
-        return JSON.parse(raw) as SessionDTO;
-      } catch {
-        // fallback to default demo session
-      }
-    }
-    const savedRole = (localStorage.getItem('bluemoon_demo_role') as RoleCode | null) || 'ADMIN';
-    return DEMO_SESSIONS[savedRole] ?? DEMO_SESSIONS.ADMIN;
-  });
-
+  const queryClient = useQueryClient();
+  const [session, setSessionState] = useState<SessionDTO | null>(readSavedSession);
+  const [checkingSession, setCheckingSession] = useState(() => Boolean(session?.live));
   const [mockMode, setMockMode] = useState<boolean>(() => isMockEnabled());
 
-  const setSession = (next: SessionDTO | null) => {
+  const storeSession = (next: SessionDTO | null) => {
     setSessionState(next);
-    if (next) {
-      localStorage.setItem(SESSION_KEY, JSON.stringify(next));
-      localStorage.setItem('bluemoon_demo_role', next.roleCode);
-    } else {
-      localStorage.setItem(SESSION_KEY, 'null');
-    }
+    if (next) localStorage.setItem(SESSION_KEY, JSON.stringify(next));
+    else localStorage.removeItem(SESSION_KEY);
   };
 
-  // Live API: gắn phiên với một cán bộ có thật theo vai trò để backend ghi đúng người thao tác.
-  const resolveSession = async (next: RoleCode, useMock: boolean): Promise<SessionDTO> => {
-    if (useMock) return DEMO_SESSIONS[next];
-    try {
-      const live = await findLiveStaffByRole(next);
-      if (live) return live;
-      toast.info('Chưa có cán bộ thuộc vai trò này', 'Đang dùng phiên thử nghiệm, backend sẽ ghi người thao tác mặc định.');
-    } catch {
-      // lỗi đã được thông báo qua toast của axios
-    }
-    return DEMO_SESSIONS[next];
+  const setSession = (next: SessionDTO | null) => {
+    // Dữ liệu đã tải thuộc về người dùng trước
+    queryClient.clear();
+    storeSession(next);
   };
+
+  // Mở lại trang: phiên thật nằm ở cookie phía máy chủ, nên hỏi lại backend (vai trò có thể đã đổi).
+  useEffect(() => {
+    if (!checkingSession) return;
+    authService
+      .me()
+      .then(storeSession)
+      .catch(() => {
+        // 401 đã được onSessionExpired xử lý; lỗi mạng thì giữ phiên để thử lại
+      })
+      .finally(() => setCheckingSession(false));
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
+  useEffect(
+    () =>
+      onSessionExpired(() => {
+        if (!localStorage.getItem(SESSION_KEY)) return;
+        setSession(null);
+        toast.warning('Phiên làm việc đã kết thúc', 'Vui lòng đăng nhập lại.');
+      }),
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [],
+  );
 
   const setRole = (next: RoleCode) => {
-    void resolveSession(next, mockMode).then((resolved) => {
-      setSession(resolved);
-      toast.info('Đã chuyển vai trò thử nghiệm', `Đang xem với quyền ${next}`);
-    });
+    if (!mockMode) return;
+    setSession(DEMO_SESSIONS[next]);
+    toast.info('Đã chuyển vai trò thử nghiệm', `Đang xem với quyền ${next}`);
   };
-
-  // Phiên thử nghiệm dựng sẵn khi mở trang: ở Live API thì đổi sang cán bộ thật cùng vai trò.
-  useEffect(() => {
-    if (!session || mockMode === Boolean(!session.live)) return;
-    let cancelled = false;
-    void resolveSession(session.roleCode, mockMode).then((resolved) => {
-      if (!cancelled) setSession(resolved);
-    });
-    return () => {
-      cancelled = true;
-    };
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [mockMode]);
 
   const logout = async () => {
     await authService.logout();
@@ -118,27 +120,31 @@ export const RoleProvider: React.FC<{ children: React.ReactNode }> = ({ children
 
   const toggleMockMode = () => {
     const next = !mockMode;
+    // Phiên của dữ liệu mẫu không dùng được với máy chủ và ngược lại
+    if (session?.live) void authService.logout();
+    setSession(null);
     setMockEnabled(next);
     setMockMode(next);
     toast.info(
       next ? 'Đã bật chế độ Dữ liệu mẫu (Mock)' : 'Đã chuyển sang chế độ Backend API thật',
-      next ? 'Mọi thao tác chạy trực tiếp trên dữ liệu giả lập.' : 'Đang gọi tới VITE_API_BASE_URL.',
+      'Đăng nhập lại để tiếp tục.',
     );
   };
 
-  const role: RoleCode = session?.roleCode ?? 'ADMIN';
+  const role: RoleCode = session?.roleCode ?? 'CASHIER';
 
   return (
     <RoleContext.Provider
       value={{
         session,
+        checkingSession,
         role,
         setRole,
         setSession,
         logout,
         mockMode,
         toggleMockMode,
-        currentStaffName: session?.fullName ?? DEMO_SESSIONS[role].fullName,
+        currentStaffName: session?.fullName ?? '',
       }}
     >
       {children}

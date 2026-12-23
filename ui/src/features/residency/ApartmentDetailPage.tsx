@@ -14,6 +14,8 @@ import {
   UserPlus,
   XCircle,
 } from 'lucide-react';
+import { useRole } from '@/context/RoleContext';
+import { canCollect, canManageResidency } from '@/lib/permissions';
 import { residencyService } from '@/services/residencyService';
 import type {
   ApartmentStatus,
@@ -35,6 +37,9 @@ export const ApartmentDetailPage: React.FC = () => {
   const { id } = useParams<{ id: string }>();
   const apartmentId = Number(id);
   const qc = useQueryClient();
+  const { role } = useRole();
+  // Kế toán và thủ quỹ chỉ xem hồ sơ căn; sổ hộ và dữ liệu cá nhân cư dân thuộc cán bộ dân cư
+  const mayManage = canManageResidency(role);
 
   const [activeTab, setActiveTab] = useState<DetailTab>('general');
   const [selectedBookId, setSelectedBookId] = useState<number | null>(null);
@@ -58,7 +63,7 @@ export const ApartmentDetailPage: React.FC = () => {
   const { data: booksPage } = useQuery({
     queryKey: ['apartment', apartmentId, 'books'],
     queryFn: () => residencyService.getHouseholdBooks(apartmentId, { page: 0, size: 50 }),
-    enabled: !!apartmentId,
+    enabled: !!apartmentId && mayManage,
   });
 
   // Tự chọn sổ đầu tiên đang mở
@@ -80,18 +85,20 @@ export const ApartmentDetailPage: React.FC = () => {
   const { data: repsPage } = useQuery({
     queryKey: ['apartment', apartmentId, 'representatives'],
     queryFn: () => residencyService.getRepresentatives(apartmentId, { page: 0, size: 50 }),
-    enabled: !!apartmentId,
+    enabled: !!apartmentId && mayManage,
   });
 
   // Danh sách căn hộ khác (cho Tách sổ A17) & cư dân (cho A20)
   const { data: allApts } = useQuery({
     queryKey: ['apartments', 'all-for-select'],
     queryFn: () => residencyService.getApartments({ page: 0, size: 100 }),
+    enabled: mayManage,
   });
 
   const { data: allResidents } = useQuery({
     queryKey: ['residents', 'all-for-select'],
     queryFn: () => residencyService.getResidents({ page: 0, size: 100 }),
+    enabled: mayManage,
   });
 
   // Form Tab 1: Sửa hồ sơ căn (A10)
@@ -349,12 +356,14 @@ export const ApartmentDetailPage: React.FC = () => {
             </p>
           </div>
         </div>
-        <Link
-          to={`/collections/counter?code=${encodeURIComponent(apartment.code)}`}
-          className="bm-btn-primary"
-        >
-          Tra nợ & Thu tiền căn này
-        </Link>
+        {canCollect(role) && (
+          <Link
+            to={`/collections/counter?code=${encodeURIComponent(apartment.code)}`}
+            className="bm-btn-primary"
+          >
+            Tra nợ & Thu tiền căn này
+          </Link>
+        )}
       </div>
 
       {/* Tabs */}
@@ -363,7 +372,9 @@ export const ApartmentDetailPage: React.FC = () => {
           { key: 'general', label: 'Thông tin chung', icon: Info },
           { key: 'books', label: 'Sổ hộ khẩu & Thành viên', icon: BookOpen },
           { key: 'representatives', label: 'Lịch sử người đại diện', icon: History },
-        ].map((t) => {
+        ]
+          .filter((t) => t.key === 'general' || mayManage)
+          .map((t) => {
           const Icon = t.icon;
           const active = activeTab === t.key;
           return (
@@ -388,82 +399,86 @@ export const ApartmentDetailPage: React.FC = () => {
       {activeTab === 'general' && (
         <div className="bm-card p-6 max-w-3xl space-y-4">
           <h2 className="text-sm font-semibold text-slate-900">Hồ sơ căn hộ</h2>
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-            <div>
-              <label className="bm-label">Mã căn hộ</label>
-              <input value={editCode} onChange={(e) => setEditCode(e.target.value)} className="bm-input" />
+          <fieldset disabled={!mayManage} className="space-y-4">
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+              <div>
+                <label className="bm-label">Mã căn hộ</label>
+                <input value={editCode} onChange={(e) => setEditCode(e.target.value)} className="bm-input" />
+              </div>
+              <div>
+                <label className="bm-label">Tầng (1–30)</label>
+                <input
+                  type="number"
+                  min={1}
+                  max={30}
+                  value={editFloor}
+                  onChange={(e) => setEditFloor(Number(e.target.value))}
+                  className="bm-input"
+                />
+              </div>
+              <div>
+                <label className="bm-label">Diện tích (m²)</label>
+                <input
+                  type="number"
+                  step="0.1"
+                  min={30}
+                  max={250}
+                  value={editArea}
+                  onChange={(e) => setEditArea(Number(e.target.value))}
+                  className="bm-input"
+                />
+                <p className="text-[11px] text-slate-400 mt-1">
+                  Lưu ý: Diện tích trên các hóa đơn đã lập trước đó vẫn giữ nguyên.
+                </p>
+              </div>
+              <div>
+                <label className="bm-label">Loại căn hộ</label>
+                <select
+                  value={editType}
+                  onChange={(e) => setEditType(e.target.value as ApartmentType)}
+                  className="bm-select"
+                >
+                  <option value="1PN">1PN</option>
+                  <option value="2PN">2PN</option>
+                  <option value="3PN">3PN</option>
+                  <option value="Penthouse">Penthouse</option>
+                </select>
+              </div>
+              <div>
+                <label className="bm-label">Trạng thái sử dụng</label>
+                <select
+                  value={editStatus}
+                  onChange={(e) => setEditStatus(e.target.value as ApartmentStatus)}
+                  className="bm-select"
+                >
+                  <option value="OCCUPIED">Đang ở</option>
+                  <option value="VACANT">Đang trống</option>
+                </select>
+              </div>
             </div>
             <div>
-              <label className="bm-label">Tầng (1–30)</label>
-              <input
-                type="number"
-                min={1}
-                max={30}
-                value={editFloor}
-                onChange={(e) => setEditFloor(Number(e.target.value))}
+              <label className="bm-label">Ghi chú</label>
+              <textarea
+                rows={3}
+                value={editNotes}
+                onChange={(e) => setEditNotes(e.target.value)}
                 className="bm-input"
               />
             </div>
-            <div>
-              <label className="bm-label">Diện tích (m²)</label>
-              <input
-                type="number"
-                step="0.1"
-                min={30}
-                max={250}
-                value={editArea}
-                onChange={(e) => setEditArea(Number(e.target.value))}
-                className="bm-input"
-              />
-              <p className="text-[11px] text-slate-400 mt-1">
-                Lưu ý: Diện tích trên các hóa đơn đã lập trước đó vẫn giữ nguyên.
-              </p>
-            </div>
-            <div>
-              <label className="bm-label">Loại căn hộ</label>
-              <select
-                value={editType}
-                onChange={(e) => setEditType(e.target.value as ApartmentType)}
-                className="bm-select"
+          </fieldset>
+          {mayManage && (
+            <div className="pt-2">
+              <button
+                type="button"
+                disabled={updateAptMutation.isPending}
+                onClick={() => updateAptMutation.mutate()}
+                className="bm-btn-primary"
               >
-                <option value="1PN">1PN</option>
-                <option value="2PN">2PN</option>
-                <option value="3PN">3PN</option>
-                <option value="Penthouse">Penthouse</option>
-              </select>
+                <Save className="h-4 w-4" />
+                {updateAptMutation.isPending ? 'Đang lưu...' : 'Lưu cập nhật hồ sơ'}
+              </button>
             </div>
-            <div>
-              <label className="bm-label">Trạng thái sử dụng</label>
-              <select
-                value={editStatus}
-                onChange={(e) => setEditStatus(e.target.value as ApartmentStatus)}
-                className="bm-select"
-              >
-                <option value="OCCUPIED">Đang ở</option>
-                <option value="VACANT">Đang trống</option>
-              </select>
-            </div>
-          </div>
-          <div>
-            <label className="bm-label">Ghi chú</label>
-            <textarea
-              rows={3}
-              value={editNotes}
-              onChange={(e) => setEditNotes(e.target.value)}
-              className="bm-input"
-            />
-          </div>
-          <div className="pt-2">
-            <button
-              type="button"
-              disabled={updateAptMutation.isPending}
-              onClick={() => updateAptMutation.mutate()}
-              className="bm-btn-primary"
-            >
-              <Save className="h-4 w-4" />
-              {updateAptMutation.isPending ? 'Đang lưu...' : 'Lưu cập nhật hồ sơ'}
-            </button>
-          </div>
+          )}
         </div>
       )}
 
