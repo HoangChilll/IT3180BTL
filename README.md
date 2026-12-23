@@ -29,6 +29,7 @@ BlueMoon hỗ trợ ban quản trị chung cư quản lý căn hộ, sổ hộ v
 
 | Phân hệ | Chức năng chính |
 | --- | --- |
+| **Đăng nhập và phân quyền** | <ul><li>Đăng nhập, đăng xuất, đổi mật khẩu; tạm khóa 15 phút sau 5 lần nhập sai.</li><li>4 vai trò: Trưởng Ban quản trị, Kế toán, Thủ quỹ, Cán bộ dân cư. Mỗi API và trang chỉ mở cho vai trò được cấp.</li></ul> |
 | **Cán bộ, căn hộ và dân cư** | <ul><li>Quản lý tài khoản cán bộ và vai trò; khóa và mở khóa tài khoản.</li><li>Quản lý căn hộ, sổ hộ và người đại diện theo từng thời kỳ.</li><li>Tách sổ hộ, thêm nhân khẩu.</li><li>Ghi nhận tạm trú, tạm vắng và in phiếu khai báo PDF.</li><li>Xuất danh sách nhân khẩu tại một ngày chốt ra Excel.</li></ul> |
 | **Phí, đóng góp và hóa đơn** | <ul><li>Cấu hình đơn giá theo ngày hiệu lực.</li><li>Lập hóa đơn phí hằng tháng cho toàn bộ căn hộ; lập lại không tạo trùng.</li><li>Quản lý đợt đóng góp và bảng kê phí theo căn.</li><li>Giai đoạn 2: quản lý xe gửi và hóa đơn thu hộ điện, nước, Internet.</li></ul> |
 | **Thu tiền và báo cáo** | <ul><li>Tra công nợ theo căn hộ.</li><li>Lập phiếu thu cho nhiều khoản; gửi lại cùng một yêu cầu không tạo phiếu trùng.</li><li>In phiếu thu PDF.</li><li>Báo cáo thu tiền theo tháng hoặc quý, công nợ từng căn và danh sách đóng góp, xuất PDF hoặc Excel.</li></ul> |
@@ -39,7 +40,7 @@ BlueMoon hỗ trợ ban quản trị chung cư quản lý căn hộ, sổ hộ v
 
 | Thành phần | Công nghệ |
 | --- | --- |
-| Backend | <ul><li>Java 21, Spring Boot 4.2 (Spring Web MVC, Spring Data JPA, Bean Validation).</li><li>Hibernate 7 ở chế độ `validate`: chỉ kiểm tra ánh xạ, không tự sửa bảng.</li></ul> |
+| Backend | <ul><li>Java 21, Spring Boot 4.2 (Spring Web MVC, Spring Security, Spring Data JPA, Bean Validation).</li><li>Hibernate 7 ở chế độ `validate`: chỉ kiểm tra ánh xạ, không tự sửa bảng.</li></ul> |
 | Cơ sở dữ liệu | <ul><li>MySQL 8.4, `utf8mb4`.</li><li>Flyway quản lý migration; 17 bảng nghiệp vụ.</li></ul> |
 | Xuất file | OpenPDF với font Liberation nhúng Unicode cho PDF tiếng Việt; Apache POI cho Excel |
 | Giao diện | React 18, TypeScript, Vite, Tailwind CSS, Recharts |
@@ -55,6 +56,7 @@ IT3180BTL/
 │   ├── src/main/java/congnghephanmem/backend/
 │   │   ├── controller/           REST controller theo phân hệ
 │   │   ├── service/              Nghiệp vụ, xuất PDF/Excel
+│   │   ├── security/             Phiên đăng nhập và ma trận quyền
 │   │   ├── repository/           Spring Data JPA
 │   │   ├── entity/               Ánh xạ bảng (không sửa tùy tiện, xem bên dưới)
 │   │   ├── dto/                  Dữ liệu gửi và nhận của API
@@ -93,11 +95,22 @@ Khi khởi động lần đầu:
 2. Backend chạy Flyway để tạo bảng.
 3. Dịch vụ `seed` nạp [`docs/seed.sql`](docs/seed.sql) vào DB còn trống. Bước này chỉ chạy một lần, các lần khởi động sau sẽ bỏ qua.
 
-Thử nhanh:
+Đăng nhập bằng một trong bốn tài khoản mẫu, mật khẩu ban đầu là `BlueMoon2026` (đổi bằng `DEMO_ACCOUNT_PASSWORD`):
+
+| Tên đăng nhập | Vai trò |
+| --- | --- |
+| `admin.quan` | Trưởng Ban quản trị |
+| `kt.thuha` | Kế toán |
+| `tq.lananh` | Thủ quỹ |
+| `dc.hoangnam` | Cán bộ dân cư |
+
+Gọi thử API bằng curl, giữ cookie phiên trong file `phien.txt`:
 
 ```bash
-curl http://localhost:8081/api/v1/apartments
-curl -o phieu-thu.pdf http://localhost:8081/api/v1/receipts/1/pdf
+curl -c phien.txt -H 'Content-Type: application/json' \
+  -d '{"username":"kt.thuha","password":"BlueMoon2026"}' http://localhost:8081/api/v1/auth/login
+curl -b phien.txt http://localhost:8081/api/v1/apartments
+curl -b phien.txt -o phieu-thu.pdf http://localhost:8081/api/v1/receipts/1/pdf
 ```
 
 Lệnh thường dùng:
@@ -124,6 +137,7 @@ Từ thư mục `backend/`, khai báo tài khoản MySQL có quyền tạo bản
 
 ```bash
 export DB_USERNAME=root DB_PASSWORD=matkhau
+export DEMO_ACCOUNT_PASSWORD=BlueMoon2026   # để đăng nhập bằng tài khoản mẫu
 ./mvnw spring-boot:run           # Windows: .\mvnw.cmd spring-boot:run
 ```
 
@@ -151,7 +165,9 @@ Giao diện có hai nguồn dữ liệu, chuyển bằng nút **Mock Data / Live
 | --- | --- | --- |
 | `DB_URL` | `jdbc:mysql://localhost:3306/bluemoon_design` | Địa chỉ JDBC của MySQL |
 | `DB_USERNAME`, `DB_PASSWORD` | không có | Tài khoản MySQL, bắt buộc |
-| `RESIDENCY_AUDIT_USER_ID` | `4` | ID cán bộ được ghi là người thao tác ở phân hệ dân cư |
+| `DEMO_ACCOUNT_PASSWORD` | trống | Mật khẩu ban đầu của tài khoản trong `docs/seed.sql`. Trống thì các tài khoản đó không đăng nhập được |
+| `ADMIN_USERNAME`, `ADMIN_PASSWORD` | trống | Tạo 4 vai trò và tài khoản quản trị đầu tiên khi bảng `users` trống (không dùng dữ liệu mẫu) |
+| `SESSION_COOKIE_SECURE` | `false` | Đặt `true` khi chạy qua HTTPS |
 
 ### Docker Compose (file `.env`, xem [`.env.example`](.env.example))
 
@@ -161,11 +177,13 @@ Giao diện có hai nguồn dữ liệu, chuyển bằng nút **Mock Data / Live
 | `UI_PORT`, `API_PORT` | `3000`, `8081` | Cổng trên máy chạy Docker |
 | `BIND_ADDRESS` | `127.0.0.1` | `0.0.0.0` để máy khác trong mạng truy cập được |
 | `SEED_DEMO_DATA` | `true` | Nạp dữ liệu mẫu vào DB trống |
+| `DEMO_ACCOUNT_PASSWORD` | `BlueMoon2026` | Mật khẩu ban đầu của tài khoản mẫu. **Đổi trước khi mở ra ngoài máy** |
+| `ADMIN_USERNAME`, `ADMIN_PASSWORD`, `SESSION_COOKIE_SECURE` | trống, trống, `false` | Như bảng của backend |
 | `UI_USE_MOCK` | `false` | `true` để bản build giao diện mặc định dùng dữ liệu giả |
 | `BASIC_AUTH_USER`, `BASIC_AUTH_PASSWORD` | trống | Đặt cả hai để bắt đăng nhập HTTP Basic cho toàn bộ trang và API qua nginx |
 
 > [!WARNING]
-> Backend chưa có đăng nhập. Khi mở ra ngoài máy (`BIND_ADDRESS=0.0.0.0`, tunnel, máy chủ công khai), luôn đặt `BASIC_AUTH_USER` và `BASIC_AUTH_PASSWORD`.
+> Mật khẩu mẫu `BlueMoon2026` được công khai trong repo này. Khi mở ra ngoài máy (`BIND_ADDRESS=0.0.0.0`, tunnel, máy chủ công khai), đổi `DEMO_ACCOUNT_PASSWORD` và nên đặt thêm `BASIC_AUTH_USER`, `BASIC_AUTH_PASSWORD`.
 
 ### Chia sẻ tạm qua tunnel
 
@@ -183,15 +201,37 @@ Lệnh in ra địa chỉ dạng `https://<tên-ngẫu-nhiên>.trycloudflare.com
 
 ## API
 
-52 API, đều có tiền tố `/api/v1`:
+52 API nghiệp vụ, 4 API đăng nhập và 1 API kiểm tra hoạt động, đều có tiền tố `/api/v1`:
 
 | Phân hệ | Controller | Số API | Đường dẫn chính |
 | --- | --- | --- | --- |
+| Đăng nhập | `AuthController` | 4 | `/auth/login`, `/auth/me`, `/auth/change-password`, `/auth/logout` |
+| Kiểm tra hoạt động | `HealthController` | 1 | `/health` |
 | Tài khoản cán bộ | `AdminUserController` | 6 | `/admin/roles`, `/admin/users` |
 | Căn hộ, sổ hộ, dân cư | `ResidencyController` | 20 | `/apartments`, `/household-books`, `/residents`, `/residency-events`, `/residency-reports/roster` |
 | Phí, đóng góp, hóa đơn | `BillingController` | 18 | `/fee-rates`, `/donation-campaigns`, `/fee-invoices`, `/fee-statements`, `/vehicles`, `/utility-bills` |
 | Thu tiền | `ReceiptController` | 5 | `/debts`, `/receipts`, `/receipts/{id}/pdf` |
 | Báo cáo thu | `ReportController` | 3 | `/reports/collections`, `/reports/apartment-balances`, `/reports/donations` |
+
+### Phân quyền
+
+| API | Trưởng BQT `ADMIN` | Kế toán `ACCOUNTANT` | Thủ quỹ `CASHIER` | Cán bộ dân cư `RESIDENT_OFFICER` |
+| --- | :---: | :---: | :---: | :---: |
+| `/admin/**` | ✓ | | | |
+| `GET /apartments`, `GET /apartments/{id}` | ✓ | ✓ | ✓ | ✓ |
+| Thêm, sửa căn hộ; sổ hộ, cư dân, biến động, báo cáo nhân khẩu | ✓ | | | ✓ |
+| `/fee-rates`, `/fee-invoices`, `/fee-statements`, `/utility-bills` | ✓ | ✓ | | |
+| Xem `/donation-campaigns` | ✓ | ✓ | ✓ | |
+| Tạo, sửa `/donation-campaigns` | ✓ | ✓ | | |
+| `/vehicles` | ✓ | ✓ | | ✓ |
+| `/debts`, `/receipts` | ✓ | ✓ | ✓ | |
+| `/reports/**` | ✓ | ✓ | | |
+
+- Ma trận theo sơ đồ use case trong `docs/`, khai báo tại `SecurityConfig.java`. API chưa khai báo quyền sẽ bị từ chối; `ApiPermissionTests` kiểm tra toàn bộ ma trận.
+- Phiên lưu phía máy chủ, trình duyệt giữ cookie `BLUEMOON_SESSION` (HttpOnly, SameSite=Strict), hết hạn sau 2 giờ không thao tác. Khởi động lại backend thì cần đăng nhập lại.
+- Khóa tài khoản, đổi vai trò, đổi mật khẩu có hiệu lực ngay với phiên đang mở.
+- Người thao tác ghi trong dữ liệu luôn là cán bộ đang đăng nhập. Header `X-User-Id` không còn được dùng.
+- Chưa đăng nhập trả `401 UNAUTHENTICATED`, sai vai trò trả `403 FORBIDDEN`, tài khoản bị khóa trả `423`.
 
 Quy ước chung:
 
@@ -233,11 +273,7 @@ DB_URL=jdbc:mysql://127.0.0.1:33061/bluemoon_design DB_USERNAME=root DB_PASSWORD
 
 ## Hạn chế hiện tại
 
-- **Chưa có đăng nhập và phân quyền.** Các API đang mở. Mỗi phân hệ tạm lấy "người thao tác" theo một cách riêng:
-  - dân cư dùng cấu hình, ID 4;
-  - hóa đơn dùng cấu hình, ID 2;
-  - thu tiền lấy từ header `X-User-Id` (giao diện gửi ID của cán bộ đang chọn), mặc định ID 1.
-- **Đăng nhập ở giao diện chỉ là tạm thời.** Ở chế độ Live API, giao diện chỉ kiểm tra tài khoản có tồn tại và chưa bị khóa, chưa kiểm tra mật khẩu. 4 tài khoản trong dữ liệu mẫu đều đang khóa: mở khóa ở trang *Tài khoản cán bộ* trước khi đăng nhập.
+- **Chưa có chức năng đặt lại mật khẩu.** Cán bộ quên mật khẩu cần được cấp tài khoản mới.
 - **Thư viện `zod` 3.x có cảnh báo bảo mật** (GHSA-mrhx-c7xc-m3w5, chỉ ảnh hưởng trình duyệt khi kiểm tra dữ liệu rất lớn). Bản sửa nằm ở zod 4, cần nâng `@hookform/resolvers` cùng lúc.
 
 ## Nhóm thực hiện

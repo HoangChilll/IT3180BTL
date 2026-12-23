@@ -39,10 +39,16 @@ services:
       DB_USERNAME: ${DB_USERNAME:-bluemoon}
       DB_PASSWORD: ${DB_PASSWORD:-bluemoon}
       TZ: UTC
+      # Mật khẩu ban đầu của tài khoản trong docs/seed.sql. Đổi trong .env khi mở ra ngoài máy này.
+      DEMO_ACCOUNT_PASSWORD: ${DEMO_ACCOUNT_PASSWORD-BlueMoon2026}
+      # Tài khoản quản trị đầu tiên khi không dùng dữ liệu mẫu (SEED_DEMO_DATA=false).
+      ADMIN_USERNAME: ${ADMIN_USERNAME:-}
+      ADMIN_PASSWORD: ${ADMIN_PASSWORD:-}
+      SESSION_COOKIE_SECURE: ${SESSION_COOKIE_SECURE:-false}
     ports:
       - "127.0.0.1:${API_PORT:-8081}:8080"
     healthcheck:
-      test: ["CMD-SHELL", "curl -fsS -o /dev/null http://127.0.0.1:8080/api/v1/admin/roles"]
+      test: ["CMD-SHELL", "curl -fsS -o /dev/null http://127.0.0.1:8080/api/v1/health"]
       interval: 10s
       timeout: 5s
       retries: 30

@@ -13,7 +13,7 @@ INSERT INTO users (id, username, password_hash, full_name, role_code, status, lo
 (3, 'demo.cashier', '!DISABLED_DEMO_ACCOUNT!', 'Thủ quỹ mẫu', 'CASHIER', 'LOCKED', 'Tài khoản dữ liệu mẫu, không dùng đăng nhập', '2026-11-01'),
 (4, 'demo.resident', '!DISABLED_DEMO_ACCOUNT!', 'Cán bộ dân cư mẫu', 'RESIDENT_OFFICER', 'LOCKED', 'Tài khoản dữ liệu mẫu, không dùng đăng nhập', '2026-11-01');
 
--- Bốn tên đăng nhập nhanh của giao diện Live API. Không lưu mật khẩu dùng chung.
+-- Tài khoản dùng thử. Không lưu mật khẩu dùng chung: mật khẩu ban đầu lấy từ biến môi trường DEMO_ACCOUNT_PASSWORD.
 INSERT INTO users (id, username, password_hash, full_name, role_code, status, email, phone, created_at, last_login_at) VALUES
 (5, 'admin.quan', '!DISABLED_DEMO_ACCOUNT!', 'Nguyễn Minh Quân', 'ADMIN', 'ACTIVE', 'quan@example.com', '0900000005', '2026-11-01', '2026-12-20 01:15:00'),
 (6, 'kt.thuha', '!DISABLED_DEMO_ACCOUNT!', 'Trần Thị Thu Hà', 'ACCOUNTANT', 'ACTIVE', 'thuha@example.com', '0900000006', '2026-11-01', '2026-12-20 02:05:00'),
