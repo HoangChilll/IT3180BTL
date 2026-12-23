@@ -1,22 +1,13 @@
-# BlueMoon · Giao diện Web Quản trị Chung cư (52 API `/api/v1`)
+# BlueMoon · Giao diện
 
-Ứng dụng quản trị chung cư **BlueMoon** xây dựng bằng **React 18 + TypeScript + Vite + Tailwind CSS + TanStack Query + React Hook Form + Zod + Axios + Recharts**, bám sát 100% đặc tả `BlueMoon-API-rut-gon.md`.
+React 18, TypeScript, Vite, Tailwind CSS và TanStack Query. Cách chạy, cấu hình và cấu trúc thư mục: [README chính](../README.md). Trang nào nằm ở file nào: [Bản đồ code](../docs/ban-do-code.md#giao-diện).
 
-## Hướng dẫn chạy dự án
+```bash
+npm ci
+npm run dev      # http://localhost:5173
+npm run build    # kiểm tra kiểu và build
+```
 
-1. Cài đặt dependencies (yêu cầu Node.js >= 18):
-   ```bash
-   npm install
-   ```
-2. Khởi chạy môi trường phát triển:
-   ```bash
-   npm run dev
-   ```
-3. Mở trình duyệt tại `http://localhost:5173`.
-
-## Chế độ Mock Data & Kết nối Backend Spring Boot
-
-- File `.env.example` (sao chép thành `.env`) đặt `VITE_API_BASE_URL=/api/v1` và `VITE_USE_MOCK=true` để xem trước đầy đủ 52 API ngay cả khi backend chưa chạy. Không đặt gì thì mặc định cũng là Mock.
-- Trên **Topbar** có nút chuyển giữa **Dữ liệu mẫu** và **Máy chủ**; chuyển nguồn dữ liệu sẽ kết thúc phiên và cần đăng nhập lại. **Bộ chuyển đổi vai trò** chỉ có ở chế độ dữ liệu mẫu.
-- Quyền xem trang và nút theo vai trò khai báo tại `src/lib/permissions.ts`, phải khớp với `SecurityConfig.java` của backend.
-- Khi kết nối backend thật (Spring Boot chạy ở `http://localhost:8080`), Vite dev server đã cấu hình sẵn proxy `/api -> http://localhost:8080`.
+- `.env.example` (sao chép thành `.env`) chọn địa chỉ API và nguồn dữ liệu mặc định. Không có `.env` thì dùng dữ liệu mẫu.
+- Nút trên thanh trên cùng chuyển giữa **Dữ liệu mẫu** và **Máy chủ**; chuyển xong cần đăng nhập lại.
+- Quyền xem trang khai báo ở `src/lib/permissions.ts`, phải khớp `SecurityConfig.java` của backend.

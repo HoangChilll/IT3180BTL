@@ -164,7 +164,7 @@ Hai tháng có tiền dịch vụ khác nhau vì đơn giá mới có hiệu l�
 
 ### 4.3 Thu tiền và chống thu trùng
 
-Đây là phần khó nhất và đáng đọc kỹ nhất. Đọc: [`CollectionCounterPage.tsx`](../ui/src/features/collections/CollectionCounterPage.tsx) → [`ReceiptController.createReceipt`](../backend/src/main/java/congnghephanmem/backend/collection/ReceiptController.java) → [`ReceiptService`](../backend/src/main/java/congnghephanmem/backend/collection/ReceiptService.java).
+Đây là phần khó nhất và đáng đọc kỹ nhất. Đọc: [`CollectionCounterPage.tsx`](../ui/src/features/collection/CollectionCounterPage.tsx) → [`ReceiptController.createReceipt`](../backend/src/main/java/congnghephanmem/backend/collection/ReceiptController.java) → [`ReceiptService`](../backend/src/main/java/congnghephanmem/backend/collection/ReceiptService.java).
 
 **Bài toán:** thủ quỹ bấm "Thu tiền", mạng đứt trước khi có phản hồi. Tiền đã ghi hay chưa? Bấm lại thì có bị thu hai lần không?
 
@@ -316,10 +316,10 @@ Thử lập một phiếu thu trên giao diện rồi chạy lại hai câu trê
 
 | Muốn hiểu | Đọc |
 | --- | --- |
-| Đăng nhập, khóa tạm | [`AuthApiTests`](../backend/src/test/java/congnghephanmem/backend/api/AuthApiTests.java) |
-| Ai được gọi API nào | [`ApiPermissionTests`](../backend/src/test/java/congnghephanmem/backend/api/ApiPermissionTests.java) |
-| Sổ hộ, đại diện, tạm trú | [`ResidencyApiTests`](../backend/src/test/java/congnghephanmem/backend/api/ResidencyApiTests.java) |
-| Thu tiền, công nợ, báo cáo | [`CollectionsReportsApiTests`](../backend/src/test/java/congnghephanmem/backend/api/CollectionsReportsApiTests.java) |
+| Đăng nhập, khóa tạm | [`AuthApiTests`](../backend/src/test/java/congnghephanmem/backend/staff/AuthApiTests.java) |
+| Ai được gọi API nào | [`ApiPermissionTests`](../backend/src/test/java/congnghephanmem/backend/security/ApiPermissionTests.java) |
+| Sổ hộ, đại diện, tạm trú | [`ResidencyApiTests`](../backend/src/test/java/congnghephanmem/backend/residency/ResidencyApiTests.java) |
+| Thu tiền, công nợ, báo cáo | [`CollectionsReportsApiTests`](../backend/src/test/java/congnghephanmem/backend/collection/CollectionsReportsApiTests.java) |
 
 Chạy riêng một lớp, từ thư mục `backend/` (cần Docker; Windows dùng `.\mvnw.cmd`):
 

@@ -47,7 +47,9 @@ BlueMoon hỗ trợ ban quản trị chung cư quản lý căn hộ, sổ hộ v
 | Giao diện | React 18, TypeScript, Vite, Tailwind CSS, Recharts |
 | Triển khai | Docker Compose: MySQL, backend, nginx phục vụ giao diện và chuyển tiếp `/api/` |
 
-Backend chia theo tầng: **Controller → Service → Repository → Entity**. Các file được xếp **theo chức năng**: controller, service và DTO của một chức năng nằm chung một thư mục. Entity, repository và enum dùng chung vì nhiều chức năng cùng cần.
+Backend chia theo tầng: **Controller → Service → Repository → Entity**. Các file được xếp **theo chức năng**: controller, service và DTO của một chức năng nằm chung một thư mục. DTO của mỗi controller gom vào một file `<Nhóm>Dtos.java`. Entity, repository và enum dùng chung vì nhiều chức năng cùng cần.
+
+Giao diện dùng **đúng tên thư mục của backend**: trang nằm ở `ui/src/features/billing` thì code xử lý nằm ở gói `billing`.
 
 Muốn biết một chức năng nằm ở file và hàm nào, xem [**Bản đồ code**](docs/ban-do-code.md).
 
@@ -70,11 +72,13 @@ IT3180BTL/
 │   └── src/test/                   Test, xếp theo cùng cấu trúc
 ├── ui/                             Giao diện React (Vite) và cấu hình nginx
 │   └── src/
-│       ├── features/<chức năng>/   Trang, hộp thoại và lời gọi API của từng chức năng
-│       ├── components/  hooks/     Thành phần giao diện dùng chung
-│       ├── lib/  types/  context/  Tiện ích, kiểu dữ liệu, phiên đăng nhập
+│       ├── features/               Cùng tên với backend: staff, residency, billing, collection, report
+│       │                           và dashboard. Mỗi thư mục có trang, hộp thoại, API và kiểu dữ liệu
+│       ├── components/             Khung trang, nút, hộp thoại, bảng phân trang dùng chung
+│       ├── lib/                    Tiện ích dùng chung: gọi API, định dạng, quyền, thông báo
 │       └── mock/                   Dữ liệu mẫu khi chạy không cần backend
-├── docs/                           Bản đồ code, sơ đồ UML, ERD, từ điển dữ liệu, dữ liệu mẫu
+├── docs/                           Tài liệu đọc hiểu, bản đồ code, API, từ điển dữ liệu, dữ liệu mẫu
+│   └── so-do/                      16 sơ đồ UML và ERD
 ├── deploy/seed-demo.sh             Nạp dữ liệu mẫu khi chạy bằng Docker
 ├── .github/workflows/ci.yml        Tự chạy test backend và build giao diện
 └── docker-compose.yml
