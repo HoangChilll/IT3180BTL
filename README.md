@@ -123,7 +123,7 @@ Khi khởi động lần đầu:
 
 1. MySQL khởi động.
 2. Backend chạy Flyway để tạo bảng.
-3. Dịch vụ `seed` nạp [`docs/seed.sql`](docs/seed.sql) vào DB còn trống. Bước này chỉ chạy một lần, các lần khởi động sau sẽ bỏ qua.
+3. Dịch vụ `seed` nạp [`docs/seed.sql`](docs/seed.sql) vào DB còn trống. DB mẫu tạo từ bản cũ chỉ được thêm các tài khoản đăng nhập còn thiếu; dữ liệu đã có không bị thay đổi.
 
 Đăng nhập bằng một trong bốn tài khoản mẫu, mật khẩu ban đầu là `BlueMoon2026` (đổi bằng `DEMO_ACCOUNT_PASSWORD`):
 
@@ -133,6 +133,16 @@ Khi khởi động lần đầu:
 | `kt.thuha` | Kế toán |
 | `tq.lananh` | Thủ quỹ |
 | `dc.hoangnam` | Cán bộ dân cư |
+
+Nếu chưa đăng nhập được:
+
+| Hiện tượng | Nguyên nhân và cách xử lý |
+| --- | --- |
+| Trình duyệt hiện cửa sổ popup hỏi mật khẩu | `.env` đang đặt `BASIC_AUTH_USER` và `BASIC_AUTH_PASSWORD`. Để trống cả hai rồi chạy `docker compose up -d ui` |
+| Báo sai tên đăng nhập hoặc mật khẩu | Xem `docker compose logs seed` để biết tài khoản mẫu đã được tạo chưa. Mật khẩu ban đầu là `DEMO_ACCOUNT_PASSWORD`, trừ khi tài khoản đã đổi mật khẩu |
+| Tài khoản `demo.*` báo bị khóa | Đúng thiết kế: các tài khoản này chỉ để minh họa dữ liệu. Dùng bốn tài khoản ở bảng trên |
+| Tài khoản bị khóa tạm | Đã nhập sai 5 lần. Đợi 15 phút hoặc nhờ `admin.quan` đặt lại mật khẩu |
+| Không mở được trang | Kiểm tra cổng `UI_PORT` trong `.env` và trạng thái ở `docker compose ps` |
 
 Gọi thử API bằng curl, giữ cookie phiên trong file `phien.txt`:
 
