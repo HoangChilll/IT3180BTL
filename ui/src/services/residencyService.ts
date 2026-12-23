@@ -1,7 +1,7 @@
 import { apiClient, AppApiError, fetchBinaryBlob, isMockEnabled } from '@/lib/axios';
 import { formatDate, nowISODateTime, todayISO } from '@/lib/format';
 import { createMockExcelBlob, createMockPdfBlob } from '@/mock/files';
-import { mockDb, mockRoles, paginate } from '@/mock/db';
+import { mockDb, paginate } from '@/mock/db';
 import type {
   AddMember,
   ApartmentDetail,
@@ -11,7 +11,6 @@ import type {
   BookRow,
   ChangeRepresentative,
   CreateApartment,
-  CreateStaff,
   EndEvent,
   EventRow,
   Id,
@@ -27,20 +26,14 @@ import type {
   ResidentDetail,
   ResidentListQuery,
   ResidentRow,
-  RoleResponse,
   RosterQuery,
   RosterResult,
   RosterRow,
   SplitBook,
   SplitResult,
-  StaffDetail,
-  StaffListQuery,
-  StaffRow,
   UpdateApartment,
   UpdateBook,
   UpdateResident,
-  UpdateStaff,
-  UpdateStaffStatus,
 } from '@/types/api';
 
 const delay = (ms = 180) => new Promise((r) => setTimeout(r, ms));
@@ -65,131 +58,6 @@ function buildBookDetail(bookId: Id, asOf: ISODate = todayISO()): BookDetail {
 }
 
 export const residencyService = {
-  // ==========================================================================
-  // Tài khoản cán bộ (A01–A06)
-  // ==========================================================================
-
-  // A01 · GET /admin/roles
-  async getRoles(): Promise<RoleResponse[]> {
-    if (isMockEnabled()) {
-      await delay();
-      return mockRoles;
-    }
-    const { data } = await apiClient.get<RoleResponse[]>('/admin/roles');
-    return data;
-  },
-
-  // A02 · GET /admin/users
-  async getStaffList(query: StaffListQuery = {}): Promise<Page<StaffRow>> {
-    if (isMockEnabled()) {
-      await delay();
-      let list = [...mockDb.staff];
-      if (query.q) {
-        const q = query.q.toLowerCase();
-        list = list.filter(
-          (u) => u.username.toLowerCase().includes(q) || u.fullName.toLowerCase().includes(q),
-        );
-      }
-      if (query.roleCode) list = list.filter((u) => u.roleCode === query.roleCode);
-      if (query.status) list = list.filter((u) => u.status === query.status);
-      return paginate(
-        list.map(({ id, username, fullName, roleCode, status }) => ({
-          id,
-          username,
-          fullName,
-          roleCode,
-          status,
-        })),
-        query.page,
-        query.size,
-      );
-    }
-    const { data } = await apiClient.get<Page<StaffRow>>('/admin/users', { params: query });
-    return data;
-  },
-
-  // A03 · GET /admin/users/{id}
-  async getStaffDetail(id: Id): Promise<StaffDetail> {
-    if (isMockEnabled()) {
-      await delay();
-      const user = mockDb.staff.find((u) => u.id === id);
-      if (!user) throw new AppApiError(404, 'USER_NOT_FOUND', 'Không tìm thấy tài khoản cán bộ.');
-      return user;
-    }
-    const { data } = await apiClient.get<StaffDetail>(`/admin/users/${id}`);
-    return data;
-  },
-
-  // A04 · POST /admin/users
-  async createStaff(payload: CreateStaff): Promise<StaffDetail> {
-    if (isMockEnabled()) {
-      await delay();
-      if (mockDb.staff.some((u) => u.username.toLowerCase() === payload.username.toLowerCase())) {
-        throw new AppApiError(409, 'USERNAME_EXISTS', 'Tên đăng nhập đã tồn tại trong hệ thống.');
-      }
-      const created: StaffDetail = {
-        id: ++mockDb.nextId,
-        username: payload.username,
-        fullName: payload.fullName,
-        roleCode: payload.roleCode,
-        status: 'ACTIVE',
-        email: payload.email || null,
-        phone: payload.phone || null,
-        lockedReason: null,
-        createdAt: nowISODateTime(),
-        lastLoginAt: null,
-      };
-      mockDb.staff.unshift(created);
-      mockDb.passwords.set(created.username, payload.initialPassword);
-      return created;
-    }
-    const { data } = await apiClient.post<StaffDetail>('/admin/users', payload);
-    return data;
-  },
-
-  // A05 · PATCH /admin/users/{id}
-  async updateStaff(id: Id, payload: UpdateStaff): Promise<StaffDetail> {
-    if (isMockEnabled()) {
-      await delay();
-      const user = mockDb.staff.find((u) => u.id === id);
-      if (!user) throw new AppApiError(404, 'USER_NOT_FOUND', 'Không tìm thấy tài khoản cán bộ.');
-      Object.assign(user, payload);
-      return { ...user };
-    }
-    const { data } = await apiClient.patch<StaffDetail>(`/admin/users/${id}`, payload);
-    return data;
-  },
-
-  // A06 · PATCH /admin/users/{id}/status
-  async updateStaffStatus(id: Id, payload: UpdateStaffStatus): Promise<StaffDetail> {
-    if (isMockEnabled()) {
-      await delay();
-      const user = mockDb.staff.find((u) => u.id === id);
-      if (!user) throw new AppApiError(404, 'USER_NOT_FOUND', 'Không tìm thấy tài khoản cán bộ.');
-      if (payload.status === 'LOCKED' && !payload.reason?.trim()) {
-        throw new AppApiError(400, 'REASON_REQUIRED', 'Vui lòng nhập lý do khóa tài khoản.');
-      }
-      user.status = payload.status;
-      user.lockedReason = payload.status === 'LOCKED' ? payload.reason!.trim() : null;
-      return { ...user };
-    }
-    const { data } = await apiClient.patch<StaffDetail>(`/admin/users/${id}/status`, payload);
-    return data;
-  },
-
-  // POST /admin/users/{id}/password-reset
-  async resetStaffPassword(id: Id, newPassword: string): Promise<void> {
-    if (isMockEnabled()) {
-      await delay();
-      const user = mockDb.staff.find((u) => u.id === id);
-      if (!user) throw new AppApiError(404, 'USER_NOT_FOUND', 'Không tìm thấy tài khoản cán bộ.');
-      mockDb.passwords.set(user.username, newPassword);
-      user.failedAttempts = 0;
-      user.lockedUntil = null;
-      return;
-    }
-    await apiClient.post(`/admin/users/${id}/password-reset`, { newPassword });
-  },
 
   // ==========================================================================
   // Căn hộ (A07–A10)

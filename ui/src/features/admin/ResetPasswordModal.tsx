@@ -1,7 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import { useMutation } from '@tanstack/react-query';
 import { RefreshCw } from 'lucide-react';
-import { residencyService } from '@/services/residencyService';
+import { staffApi } from '@/features/admin/api';
 import type { StaffRow } from '@/types/api';
 import { Modal } from '@/components/ui/Modal';
 import { toast } from '@/lib/toast';
@@ -32,7 +32,7 @@ export const ResetPasswordModal: React.FC<ResetPasswordModalProps> = ({ staff, o
   useEffect(() => setPassword(''), [staff]);
 
   const mutation = useMutation({
-    mutationFn: (target: StaffRow) => residencyService.resetStaffPassword(target.id, password),
+    mutationFn: (target: StaffRow) => staffApi.resetStaffPassword(target.id, password),
     onSuccess: (_, target) => {
       toast.success('Đã đặt lại mật khẩu', `Báo mật khẩu mới cho ${target.fullName}.`);
       onClose();

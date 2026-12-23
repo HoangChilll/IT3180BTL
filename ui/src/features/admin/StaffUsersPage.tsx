@@ -6,7 +6,7 @@ import { z } from 'zod';
 import { KeyRound, Lock, Pencil, Plus, Search, Unlock } from 'lucide-react';
 import { useRole } from '@/context/RoleContext';
 import { ResetPasswordModal } from '@/features/admin/ResetPasswordModal';
-import { residencyService } from '@/services/residencyService';
+import { staffApi } from '@/features/admin/api';
 import type { AccountStatus, RoleCode, StaffDetail, StaffRow } from '@/types/api';
 import { ACCOUNT_STATUS_LABELS, ROLE_LABELS } from '@/lib/labels';
 import { Badge } from '@/components/ui/Badge';
@@ -56,14 +56,14 @@ export const StaffUsersPage: React.FC = () => {
   // A01 · Danh mục vai trò
   const { data: roles = [] } = useQuery({
     queryKey: ['admin', 'roles'],
-    queryFn: () => residencyService.getRoles(),
+    queryFn: () => staffApi.getRoles(),
   });
 
   // A02 · Danh sách tài khoản cán bộ
   const { data: staffPage, isLoading } = useQuery({
     queryKey: ['admin', 'users', { q, roleFilter, statusFilter, page, size }],
     queryFn: () =>
-      residencyService.getStaffList({
+      staffApi.getStaffList({
         q: q || undefined,
         roleCode: roleFilter || undefined,
         status: statusFilter || undefined,
@@ -84,7 +84,7 @@ export const StaffUsersPage: React.FC = () => {
   // A04 · Tạo tài khoản
   const createMutation = useMutation({
     mutationFn: (values: CreateStaffForm) =>
-      residencyService.createStaff({
+      staffApi.createStaff({
         username: values.username.trim(),
         initialPassword: values.initialPassword,
         fullName: values.fullName.trim(),
@@ -103,7 +103,7 @@ export const StaffUsersPage: React.FC = () => {
   // A05 · Sửa tài khoản
   const editMutation = useMutation({
     mutationFn: ({ id, values }: { id: number; values: EditStaffForm }) =>
-      residencyService.updateStaff(id, {
+      staffApi.updateStaff(id, {
         fullName: values.fullName.trim(),
         roleCode: values.roleCode,
         email: values.email?.trim() || null,
@@ -119,7 +119,7 @@ export const StaffUsersPage: React.FC = () => {
   // A06 · Khóa / mở khóa tài khoản
   const statusMutation = useMutation({
     mutationFn: ({ id, status, reason }: { id: number; status: AccountStatus; reason?: string }) =>
-      residencyService.updateStaffStatus(id, {
+      staffApi.updateStaffStatus(id, {
         status,
         reason: status === 'LOCKED' ? reason : undefined,
       }),
@@ -134,7 +134,7 @@ export const StaffUsersPage: React.FC = () => {
   });
 
   const openEditModal = async (row: StaffRow) => {
-    const detail = await residencyService.getStaffDetail(row.id);
+    const detail = await staffApi.getStaffDetail(row.id);
     setEditingStaff(detail);
     editForm.reset({
       fullName: detail.fullName,
