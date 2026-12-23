@@ -1,8 +1,7 @@
 package congnghephanmem.backend.repository;
 
-import org.springframework.data.jpa.domain.Specification;
-
 import java.util.Locale;
+import org.springframework.data.jpa.domain.Specification;
 
 public final class Filters {
     private Filters() {}

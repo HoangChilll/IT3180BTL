@@ -11,8 +11,8 @@ import {
   Search,
   Trash2,
 } from 'lucide-react';
-import { collectionsService } from '@/services/collectionsService';
-import { billingService } from '@/services/billingService';
+import { billingApi } from '@/features/billing/api';
+import { collectionsApi } from '@/features/collections/api';
 import { AppApiError, isMockEnabled } from '@/lib/axios';
 import type { DebtSummary, PaymentLineInput, PaymentMethod, ReceiptDetail } from '@/types/api';
 import { PAYMENT_STATUS_LABELS, SOURCE_KIND_LABELS } from '@/lib/labels';
@@ -74,7 +74,7 @@ export const CollectionCounterPage: React.FC = () => {
   // Danh sách đợt đóng góp ACTIVE (B03)
   const { data: activeCampaignsPage } = useQuery({
     queryKey: ['campaigns', 'active-for-counter'],
-    queryFn: () => billingService.getCampaigns({ status: 'ACTIVE', page: 0, size: 50 }),
+    queryFn: () => billingApi.getCampaigns({ status: 'ACTIVE', page: 0, size: 50 }),
   });
 
   const activeCampaigns = activeCampaignsPage?.items ?? [];
@@ -92,7 +92,7 @@ export const CollectionCounterPage: React.FC = () => {
     setRetryableError(null);
     setConflict409(null);
     try {
-      const res = await collectionsService.getDebts({
+      const res = await collectionsApi.getDebts({
         apartmentCode: codeToQuery,
         throughPeriod,
       });
@@ -187,7 +187,7 @@ export const CollectionCounterPage: React.FC = () => {
     const keyToUse = idempotencyKey;
 
     try {
-      const { receipt, isReplay } = await collectionsService.createReceipt(
+      const { receipt, isReplay } = await collectionsApi.createReceipt(
         {
           apartmentId: debt.apartmentId,
           payerName: payerName.trim(),
@@ -210,9 +210,12 @@ export const CollectionCounterPage: React.FC = () => {
       qc.invalidateQueries({ queryKey: ['utility-bills'] });
       qc.invalidateQueries({ queryKey: ['dashboard'] });
 
-      // Tải ngay bản PDF của phiếu thu (C05) để xem/in
-      const blob = await collectionsService.getReceiptPdf(receipt.id);
-      setPdfBlob(blob);
+      // Tiền đã thu xong. Lỗi tải PDF không được báo thành lỗi giao dịch: chỉ nhắc in lại ở trang Tra cứu.
+      try {
+        setPdfBlob(await collectionsApi.getReceiptPdf(receipt.id));
+      } catch {
+        toast.warning('Phiếu đã lập nhưng chưa tải được PDF', `Mở "Tra cứu phiếu thu" để in lại ${receipt.receiptNo}.`);
+      }
 
       // Làm mới công nợ căn hộ & sinh UUID v4 mới cho giao dịch kế tiếp
       await lookupDebts(debt.apartmentCode);

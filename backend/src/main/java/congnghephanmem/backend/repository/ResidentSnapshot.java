@@ -1,7 +1,7 @@
 package congnghephanmem.backend.repository;
 
-import congnghephanmem.backend.dto.response.ResidentSummaryResponse;
 import congnghephanmem.backend.entity.Resident;
+import congnghephanmem.backend.residency.dto.ResidentSummaryResponse;
 
 public record ResidentSnapshot(
         Resident resident,

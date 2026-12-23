@@ -1,14 +1,14 @@
 import React, { useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Eye, FileSpreadsheet, Sparkles } from 'lucide-react';
-import { billingService } from '@/services/billingService';
-import { residencyService } from '@/services/residencyService';
+import { billingApi } from '@/features/billing/api';
 import type { FeeType, InvoiceDetail, PaymentStatus } from '@/types/api';
 import { FEE_TYPE_LABELS, PAYMENT_STATUS_LABELS } from '@/lib/labels';
 import { currentYearMonth, formatArea, formatDateTime, formatPeriod, formatVND } from '@/lib/format';
 import { Badge } from '@/components/ui/Badge';
 import { Modal } from '@/components/ui/Modal';
 import { Pagination } from '@/components/ui/Pagination';
+import { ApartmentSelect } from '@/components/ApartmentSelect';
 import { toast } from '@/lib/toast';
 
 export const FeeInvoicesPage: React.FC = () => {
@@ -31,18 +31,13 @@ export const FeeInvoicesPage: React.FC = () => {
   const [detailInvoice, setDetailInvoice] = useState<InvoiceDetail | null>(null);
 
   // Statement filters (B10)
-  const [stmtAptId, setStmtAptId] = useState<number>(101);
+  const [stmtAptId, setStmtAptId] = useState(0);
   const [stmtPeriod, setStmtPeriod] = useState(currentYearMonth());
-
-  const { data: apartmentsPage } = useQuery({
-    queryKey: ['apartments', 'all'],
-    queryFn: () => residencyService.getApartments({ page: 0, size: 100 }),
-  });
 
   const { data: invoicesPage, isLoading } = useQuery({
     queryKey: ['fee-invoices', { apartmentId, period, feeType, status, page, size }],
     queryFn: () =>
-      billingService.getInvoices({
+      billingApi.getInvoices({
         apartmentId: apartmentId ? Number(apartmentId) : undefined,
         period: period || undefined,
         feeType: feeType || undefined,
@@ -55,12 +50,12 @@ export const FeeInvoicesPage: React.FC = () => {
 
   const { data: statement, isLoading: stmtLoading } = useQuery({
     queryKey: ['fee-statement', stmtAptId, stmtPeriod],
-    queryFn: () => billingService.getFeeStatement({ apartmentId: stmtAptId, period: stmtPeriod }),
+    queryFn: () => billingApi.getFeeStatement({ apartmentId: stmtAptId, period: stmtPeriod }),
     enabled: subTab === 'statement' && !!stmtAptId && !!stmtPeriod,
   });
 
   const generateMutation = useMutation({
-    mutationFn: () => billingService.generateInvoices({ period: genPeriod }),
+    mutationFn: () => billingApi.generateInvoices({ period: genPeriod }),
     onSuccess: (res) => {
       toast.success(
         `Đã lập hóa đơn kỳ ${formatPeriod(res.period)}`,
@@ -73,7 +68,7 @@ export const FeeInvoicesPage: React.FC = () => {
   });
 
   const openDetail = async (id: number) => {
-    const detail = await billingService.getInvoiceDetail(id);
+    const detail = await billingApi.getInvoiceDetail(id);
     setDetailInvoice(detail);
   };
 
@@ -122,21 +117,14 @@ export const FeeInvoicesPage: React.FC = () => {
       {subTab === 'list' ? (
         <>
           <div className="bm-card p-4 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
-            <select
-              value={apartmentId}
-              onChange={(e) => {
-                setApartmentId(e.target.value);
-                setPage(0);
-              }}
-              className="bm-select"
-            >
-              <option value="">Tất cả căn hộ</option>
-              {(apartmentsPage?.items ?? []).map((a) => (
-                <option key={a.id} value={a.id}>
-                  {a.code}
-                </option>
-              ))}
-            </select>
+            <ApartmentSelect
+          value={apartmentId}
+          onChange={(id) => {
+            setApartmentId(id ? String(id) : '');
+            setPage(0);
+          }}
+          placeholder="Tất cả căn hộ"
+        />
             <input
               type="month"
               value={period}
@@ -259,17 +247,7 @@ export const FeeInvoicesPage: React.FC = () => {
           <div className="bm-card p-4 grid grid-cols-1 sm:grid-cols-2 gap-3 max-w-xl">
             <div>
               <label className="bm-label">Chọn căn hộ</label>
-              <select
-                value={stmtAptId}
-                onChange={(e) => setStmtAptId(Number(e.target.value))}
-                className="bm-select"
-              >
-                {(apartmentsPage?.items ?? []).map((a) => (
-                  <option key={a.id} value={a.id}>
-                    {a.code} — {a.representativeName ?? 'Trống'}
-                  </option>
-                ))}
-              </select>
+              <ApartmentSelect value={stmtAptId} onChange={setStmtAptId} />
             </div>
             <div>
               <label className="bm-label">Kỳ bảng kê (YearMonth)</label>
@@ -282,7 +260,9 @@ export const FeeInvoicesPage: React.FC = () => {
             </div>
           </div>
 
-          {stmtLoading ? (
+          {!stmtAptId ? (
+            <div className="bm-card p-8 text-center text-slate-400">Chọn căn hộ để xem bảng kê.</div>
+          ) : stmtLoading ? (
             <div className="bm-card p-8 text-center text-slate-400">Đang tải bảng kê...</div>
           ) : statement ? (
             <>

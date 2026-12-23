@@ -1,13 +1,15 @@
 import React, { useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Pencil, Search } from 'lucide-react';
-import { residencyService } from '@/services/residencyService';
+import { residencyApi } from '@/features/residency/api';
 import type { Gender, ResidencyStatus, ResidentDetail, ResidentRow } from '@/types/api';
 import { GENDER_LABELS, RELATIONSHIP_LABELS, RESIDENCY_STATUS_LABELS } from '@/lib/labels';
 import { formatDate, normalizeCCCD } from '@/lib/format';
 import { Badge } from '@/components/ui/Badge';
 import { Modal } from '@/components/ui/Modal';
 import { Pagination } from '@/components/ui/Pagination';
+import { ApartmentSelect } from '@/components/ApartmentSelect';
+import { useApartments } from '@/hooks/useDirectory';
 import { toast } from '@/lib/toast';
 
 export const ResidentsPage: React.FC = () => {
@@ -26,17 +28,12 @@ export const ResidentsPage: React.FC = () => {
   const [phone, setPhone] = useState('');
   const [occupation, setOccupation] = useState('');
 
-  const { data: apartmentsPage } = useQuery({
-    queryKey: ['apartments', 'select-list'],
-    queryFn: () => residencyService.getApartments({ page: 0, size: 100 }),
-  });
-
-  const aptMap = new Map((apartmentsPage?.items ?? []).map((a) => [a.id, a.code]));
+  const { codeById: aptMap } = useApartments();
 
   const { data: residentsPage, isLoading } = useQuery({
     queryKey: ['residents', { q, apartmentId, residencyStatus, page, size }],
     queryFn: () =>
-      residencyService.getResidents({
+      residencyApi.getResidents({
         q: q || undefined,
         apartmentId: apartmentId ? Number(apartmentId) : undefined,
         residencyStatus: residencyStatus || undefined,
@@ -46,7 +43,7 @@ export const ResidentsPage: React.FC = () => {
   });
 
   const openEdit = async (row: ResidentRow) => {
-    const detail = await residencyService.getResidentDetail(row.id);
+    const detail = await residencyApi.getResidentDetail(row.id);
     setEditing(detail);
     setFullName(detail.fullName);
     setCccd(detail.cccd);
@@ -58,7 +55,7 @@ export const ResidentsPage: React.FC = () => {
 
   const updateMutation = useMutation({
     mutationFn: () =>
-      residencyService.updateResident(editing!.id, {
+      residencyApi.updateResident(editing!.id, {
         fullName: fullName.trim(),
         cccd: normalizeCCCD(cccd),
         dob,
@@ -96,21 +93,14 @@ export const ResidentsPage: React.FC = () => {
             className="bm-input pl-9"
           />
         </div>
-        <select
+        <ApartmentSelect
           value={apartmentId}
-          onChange={(e) => {
-            setApartmentId(e.target.value);
+          onChange={(id) => {
+            setApartmentId(id ? String(id) : '');
             setPage(0);
           }}
-          className="bm-select"
-        >
-          <option value="">Tất cả căn hộ</option>
-          {(apartmentsPage?.items ?? []).map((a) => (
-            <option key={a.id} value={a.id}>
-              {a.code} (Tầng {a.floor})
-            </option>
-          ))}
-        </select>
+          placeholder="Tất cả căn hộ"
+        />
         <select
           value={residencyStatus}
           onChange={(e) => {

@@ -20,4 +20,7 @@ public interface UtilityBillRepository extends JpaRepository<UtilityBill, Long> 
 
     @Query("SELECT u FROM UtilityBill u WHERE u.apartmentId = :apartmentId AND u.period <= :throughPeriod AND u.amount > u.paidAmount ORDER BY u.period ASC, u.id ASC")
     List<UtilityBill> findUnpaidByApartmentUpToPeriod(@Param("apartmentId") Long apartmentId, @Param("throughPeriod") LocalDate throughPeriod);
+
+    boolean existsByApartmentIdAndPeriodAndUtilityTypeAndProviderAndIdNot(
+            Long apartmentId, LocalDate period, String utilityType, String provider, Long id);
 }

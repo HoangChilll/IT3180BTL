@@ -2,7 +2,7 @@ import React, { createContext, useContext, useEffect, useState } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
 import type { RoleCode, SessionDTO } from '@/types/api';
 import { isMockEnabled, onSessionExpired, setMockEnabled } from '@/lib/axios';
-import { authService } from '@/services/authService';
+import { authApi } from '@/features/auth/api';
 import { toast } from '@/lib/toast';
 
 interface RoleContextValue {
@@ -85,8 +85,7 @@ export const RoleProvider: React.FC<{ children: React.ReactNode }> = ({ children
   // Mở lại trang: phiên thật nằm ở cookie phía máy chủ, nên hỏi lại backend (vai trò có thể đã đổi).
   useEffect(() => {
     if (!checkingSession) return;
-    authService
-      .me()
+    authApi.me()
       .then(storeSession)
       .catch(() => {
         // 401 đã được onSessionExpired xử lý; lỗi mạng thì giữ phiên để thử lại
@@ -113,7 +112,7 @@ export const RoleProvider: React.FC<{ children: React.ReactNode }> = ({ children
   };
 
   const logout = async () => {
-    await authService.logout();
+    await authApi.logout();
     setSession(null);
     toast.info('Đã đăng xuất', 'Phiên làm việc đã kết thúc.');
   };
@@ -121,7 +120,7 @@ export const RoleProvider: React.FC<{ children: React.ReactNode }> = ({ children
   const toggleMockMode = () => {
     const next = !mockMode;
     // Phiên của dữ liệu mẫu không dùng được với máy chủ và ngược lại
-    if (session?.live) void authService.logout();
+    if (session?.live) void authApi.logout();
     setSession(null);
     setMockEnabled(next);
     setMockMode(next);

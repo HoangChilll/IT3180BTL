@@ -1,25 +1,24 @@
 package congnghephanmem.backend.repository;
 
 import congnghephanmem.backend.entity.HouseholdBook;
-
+import jakarta.persistence.LockModeType;
+import java.time.LocalDate;
+import java.util.Optional;
 import org.springframework.data.domain.*;
 import org.springframework.data.jpa.repository.*;
 import org.springframework.data.jpa.repository.JpaRepository;
-
-import java.time.LocalDate;
-import java.util.Optional;
+import org.springframework.data.jpa.repository.Lock;
+import org.springframework.data.jpa.repository.Query;
 
 public interface HouseholdBookRepository extends JpaRepository<HouseholdBook, Long> {
-
-    Optional<HouseholdBook> findByBookNo(String bookNo);
 
     Optional<HouseholdBook> findByActiveApartmentId(Long apartmentId);
 
     Page<HouseholdBook> findByApartmentId(Long apartmentId, Pageable page);
 
-    @org.springframework.data.jpa.repository.Lock(
-            jakarta.persistence.LockModeType.PESSIMISTIC_WRITE)
-    @org.springframework.data.jpa.repository.Query("from HouseholdBook e where e.id=:id")
+    @Lock(
+            LockModeType.PESSIMISTIC_WRITE)
+    @Query("from HouseholdBook e where e.id=:id")
     Optional<HouseholdBook> lockById(long id);
 
     boolean existsByApartmentIdAndClosedOnAfter(Long apartmentId, LocalDate date);

@@ -12,8 +12,6 @@ import org.springframework.data.repository.query.Param;
 
 public interface FeeInvoiceRepository extends JpaRepository<FeeInvoice, Long> {
 
-    Optional<FeeInvoice> findByApartmentIdAndPeriodAndFeeType(Long apartmentId, LocalDate period, String feeType);
-
     List<FeeInvoice> findByApartmentIdAndPeriod(Long apartmentId, LocalDate period);
 
     @Lock(LockModeType.PESSIMISTIC_WRITE)

@@ -11,8 +11,8 @@ import {
   XAxis,
   YAxis,
 } from 'recharts';
-import { collectionsService } from '@/services/collectionsService';
-import { billingService } from '@/services/billingService';
+import { billingApi } from '@/features/billing/api';
+import { reportsApi } from '@/features/reports/api';
 import type { ApartmentType, Audience, BalanceStatus, GroupBy } from '@/types/api';
 import { BALANCE_STATUS_LABELS } from '@/lib/labels';
 import {
@@ -52,12 +52,12 @@ export const ReportsCenterPage: React.FC = () => {
   const [c07Size, setC07Size] = useState(20);
 
   // TAB 3: C08 Tổng hợp đóng góp
-  const [campaignId, setCampaignId] = useState<number>(801);
+  const [campaignId, setCampaignId] = useState(0);
   const [audience, setAudience] = useState<Audience>('internal');
 
   const { data: campaignsPage } = useQuery({
     queryKey: ['campaigns', 'all-for-reports'],
-    queryFn: () => billingService.getCampaigns({ page: 0, size: 50 }),
+    queryFn: () => billingApi.getCampaigns({ page: 0, size: 50 }),
   });
 
   useEffect(() => {
@@ -77,7 +77,7 @@ export const ReportsCenterPage: React.FC = () => {
 
   const { data: collectionReport } = useQuery({
     queryKey: ['reports', 'collections', c06Query],
-    queryFn: () => collectionsService.getCollectionReport(c06Query),
+    queryFn: () => reportsApi.getCollectionReport(c06Query),
     enabled: activeTab === 'collections',
   });
 
@@ -93,19 +93,19 @@ export const ReportsCenterPage: React.FC = () => {
 
   const { data: balanceResult } = useQuery({
     queryKey: ['reports', 'balances', c07Query],
-    queryFn: () => collectionsService.getApartmentBalances(c07Query),
+    queryFn: () => reportsApi.getApartmentBalances(c07Query),
     enabled: activeTab === 'balances',
   });
 
   const { data: donationReport } = useQuery({
     queryKey: ['reports', 'donations', campaignId, audience],
-    queryFn: () => collectionsService.getDonationReport({ campaignId, audience }),
+    queryFn: () => reportsApi.getDonationReport({ campaignId, audience }),
     enabled: activeTab === 'donations' && !!campaignId,
   });
 
   const handleExport = async (format: 'xlsx' | 'pdf') => {
     if (activeTab === 'collections') {
-      const blob = await collectionsService.exportCollectionReport(c06Query, format);
+      const blob = await reportsApi.exportCollectionReport(c06Query, format);
       const name = `doi-chieu-thu-phi-${fromPeriod}-${toPeriod}.${format}`;
       if (format === 'pdf') {
         setPdfTitle('Báo cáo đối chiếu thu phí');
@@ -116,7 +116,7 @@ export const ReportsCenterPage: React.FC = () => {
         toast.success('Đã xuất tệp Excel', name);
       }
     } else if (activeTab === 'balances') {
-      const blob = await collectionsService.exportApartmentBalances(c07Query, format);
+      const blob = await reportsApi.exportApartmentBalances(c07Query, format);
       const name = `cong-no-can-ho-${c07Period}.${format}`;
       if (format === 'pdf') {
         setPdfTitle(`Báo cáo công nợ căn hộ kỳ ${c07Period}`);
@@ -127,7 +127,7 @@ export const ReportsCenterPage: React.FC = () => {
         toast.success('Đã xuất tệp Excel', name);
       }
     } else {
-      const blob = await collectionsService.exportDonationReport({ campaignId, audience }, format);
+      const blob = await reportsApi.exportDonationReport({ campaignId, audience }, format);
       const name = `tong-hop-dong-gop-${campaignId}-${audience}.${format}`;
       if (format === 'pdf') {
         setPdfTitle(`Tổng hợp đóng góp (${audience === 'bulletin' ? 'Bảng tin' : 'Nội bộ'})`);

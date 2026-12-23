@@ -15,6 +15,7 @@ BlueMoon hỗ trợ ban quản trị chung cư quản lý căn hộ, sổ hộ v
 - [Tính năng](#tính-năng)
 - [Kiến trúc và công nghệ](#kiến-trúc-và-công-nghệ)
 - [Cấu trúc thư mục](#cấu-trúc-thư-mục)
+- [Bảng lệnh](#bảng-lệnh)
 - [Chạy nhanh bằng Docker](#chạy-nhanh-bằng-docker)
 - [Chạy để phát triển](#chạy-để-phát-triển)
 - [Cấu hình](#cấu-hình)
@@ -46,31 +47,56 @@ BlueMoon hỗ trợ ban quản trị chung cư quản lý căn hộ, sổ hộ v
 | Giao diện | React 18, TypeScript, Vite, Tailwind CSS, Recharts |
 | Triển khai | Docker Compose: MySQL, backend, nginx phục vụ giao diện và chuyển tiếp `/api/` |
 
-Backend chia theo tầng: **Controller → Service → Repository → Entity**. Mỗi phân hệ có controller và service riêng, chỉ dùng chung các entity và repository.
+Backend chia theo tầng: **Controller → Service → Repository → Entity**. Các file được xếp **theo chức năng**: controller, service và DTO của một chức năng nằm chung một thư mục. Entity, repository và enum dùng chung vì nhiều chức năng cùng cần.
+
+Muốn biết một chức năng nằm ở file và hàm nào, xem [**Bản đồ code**](docs/ban-do-code.md).
 
 ## Cấu trúc thư mục
 
 ```text
 IT3180BTL/
-├── backend/                      Spring Boot API
+├── backend/                        Spring Boot API
 │   ├── src/main/java/congnghephanmem/backend/
-│   │   ├── controller/           REST controller theo phân hệ
-│   │   ├── service/              Nghiệp vụ, xuất PDF/Excel
-│   │   ├── security/             Phiên đăng nhập và ma trận quyền
-│   │   ├── repository/           Spring Data JPA
-│   │   ├── entity/               Ánh xạ bảng (không sửa tùy tiện, xem bên dưới)
-│   │   ├── dto/                  Dữ liệu gửi và nhận của API
-│   │   ├── exception/            Xử lý lỗi, trả JSON {code, message}
-│   │   └── util/                 Quy ước thời gian chung
+│   │   ├── staff/                  Đăng nhập, tài khoản cán bộ
+│   │   ├── residency/              Căn hộ, sổ hộ, cư dân, biến động, báo cáo nhân khẩu
+│   │   ├── billing/                Đơn giá, đợt đóng góp, hóa đơn phí, xe, thu hộ
+│   │   ├── collection/             Công nợ và phiếu thu
+│   │   ├── report/                 Báo cáo thu tiền, công nợ, đóng góp
+│   │   ├── security/               Phiên đăng nhập và ma trận quyền
+│   │   ├── common/                 Dùng chung: lỗi, phân trang, thời gian, xuất PDF/Excel
+│   │   ├── entity/  repository/    Ánh xạ bảng và truy vấn (dùng chung)
+│   │   └── enums/                  Giá trị cố định: loại phí, loại xe, trạng thái
 │   ├── src/main/resources/db/migration/   Migration Flyway
-│   ├── docs/                     Tài liệu API phân hệ dân cư, mô tả CSDL
-│   └── Dockerfile
-├── ui/                           Giao diện React (Vite) và cấu hình nginx
-├── docs/                         Sơ đồ UML, ERD, từ điển dữ liệu, dữ liệu mẫu
-├── deploy/seed-demo.sh           Nạp dữ liệu mẫu khi chạy bằng Docker
-├── docker-compose.yml
-└── .env.example
+│   └── src/test/                   Test, xếp theo cùng cấu trúc
+├── ui/                             Giao diện React (Vite) và cấu hình nginx
+│   └── src/
+│       ├── features/<chức năng>/   Trang, hộp thoại và lời gọi API của từng chức năng
+│       ├── components/  hooks/     Thành phần giao diện dùng chung
+│       ├── lib/  types/  context/  Tiện ích, kiểu dữ liệu, phiên đăng nhập
+│       └── mock/                   Dữ liệu mẫu khi chạy không cần backend
+├── docs/                           Bản đồ code, sơ đồ UML, ERD, từ điển dữ liệu, dữ liệu mẫu
+├── deploy/seed-demo.sh             Nạp dữ liệu mẫu khi chạy bằng Docker
+├── .github/workflows/ci.yml        Tự chạy test backend và build giao diện
+└── docker-compose.yml
 ```
+
+## Bảng lệnh
+
+Cột **Thư mục** là nơi cần đứng khi gõ lệnh. Trên Windows PowerShell, thay `./mvnw` bằng `.\mvnw.cmd`; các lệnh khác giữ nguyên.
+
+| Việc cần làm | Thư mục | Lệnh |
+| --- | --- | --- |
+| Chạy toàn bộ hệ thống | gốc repo | `docker compose up -d --build` |
+| Xem trạng thái | gốc repo | `docker compose ps` |
+| Xem log backend | gốc repo | `docker compose logs -f backend` |
+| Dừng, giữ dữ liệu | gốc repo | `docker compose down` |
+| Chạy riêng backend (cần MySQL, xem [bên dưới](#backend)) | `backend/` | `./mvnw spring-boot:run` |
+| Chạy toàn bộ test backend (cần Docker) | `backend/` | `./mvnw test` |
+| Chạy một lớp test | `backend/` | `./mvnw test -Dtest=ReceiptControllerTests` |
+| Đóng gói backend thành file `.jar` | `backend/` | `./mvnw package -DskipTests` |
+| Cài thư viện giao diện | `ui/` | `npm ci` |
+| Chạy riêng giao diện | `ui/` | `npm run dev` |
+| Kiểm tra kiểu và build giao diện | `ui/` | `npm run build` |
 
 ## Chạy nhanh bằng Docker
 
@@ -138,7 +164,15 @@ Từ thư mục `backend/`, khai báo tài khoản MySQL có quyền tạo bản
 ```bash
 export DB_USERNAME=root DB_PASSWORD=matkhau
 export DEMO_ACCOUNT_PASSWORD=BlueMoon2026   # để đăng nhập bằng tài khoản mẫu
-./mvnw spring-boot:run           # Windows: .\mvnw.cmd spring-boot:run
+./mvnw spring-boot:run
+```
+
+Trên Windows PowerShell:
+
+```powershell
+$env:DB_USERNAME="root"; $env:DB_PASSWORD="matkhau"
+$env:DEMO_ACCOUNT_PASSWORD="BlueMoon2026"
+.\mvnw.cmd spring-boot:run
 ```
 
 Backend chạy ở http://localhost:8080. Flyway tự tạo bảng ở lần chạy đầu. Để có dữ liệu mẫu, chạy `SOURCE docs/seed.sql;` trong MySQL sau khi bảng đã được tạo.
@@ -148,7 +182,7 @@ Backend chạy ở http://localhost:8080. Flyway tự tạo bảng ở lần ch�
 Yêu cầu Node.js 20 trở lên. Từ thư mục `ui/`:
 
 ```bash
-npm install
+npm ci
 npm run dev                      # http://localhost:5173
 ```
 
@@ -208,9 +242,18 @@ Lệnh in ra địa chỉ dạng `https://<tên-ngẫu-nhiên>.trycloudflare.com
 | Đăng nhập | `AuthController` | 4 | `/auth/login`, `/auth/me`, `/auth/change-password`, `/auth/logout` |
 | Kiểm tra hoạt động | `HealthController` | 1 | `/health` |
 | Tài khoản cán bộ | `AdminUserController` | 7 | `/admin/roles`, `/admin/users` |
-| Căn hộ, sổ hộ, dân cư | `ResidencyController` | 20 | `/apartments`, `/household-books`, `/residents`, `/residency-events`, `/residency-reports/roster` |
-| Phí, đóng góp, hóa đơn | `BillingController` | 18 | `/fee-rates`, `/donation-campaigns`, `/fee-invoices`, `/fee-statements`, `/vehicles`, `/utility-bills` |
-| Thu tiền | `ReceiptController` | 5 | `/debts`, `/receipts`, `/receipts/{id}/pdf` |
+| Căn hộ | `ApartmentController` | 4 | `/apartments` |
+| Sổ hộ, người đại diện | `HouseholdController` | 8 | `/apartments/{id}/household-books`, `/household-books/{id}` |
+| Cư dân | `ResidentController` | 3 | `/residents` |
+| Biến động cư trú | `ResidencyEventController` | 4 | `/residents/{id}/residency-events`, `/residency-events` |
+| Báo cáo nhân khẩu | `RosterController` | 1 | `/residency-reports/roster` |
+| Đơn giá phí | `FeeRateController` | 2 | `/fee-rates` |
+| Đợt đóng góp | `CampaignController` | 4 | `/donation-campaigns` |
+| Hóa đơn phí, bảng kê | `InvoiceController` | 4 | `/fee-invoices`, `/fee-statements` |
+| Xe gửi hầm | `VehicleController` | 4 | `/vehicles` |
+| Hóa đơn thu hộ | `UtilityBillController` | 4 | `/utility-bills` |
+| Công nợ | `DebtController` | 1 | `/debts` |
+| Phiếu thu | `ReceiptController` | 4 | `/receipts`, `/receipts/{id}/pdf` |
 | Báo cáo thu | `ReportController` | 3 | `/reports/collections`, `/reports/apartment-balances`, `/reports/donations` |
 
 ### Phân quyền
@@ -255,14 +298,20 @@ cd backend
 DB_URL=jdbc:mysql://127.0.0.1:33061/bluemoon_design DB_USERNAME=root DB_PASSWORD=test ./mvnw test
 ```
 
+Giao diện chưa có test tự động; `npm run build` kiểm tra kiểu dữ liệu và biến thừa.
+
+Mỗi pull request được GitHub Actions chạy lại toàn bộ test backend, build giao diện và kiểm tra `docs/schema.sql` còn khớp migration V1.
+
 ## Tài liệu thiết kế
 
 | Tài liệu | Nội dung |
 | --- | --- |
+| [`docs/doc-hieu-source.md`](docs/doc-hieu-source.md) | **Đọc trước tiên:** code chạy thế nào, các luồng chính và câu hỏi tự kiểm tra |
+| [`docs/ban-do-code.md`](docs/ban-do-code.md) | Chức năng nào nằm ở file và hàm nào, cách thêm một API |
 | [`docs/README.md`](docs/README.md) | Tổng quan cơ sở dữ liệu và danh mục 16 sơ đồ: kiến trúc, FDD, use case, lớp, sequence, ERD |
 | [`docs/DATA_DICTIONARY.md`](docs/DATA_DICTIONARY.md) | Kiểu dữ liệu, khóa, ràng buộc và ý nghĩa từng cột |
 | [`docs/schema.sql`](docs/schema.sql), [`docs/seed.sql`](docs/seed.sql) | Lược đồ để tra cứu và dữ liệu mẫu |
-| [`backend/docs/database.md`](backend/docs/database.md) | Ghi chú cơ sở dữ liệu cho backend |
+| [`backend/docs/api-can-bo-can-ho-dan-cu.md`](backend/docs/api-can-bo-can-ho-dan-cu.md) | Chi tiết 26 API cán bộ, căn hộ và dân cư |
 
 ## Quy trình làm việc nhóm
 

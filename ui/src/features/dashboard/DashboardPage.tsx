@@ -18,13 +18,14 @@ import {
   XAxis,
   YAxis,
 } from 'recharts';
-import { residencyService } from '@/services/residencyService';
-import { billingService } from '@/services/billingService';
-import { collectionsService } from '@/services/collectionsService';
+import { residencyApi } from '@/features/residency/api';
+import { billingApi } from '@/features/billing/api';
+import { reportsApi } from '@/features/reports/api';
 import { currentYearMonth, formatPeriod, formatVND, monthsBefore } from '@/lib/format';
 import { BALANCE_STATUS_LABELS } from '@/lib/labels';
 import { Badge } from '@/components/ui/Badge';
 import { useRole } from '@/context/RoleContext';
+import { fetchAllPages } from '@/lib/fetchAllPages';
 import { canCollect, canViewReports } from '@/lib/permissions';
 
 export const DashboardPage: React.FC = () => {
@@ -36,24 +37,24 @@ export const DashboardPage: React.FC = () => {
 
   const { data: apartmentsPage } = useQuery({
     queryKey: ['dashboard', 'apartments'],
-    queryFn: () => residencyService.getApartments({ page: 0, size: 1 }),
+    queryFn: () => residencyApi.getApartments({ page: 0, size: 1 }),
   });
 
   const { data: occupiedPage } = useQuery({
     queryKey: ['dashboard', 'apartments', 'occupied'],
-    queryFn: () => residencyService.getApartments({ status: 'OCCUPIED', page: 0, size: 1 }),
+    queryFn: () => residencyApi.getApartments({ status: 'OCCUPIED', page: 0, size: 1 }),
   });
 
   const { data: campaignsPage } = useQuery({
     queryKey: ['dashboard', 'campaigns'],
-    queryFn: () => billingService.getCampaigns({ status: 'ACTIVE', page: 0, size: 50 }),
+    queryFn: () => billingApi.getCampaigns({ status: 'ACTIVE', page: 0, size: 50 }),
     enabled: mayCollect,
   });
 
   const { data: collectionReport } = useQuery({
     queryKey: ['dashboard', 'collections', period],
     queryFn: () =>
-      collectionsService.getCollectionReport({
+      reportsApi.getCollectionReport({
         fromPeriod: monthsBefore(period, 4),
         toPeriod: period,
         groupBy: 'month',
@@ -61,14 +62,12 @@ export const DashboardPage: React.FC = () => {
     enabled: mayViewReports,
   });
 
-  const { data: balances } = useQuery({
+  const { data: balanceRows } = useQuery({
     queryKey: ['dashboard', 'balances', period],
     queryFn: () =>
-      collectionsService.getApartmentBalances({
-        period,
-        page: 0,
-        size: 100,
-      }),
+      fetchAllPages(async (page, size) =>
+        (await reportsApi.getApartmentBalances({ period, page, size })).rows,
+      ),
     enabled: mayViewReports,
   });
 
@@ -78,10 +77,10 @@ export const DashboardPage: React.FC = () => {
 
   const currentMonthBucket = collectionReport?.rows.find((r) => r.bucket === period);
   const collectionPercent = currentMonthBucket?.collectionPercent ?? 0;
-  const totalOutstanding = balances?.totalOutstanding ?? 0;
   const activeCampaigns = campaignsPage?.totalElements ?? 0;
 
-  const debtApartments = (balances?.rows.items ?? []).filter((r) => r.outstanding > 0);
+  const debtApartments = (balanceRows ?? []).filter((r) => r.outstanding > 0);
+  const totalOutstanding = debtApartments.reduce((sum, r) => sum + r.outstanding, 0);
 
   return (
     <div className="space-y-6">

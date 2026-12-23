@@ -1,0 +1,252 @@
+import { AppApiError } from '@/lib/axios';
+import { nowISODateTime } from '@/lib/format';
+import { mockDb, paginate } from '@/mock/db';
+import type {
+  Campaign,
+  CampaignListQuery,
+  CreateCampaign,
+  CreateRate,
+  GenerateInvoices,
+  GenerationResult,
+  Id,
+  InvoiceDetail,
+  InvoiceListQuery,
+  InvoiceRow,
+  Page,
+  RateListQuery,
+  RateRow,
+  Statement,
+  StatementQuery,
+  UpdateCampaign,
+} from '@/types/api';
+import type { billingLive } from './api.live';
+
+const delay = (ms = 180) => new Promise((r) => setTimeout(r, ms));
+
+/** Đơn giá, đợt đóng góp và hóa đơn phí (B01–B10): dữ liệu mẫu trong trình duyệt, không cần backend. */
+export const billingMock: typeof billingLive = {
+  // ==========================================================================
+  // Đơn giá dịch vụ (B01–B02)
+  // ==========================================================================
+
+  // B01 · GET /fee-rates
+  async getFeeRates(query: RateListQuery = {}): Promise<Page<RateRow>> {
+    await delay();
+    let list = [...mockDb.feeRates];
+    if (query.category) list = list.filter((r) => r.category === query.category);
+    if (query.asOf) {
+      const eligible = list.filter((r) => r.effectiveDate <= query.asOf!);
+      const latestByCategory = new Map<string, RateRow>();
+      eligible.forEach((r) => {
+        const prev = latestByCategory.get(r.category);
+        if (!prev || r.effectiveDate > prev.effectiveDate) {
+          latestByCategory.set(r.category, r);
+        }
+      });
+      list = Array.from(latestByCategory.values());
+    }
+    return paginate(list, query.page, query.size);
+  },
+
+  // B02 · POST /fee-rates
+  async createFeeRate(payload: CreateRate): Promise<RateRow> {
+    await delay();
+    if (payload.category === 'SERVICE' && (payload.unitPrice < 2500 || payload.unitPrice > 16500)) {
+      throw new AppApiError(
+        400,
+        'INVALID_UNIT_PRICE',
+        'Đơn giá phí dịch vụ phải nằm trong khoảng 2.500 – 16.500 đ/m².',
+      );
+    }
+    if (payload.category === 'MANAGEMENT' && payload.unitPrice < 7000) {
+      throw new AppApiError(
+        400,
+        'INVALID_UNIT_PRICE',
+        'Đơn giá phí quản lý phải tối thiểu 7.000 đ/m².',
+      );
+    }
+    if (payload.unitPrice <= 0) {
+      throw new AppApiError(400, 'INVALID_UNIT_PRICE', 'Đơn giá phải lớn hơn 0.');
+    }
+    if (
+      mockDb.feeRates.some(
+        (r) => r.category === payload.category && r.effectiveDate === payload.effectiveDate,
+      )
+    ) {
+      throw new AppApiError(
+        409,
+        'DUPLICATE_RATE_DATE',
+        'Đã tồn tại quyết định đơn giá cho loại phí này vào cùng ngày hiệu lực.',
+      );
+    }
+
+    const created: RateRow = {
+      id: ++mockDb.nextId,
+      category: payload.category,
+      unitPrice: payload.unitPrice,
+      effectiveDate: payload.effectiveDate,
+      decisionNo: payload.decisionNo,
+      note: payload.note || null,
+      updatedBy: 1,
+      updatedAt: nowISODateTime(),
+    };
+    mockDb.feeRates.unshift(created);
+    return created;
+  },
+
+  // ==========================================================================
+  // Đợt đóng góp (B03–B06)
+  // ==========================================================================
+
+  // B03 · GET /donation-campaigns
+  async getCampaigns(query: CampaignListQuery = {}): Promise<Page<Campaign>> {
+    await delay();
+    let list = [...mockDb.campaigns];
+    if (query.status) list = list.filter((c) => c.status === query.status);
+    if (query.activeOn) {
+      list = list.filter(
+        (c) =>
+          c.status === 'ACTIVE' &&
+          c.startDate <= query.activeOn! &&
+          c.endDate >= query.activeOn!,
+      );
+    }
+    return paginate(list, query.page, query.size);
+  },
+
+  // B04 · GET /donation-campaigns/{id}
+  async getCampaignDetail(id: Id): Promise<Campaign> {
+    await delay();
+    const found = mockDb.campaigns.find((c) => c.id === id);
+    if (!found) throw new AppApiError(404, 'CAMPAIGN_NOT_FOUND', 'Không tìm thấy đợt đóng góp.');
+    return { ...found };
+  },
+
+  // B05 · POST /donation-campaigns
+  async createCampaign(payload: CreateCampaign): Promise<Campaign> {
+    await delay();
+    if (payload.endDate < payload.startDate) {
+      throw new AppApiError(400, 'INVALID_DATE_RANGE', 'Ngày kết thúc phải bằng hoặc sau ngày bắt đầu.');
+    }
+    const created: Campaign = {
+      id: ++mockDb.nextId,
+      ...payload,
+      status: 'ACTIVE',
+      createdBy: 2,
+      createdAt: nowISODateTime(),
+    };
+    mockDb.campaigns.unshift(created);
+    return created;
+  },
+
+  // B06 · PATCH /donation-campaigns/{id}
+  async updateCampaign(id: Id, payload: UpdateCampaign): Promise<Campaign> {
+    await delay();
+    const camp = mockDb.campaigns.find((c) => c.id === id);
+    if (!camp) throw new AppApiError(404, 'CAMPAIGN_NOT_FOUND', 'Không tìm thấy đợt đóng góp.');
+    const nextStart = payload.startDate ?? camp.startDate;
+    const nextEnd = payload.endDate ?? camp.endDate;
+    if (nextEnd < nextStart) {
+      throw new AppApiError(400, 'INVALID_DATE_RANGE', 'Ngày kết thúc phải bằng hoặc sau ngày bắt đầu.');
+    }
+    Object.assign(camp, payload);
+    return { ...camp };
+  },
+
+  // ==========================================================================
+  // Hóa đơn phí & Bảng kê (B07–B10)
+  // ==========================================================================
+
+  // B07 · POST /fee-invoices/generate
+  async generateInvoices(payload: GenerateInvoices): Promise<GenerationResult> {
+    await delay(300);
+    let createdCount = 0;
+    let skippedCount = 0;
+    const occupiedApts = mockDb.apartments.filter((a) => a.status === 'OCCUPIED');
+    const serviceRate = mockDb.feeRates.find((r) => r.category === 'SERVICE')?.unitPrice ?? 8500;
+    const mgmtRate = mockDb.feeRates.find((r) => r.category === 'MANAGEMENT')?.unitPrice ?? 7500;
+
+    for (const apt of occupiedApts) {
+      for (const feeType of ['SERVICE', 'MANAGEMENT'] as const) {
+        const exists = mockDb.invoices.some(
+          (inv) =>
+            inv.apartmentId === apt.id &&
+            inv.period === payload.period &&
+            inv.feeType === feeType,
+        );
+        if (exists) {
+          skippedCount++;
+        } else {
+          const unitPrice = feeType === 'SERVICE' ? serviceRate : mgmtRate;
+          const amount = Math.round(apt.area * unitPrice);
+          mockDb.invoices.unshift({
+            id: ++mockDb.nextId,
+            apartmentId: apt.id,
+            apartmentCode: apt.code,
+            period: payload.period,
+            feeType,
+            title: `${feeType === 'SERVICE' ? 'Phí dịch vụ' : 'Phí quản lý'} tháng ${payload.period.slice(5)}/${payload.period.slice(0, 4)}`,
+            amount,
+            paidAmount: 0,
+            outstanding: amount,
+            status: 'UNPAID',
+            areaSnapshot: apt.area,
+            generatedBy: 2,
+            generatedAt: nowISODateTime(),
+            lines: [
+              {
+                id: ++mockDb.nextId,
+                rateId: feeType === 'SERVICE' ? 701 : 702,
+                description: `${feeType === 'SERVICE' ? 'Phí dịch vụ chung cư' : 'Phí quản lý vận hành'} (${apt.area} m²)`,
+                quantity: apt.area,
+                unitLabel: 'm²',
+                unitPrice,
+                amount,
+              },
+            ],
+          });
+          createdCount++;
+        }
+      }
+    }
+    return { period: payload.period, createdCount, skippedCount };
+  },
+
+  // B08 · GET /fee-invoices
+  async getInvoices(query: InvoiceListQuery = {}): Promise<Page<InvoiceRow>> {
+    await delay();
+    let list = [...mockDb.invoices];
+    if (query.apartmentId) list = list.filter((i) => i.apartmentId === Number(query.apartmentId));
+    if (query.period) list = list.filter((i) => i.period === query.period);
+    if (query.feeType) list = list.filter((i) => i.feeType === query.feeType);
+    if (query.status) list = list.filter((i) => i.status === query.status);
+    return paginate(list, query.page, query.size);
+  },
+
+  // B09 · GET /fee-invoices/{id}
+  async getInvoiceDetail(id: Id): Promise<InvoiceDetail> {
+    await delay();
+    const inv = mockDb.invoices.find((i) => i.id === id);
+    if (!inv) throw new AppApiError(404, 'INVOICE_NOT_FOUND', 'Không tìm thấy hóa đơn phí.');
+    return { ...inv };
+  },
+
+  // B10 · GET /fee-statements
+  async getFeeStatement(query: StatementQuery): Promise<Statement> {
+    await delay();
+    const apt = mockDb.apartments.find((a) => a.id === Number(query.apartmentId));
+    if (!apt) throw new AppApiError(404, 'APARTMENT_NOT_FOUND', 'Không tìm thấy căn hộ.');
+    const invoices = mockDb.invoices.filter(
+      (i) => i.apartmentId === apt.id && i.period === query.period,
+    );
+    return {
+      apartmentId: apt.id,
+      apartmentCode: apt.code,
+      period: query.period,
+      invoices,
+      totalAmount: invoices.reduce((s, i) => s + i.amount, 0),
+      totalPaid: invoices.reduce((s, i) => s + i.paidAmount, 0),
+      totalOutstanding: invoices.reduce((s, i) => s + i.outstanding, 0),
+    };
+  },
+};
