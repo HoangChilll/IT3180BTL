@@ -9,9 +9,9 @@ import static congnghephanmem.backend.billing.BillingRules.required;
 import static congnghephanmem.backend.billing.BillingRules.validateMoney;
 
 import congnghephanmem.backend.billing.FilteredQuery.Where;
-import congnghephanmem.backend.billing.dto.BillingDtos.CreateUtility;
-import congnghephanmem.backend.billing.dto.BillingDtos.UpdateUtility;
-import congnghephanmem.backend.billing.dto.BillingDtos.UtilityDetail;
+import congnghephanmem.backend.billing.dto.UtilityBillDtos.CreateUtility;
+import congnghephanmem.backend.billing.dto.UtilityBillDtos.UpdateUtility;
+import congnghephanmem.backend.billing.dto.UtilityBillDtos.UtilityDetail;
 import congnghephanmem.backend.common.VnTime;
 import congnghephanmem.backend.common.error.ApiException;
 import congnghephanmem.backend.common.page.PageResponse;

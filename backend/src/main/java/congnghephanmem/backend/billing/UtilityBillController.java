@@ -1,8 +1,8 @@
 package congnghephanmem.backend.billing;
 
-import congnghephanmem.backend.billing.dto.BillingDtos.CreateUtility;
-import congnghephanmem.backend.billing.dto.BillingDtos.UpdateUtility;
-import congnghephanmem.backend.billing.dto.BillingDtos.UtilityDetail;
+import congnghephanmem.backend.billing.dto.UtilityBillDtos.CreateUtility;
+import congnghephanmem.backend.billing.dto.UtilityBillDtos.UpdateUtility;
+import congnghephanmem.backend.billing.dto.UtilityBillDtos.UtilityDetail;
 import congnghephanmem.backend.common.page.PageResponse;
 import congnghephanmem.backend.common.page.Paging;
 import congnghephanmem.backend.enums.PaymentStatus;

@@ -1,8 +1,8 @@
 package congnghephanmem.backend.billing;
 
-import congnghephanmem.backend.billing.dto.BillingDtos.Campaign;
-import congnghephanmem.backend.billing.dto.BillingDtos.CreateCampaign;
-import congnghephanmem.backend.billing.dto.BillingDtos.UpdateCampaign;
+import congnghephanmem.backend.billing.dto.CampaignDtos.Campaign;
+import congnghephanmem.backend.billing.dto.CampaignDtos.CreateCampaign;
+import congnghephanmem.backend.billing.dto.CampaignDtos.UpdateCampaign;
 import congnghephanmem.backend.common.page.PageResponse;
 import congnghephanmem.backend.common.page.Paging;
 import congnghephanmem.backend.enums.CampaignStatus;

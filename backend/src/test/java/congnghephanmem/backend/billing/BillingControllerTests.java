@@ -13,11 +13,11 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
-import congnghephanmem.backend.billing.dto.BillingDtos.CreateRate;
-import congnghephanmem.backend.billing.dto.BillingDtos.GenerationResult;
-import congnghephanmem.backend.billing.dto.BillingDtos.RateRow;
-import congnghephanmem.backend.billing.dto.BillingDtos.UpdateUtility;
-import congnghephanmem.backend.billing.dto.BillingDtos.UpdateVehicle;
+import congnghephanmem.backend.billing.dto.FeeRateDtos.CreateRate;
+import congnghephanmem.backend.billing.dto.FeeRateDtos.RateRow;
+import congnghephanmem.backend.billing.dto.InvoiceDtos.GenerationResult;
+import congnghephanmem.backend.billing.dto.UtilityBillDtos.UpdateUtility;
+import congnghephanmem.backend.billing.dto.VehicleDtos.UpdateVehicle;
 import congnghephanmem.backend.common.error.ApiException;
 import congnghephanmem.backend.common.page.PageResponse;
 import congnghephanmem.backend.common.page.Paging;

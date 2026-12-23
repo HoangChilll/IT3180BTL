@@ -1,8 +1,8 @@
 package congnghephanmem.backend.billing;
 
-import congnghephanmem.backend.billing.dto.BillingDtos.CreateVehicle;
-import congnghephanmem.backend.billing.dto.BillingDtos.UpdateVehicle;
-import congnghephanmem.backend.billing.dto.BillingDtos.VehicleDetail;
+import congnghephanmem.backend.billing.dto.VehicleDtos.CreateVehicle;
+import congnghephanmem.backend.billing.dto.VehicleDtos.UpdateVehicle;
+import congnghephanmem.backend.billing.dto.VehicleDtos.VehicleDetail;
 import congnghephanmem.backend.common.page.PageResponse;
 import congnghephanmem.backend.common.page.Paging;
 import congnghephanmem.backend.enums.VehicleStatus;
