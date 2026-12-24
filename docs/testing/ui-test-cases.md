@@ -22,6 +22,7 @@ Bắt đầu ở 1366 × 768. Sau UI-06, trở về kích thước này. Khi đ�
 | UI-20 | P0 | CASHIER tìm `PT-202612-0001` tại `/collections/receipts` | Đúng một phiếu của A-1201, tổng 1.712.250 đ |
 | UI-21 | P1 | RESIDENT_OFFICER tìm A-1201 tại `/residency/apartments`, bấm mã căn | Chi tiết căn A-1201, tầng 12, diện tích 78,5 m² |
 | UI-22 | P0 | ACCOUNTANT mở `/billing/invoices`, chọn 12/2026, đọc dòng phí quản lý A-1201 | Phải nộp 588.750 đ, đã nộp 300.000 đ, còn 288.750 đ, trạng thái “Thanh toán một phần” |
+| UI-23 | P1 | Đang mở tab của bản cũ, deploy bản mới rồi chọn “Đơn giá” | Trang tự tải lại một lần và mở đúng, không hiện trang trắng |
 
 ## Live API · kiểm thử tích hợp với Spring Boot và MySQL
 
