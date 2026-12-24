@@ -1,0 +1,192 @@
+@startuml
+skinparam defaultFontName "Liberation Sans"
+skinparam shadowing false
+skinparam dpi 150
+skinparam defaultFontSize 15
+hide circle
+hide methods
+left to right direction
+skinparam classBackgroundColor #EEF3FA
+skinparam classBorderColor #1F3A5F
+skinparam nodesep 14
+skinparam ranksep 60
+
+class apartments {
+<b>PK id
+UK code
+floor
+area
+apartment_type
+status
+}
+class donation_campaigns {
+<b>PK id
+name
+start_date
+end_date
+status
+FK created_by
+}
+class fee_invoice_lines {
+<b>PK id
+FK invoice_id
+FK rate_id
+quantity
+unit_price
+amount
+}
+class fee_invoices {
+<b>PK id
+FK apartment_id
+period
+fee_type
+area_snapshot
+amount
+paid_amount
+status
+FK generated_by
+}
+class fee_rates {
+<b>PK id
+category
+unit_price
+effective_date
+FK updated_by
+}
+class household_books {
+<b>PK id
+UK book_no
+FK apartment_id
+issued_on
+closed_on
+FK source_book_id
+FK created_by
+UK active_apartment_id
+}
+class household_memberships {
+<b>PK id
+FK household_book_id
+FK resident_id
+relationship
+from_date
+to_date
+FK recorded_by
+UK active_resident_id
+UK active_head_book_id
+}
+class receipt_items {
+<b>PK id
+FK receipt_id
+FK apartment_id
+source_kind
+FK invoice_id
+FK utility_bill_id
+FK campaign_id
+period
+provider
+amount
+}
+class receipt_sequences {
+<b>PK period
+last_value
+}
+class receipts {
+<b>PK id
+UK receipt_no
+UK request_key
+FK apartment_id
+apartment_code_snapshot
+payer_name
+payment_method
+payment_date
+total_amount
+FK cashier_id
+cashier_name_snapshot
+allow_public_disclosure
+}
+class representative_history {
+<b>PK id
+FK apartment_id
+resident_name
+cccd
+effective_date
+end_date
+FK updated_by
+UK active_apartment_id
+}
+class residency_events {
+<b>PK id
+FK resident_id
+FK apartment_id
+FK destination_apartment_id
+event_type
+from_date
+to_date
+reason
+FK recorded_by
+}
+class residents {
+<b>PK id
+FK apartment_id
+full_name
+UK cccd
+dob
+gender
+relationship
+residency_status
+}
+class roles {
+<b>PK code
+name
+}
+class users {
+<b>PK id
+UK username
+password_hash
+full_name
+FK role_code
+status
+failed_attempts
+locked_until
+}
+class utility_bills {
+<b>PK id
+FK apartment_id
+period
+utility_type
+provider
+amount
+paid_amount
+status
+}
+class vehicles {
+<b>PK id
+FK apartment_id
+vehicle_type
+UK license_plate
+owner_name
+registered_date
+end_date
+status
+}
+fee_invoices ||--o{ fee_invoice_lines
+fee_rates ||--o{ fee_invoice_lines
+apartments ||--o{ fee_invoices
+apartments ||--o{ household_books
+household_books ||--o{ household_books
+household_books ||--o{ household_memberships
+residents ||--o{ household_memberships
+donation_campaigns ||--o{ receipt_items
+fee_invoices ||--o{ receipt_items
+receipts ||--o{ receipt_items
+utility_bills ||--o{ receipt_items
+apartments ||--o{ receipts
+apartments ||--o{ representative_history
+apartments ||--o{ residency_events
+residents ||--o{ residency_events
+apartments ||--o{ residents
+roles ||--o{ users
+apartments ||--o{ utility_bills
+apartments ||--o{ vehicles
+users ||--o{ receipts
+@enduml

@@ -1,0 +1,29 @@
+@startuml
+skinparam defaultFontName "Liberation Sans"
+skinparam shadowing false
+skinparam dpi 170
+skinparam ArrowColor #1F3A5F
+skinparam defaultFontSize 13
+left to right direction
+skinparam usecase {
+BackgroundColor #EEF3FA
+BorderColor #1F3A5F
+}
+actor "Cán bộ dân cư" as DC
+rectangle "UC-005 Quản lý sổ hộ" {
+ usecase "Mở sổ hộ cho căn trống" as A
+ usecase "Sửa thông tin sổ" as B
+ usecase "Đổi người đại diện" as C
+ usecase "Tách hộ sang căn khác" as D
+ usecase "Đóng sổ hộ" as E
+ usecase "Xem lịch sử sổ\nvà người đại diện" as F
+ usecase "Chỉ định đại diện\nthay thế cho sổ nguồn" as G
+}
+DC --> A
+DC --> B
+DC --> C
+DC --> D
+DC --> E
+DC --> F
+G ..> D : <<extend>>\n[đại diện cũ chuyển đi,\nsổ nguồn còn người]
+@enduml

@@ -1,0 +1,125 @@
+@startuml
+skinparam defaultFontName "Liberation Sans"
+skinparam shadowing false
+skinparam dpi 170
+skinparam ArrowColor #1F3A5F
+skinparam defaultFontSize 13
+hide circle
+hide methods
+skinparam classBackgroundColor #EEF3FA
+skinparam classBorderColor #1F3A5F
+skinparam nodesep 45
+skinparam ranksep 45
+class "Cán bộ" as CB {
+tên đăng nhập
+họ tên
+trạng thái
+}
+class "Vai trò" as VT {
+mã
+tên
+}
+class "Căn hộ" as CH {
+mã căn
+tầng
+diện tích
+loại căn
+/trạng thái ở
+}
+class "Sổ hộ" as SH {
+số sổ
+ngày mở
+ngày đóng
+}
+class "Thành viên sổ" as TV {
+quan hệ
+từ ngày
+đến ngày
+}
+class "Cư dân" as CD {
+họ tên
+CCCD
+ngày sinh
+tình trạng cư trú
+}
+class "Người đại diện" as DD {
+họ tên, CCCD
+ngày hiệu lực
+ngày kết thúc
+}
+class "Biến động cư trú" as BD {
+loại
+từ ngày
+đến ngày
+lý do
+}
+class "Xe gửi" as XE {
+biển số
+loại xe
+ngày đăng ký
+ngày ngừng
+}
+class "Đơn giá" as DG {
+loại phí
+giá
+ngày hiệu lực
+số quyết định
+}
+class "Hóa đơn phí" as HD {
+kỳ
+loại phí
+số tiền
+số đã nộp
+/số còn nợ
+/trạng thái
+}
+class "Dòng hóa đơn" as DH {
+số lượng
+đơn giá
+/thành tiền
+}
+class "Hóa đơn thu hộ" as TH {
+kỳ
+loại dịch vụ
+nhà cung cấp
+số tiền
+số đã nộp
+/số còn nợ
+}
+class "Đợt đóng góp" as DOT {
+tên
+mục đích
+từ ngày, đến ngày
+trạng thái
+/tổng đã góp
+}
+class "Phiếu thu" as PT {
+số phiếu
+người nộp
+phương thức
+thời điểm thu
+/tổng tiền
+}
+class "Dòng phiếu thu" as DP {
+diễn giải
+số tiền
+}
+VT "1" -- "0..*" CB
+CH "1" -- "0..*" SH
+SH "0..1" -- "0..*" SH : tách từ
+SH "1" *-- "1..*" TV
+TV "0..*" -- "1" CD
+CH "1" -- "0..*" DD
+CD "1" -- "0..*" BD
+CH "1" -- "0..*" XE
+CH "1" -- "0..*" HD
+HD "1" *-- "1..*" DH
+DH "0..*" -- "1" DG
+CH "1" -- "0..*" TH
+CH "1" -- "0..*" PT
+CB "1" -- "0..*" PT : lập
+PT "1" *-- "1..*" DP
+DP "0..*" -- "0..1" HD
+DP "0..*" -- "0..1" TH
+DP "0..*" -- "0..1" DOT
+@enduml
