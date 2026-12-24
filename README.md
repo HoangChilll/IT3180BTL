@@ -261,6 +261,8 @@ Giao diện có hai nguồn dữ liệu, chuyển bằng nút ở góc phải th
 | `DEMO_ACCOUNT_PASSWORD` | trống | Mật khẩu ban đầu của tài khoản trong `docs/seed.sql`. Trống thì các tài khoản đó không đăng nhập được |
 | `ADMIN_USERNAME`, `ADMIN_PASSWORD` | trống | Tạo 4 vai trò và tài khoản quản trị đầu tiên khi bảng `users` trống (không dùng dữ liệu mẫu) |
 | `SESSION_COOKIE_SECURE` | `false` | Đặt `true` khi chạy qua HTTPS |
+| `PORT` | `8080` | Cổng backend lắng nghe |
+| `SPRING_PROFILES_ACTIVE` | trống | `cloud` để lưu phiên đăng nhập trong database, dùng khi backend chạy trên Vercel |
 
 ### Docker Compose (file `.env`, xem [`.env.example`](.env.example))
 
@@ -325,8 +327,8 @@ Trình duyệt gọi `/api` trên chính địa chỉ Vercel rồi Vercel chuy�
 
 - `SESSION_COOKIE_SECURE=true`.
 - `DEMO_ACCOUNT_PASSWORD` khác mật khẩu mẫu `BlueMoon2026`, vì mật khẩu này công khai trong repo.
-- `SERVER_PORT` theo cổng nhà cung cấp yêu cầu, nếu khác `8080`.
-- Chỉ chạy **một** bản và luôn bật: phiên đăng nhập nằm trong bộ nhớ backend, khởi động lại là mọi người phải đăng nhập lại.
+- `PORT` theo cổng nhà cung cấp yêu cầu, nếu khác `8080`.
+- `SPRING_PROFILES_ACTIVE=cloud` nếu backend có thể tự tắt hoặc chạy nhiều bản. Không bật thì phiên nằm trong bộ nhớ: chỉ chạy **một** bản, và khởi động lại là mọi người phải đăng nhập lại.
 
 HTTP Basic và giới hạn 20 request/giây là của nginx trong bản Docker, không có trên Vercel.
 
@@ -424,7 +426,7 @@ Mỗi pull request được GitHub Actions chạy lại toàn bộ test backend 
 | [`docs/ban-do-code.md`](docs/ban-do-code.md) | Chức năng nào nằm ở file và hàm nào, cách thêm một API |
 | [`docs/README.md`](docs/README.md) | Tổng quan cơ sở dữ liệu và danh mục 16 sơ đồ: kiến trúc, FDD, use case, lớp, sequence, ERD |
 | [`docs/DATA_DICTIONARY.md`](docs/DATA_DICTIONARY.md) | Kiểu dữ liệu, khóa, ràng buộc và ý nghĩa từng cột |
-| [`docs/deploy.md`](docs/deploy.md) | Deploy MySQL, backend lên Railway và giao diện lên Vercel |
+| [`docs/deploy.md`](docs/deploy.md) | Deploy MySQL lên Railway, giao diện lên Vercel, backend lên Vercel hoặc Railway |
 | [`docs/seed.sql`](docs/seed.sql) | Dữ liệu mẫu |
 | [`docs/api-can-bo-can-ho-dan-cu.md`](docs/api-can-bo-can-ho-dan-cu.md) | Chi tiết 26 API cán bộ, căn hộ và dân cư |
 
