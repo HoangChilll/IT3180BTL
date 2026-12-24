@@ -9,7 +9,8 @@ async function run() {
     'Chỉ chạy trên CSDL thử riêng với QA_PASSWORD và QA_CREATE_RECEIPT=QA01')
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'bluemoon-live-'))
   console.log(dir)
-  const browser = await chromium.launch({ channel: 'msedge' })
+  // Mặc định dùng Edge; đặt BROWSER_PATH để chạy bằng Chrome hoặc Chromium
+  const browser = await chromium.launch(process.env.BROWSER_PATH ? { executablePath: process.env.BROWSER_PATH } : { channel: 'msedge' })
   const page = await browser.newPage({
     baseURL: 'http://127.0.0.1:5173', viewport: { width: 1440, height: 900 }, timezoneId: 'Asia/Ho_Chi_Minh',
   })
