@@ -19,6 +19,7 @@ BlueMoon hỗ trợ ban quản trị chung cư quản lý căn hộ, sổ hộ v
 - [Chạy nhanh bằng Docker](#chạy-nhanh-bằng-docker)
 - [Chạy để phát triển](#chạy-để-phát-triển)
 - [Cấu hình](#cấu-hình)
+- [Deploy giao diện lên Vercel](#deploy-giao-diện-lên-vercel)
 - [API](#api)
 - [Kiểm thử](#kiểm-thử)
 - [Tài liệu thiết kế](#tài-liệu-thiết-kế)
@@ -246,6 +247,44 @@ cloudflared tunnel --url http://localhost:3000
 ```
 
 Lệnh in ra địa chỉ dạng `https://<tên-ngẫu-nhiên>.trycloudflare.com`. Địa chỉ đổi mỗi lần chạy và hết hiệu lực khi dừng lệnh. Chỉ cổng giao diện được chia sẻ; nginx bắt đăng nhập, giới hạn 20 request/giây mỗi IP cho `/api/` và chặn nhúng trang vào iframe.
+
+## Deploy giao diện lên Vercel
+
+Cấu hình nằm ở [`ui/vercel.ts`](ui/vercel.ts). Vercel chạy phần giao diện; backend và MySQL chạy ở máy chủ khác có HTTPS.
+
+1. Vào [vercel.com/new](https://vercel.com/new), đăng nhập bằng GitHub và chọn repo này.
+2. Ở **Root Directory**, chọn `ui`. Các ô build khác để nguyên.
+3. Ở **Environment Variables**, chọn nguồn dữ liệu:
+
+   | `BACKEND_URL` | Kết quả |
+   | --- | --- |
+   | Không đặt | Bản dùng thử với dữ liệu mẫu trong trình duyệt, không cần backend |
+   | `https://api.example.com` | Dùng backend thật. Chỉ ghi tên miền, không kèm `/api/v1` |
+
+4. Bấm **Deploy**. Từ đó mỗi lần merge vào `main`, Vercel tự deploy lại.
+
+Tài khoản Vercel chỉ chọn được repo mà chủ repo đã cấp quyền cho Vercel trên GitHub. Nếu không thấy repo, nhờ chủ repo làm các bước trên, hoặc deploy từ máy mình (không tự deploy lại khi `main` đổi):
+
+```bash
+cd ui
+npx vercel login
+npx vercel link                              # tạo project mới, giữ các lựa chọn mặc định
+npx vercel env add BACKEND_URL production    # bỏ qua nếu chỉ cần bản dùng thử
+npx vercel --prod
+```
+
+Đổi `BACKEND_URL` xong phải bấm **Redeploy**. Nên chỉ đặt biến này cho môi trường **Production**, để bản xem trước của pull request dùng dữ liệu mẫu.
+
+Trình duyệt gọi `/api` trên chính địa chỉ Vercel rồi Vercel chuyển tiếp sang backend, nên không cần cấu hình CORS. Phía backend cần:
+
+- `SESSION_COOKIE_SECURE=true`.
+- `DEMO_ACCOUNT_PASSWORD` khác mật khẩu mẫu `BlueMoon2026`, vì mật khẩu này công khai trong repo.
+- `SERVER_PORT` theo cổng nhà cung cấp yêu cầu, nếu khác `8080`.
+- Chỉ chạy **một** bản và luôn bật: phiên đăng nhập nằm trong bộ nhớ backend, khởi động lại là mọi người phải đăng nhập lại.
+
+HTTP Basic và giới hạn 20 request/giây là của nginx trong bản Docker, không có trên Vercel.
+
+Để thử nhanh với backend Docker trên máy mình, chạy `cloudflared tunnel --url http://localhost:8081` (cổng `API_PORT`) rồi đặt địa chỉ in ra vào `BACKEND_URL`. Địa chỉ này đổi mỗi lần chạy lệnh.
 
 ## API
 
