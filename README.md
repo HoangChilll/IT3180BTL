@@ -329,6 +329,15 @@ HTTP Basic và giới hạn 20 request/giây là của nginx trong bản Docker,
 
 Để thử nhanh với backend Docker trên máy mình, chạy `cloudflared tunnel --url http://localhost:8081` (cổng `API_PORT`) rồi đặt địa chỉ in ra vào `BACKEND_URL`. Địa chỉ này đổi mỗi lần chạy lệnh.
 
+Nếu deploy gặp lỗi:
+
+| Hiện tượng | Cách xử lý |
+| --- | --- |
+| Build báo không tìm thấy `package.json`, hoặc trang trả 404 ở mọi đường dẫn | **Root Directory** chưa phải `ui`. Sửa trong Project Settings rồi Redeploy |
+| Build dừng với thông báo `BACKEND_URL phải có dạng https://ten-mien` | Chỉ ghi tên miền có `https://`, không kèm `/api/v1` |
+| Trang vẫn dùng dữ liệu mẫu dù đã đặt `BACKEND_URL` | Chưa Redeploy, hoặc trình duyệt còn nhớ lựa chọn cũ: bấm **Dùng dữ liệu máy chủ** ở trang đăng nhập |
+| Đăng nhập xong lại bị đưa về trang đăng nhập | Backend vừa khởi động lại, hoặc đang chạy nhiều bản nên phiên không khớp |
+
 ## API
 
 53 API nghiệp vụ, 4 API đăng nhập và 1 API kiểm tra hoạt động, đều có tiền tố `/api/v1`:
