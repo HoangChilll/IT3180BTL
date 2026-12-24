@@ -1,0 +1,273 @@
+[
+ [
+  "TC-010-01",
+  "Đạt",
+  {
+   "period": "2027-01",
+   "createdCount": 17,
+   "skippedCount": 0,
+   "P501": {
+    "SERVICE": 830500,
+    "MANAGEMENT": 528500,
+    "PARKING": 1340000
+   }
+  }
+ ],
+ [
+  "TC-010-02",
+  "Đạt",
+  {
+   "period": "2027-01",
+   "createdCount": 0,
+   "skippedCount": 17
+  }
+ ],
+ [
+  "TC-010-03",
+  "Đạt",
+  {
+   "s": 400,
+   "code": "INVALID_BODY"
+  }
+ ],
+ [
+  "TC-010-04",
+  "Đạt",
+  {
+   "s": 403,
+   "code": "FORBIDDEN",
+   "hd": 0
+  }
+ ],
+ [
+  "TC-010-05",
+  "Đạt",
+  {
+   "s": 422,
+   "code": "RATE_NOT_CONFIGURED",
+   "hd": 0
+  }
+ ],
+ [
+  "TC-010-06",
+  "Đạt",
+  [
+   "SERVICE 660000",
+   "MANAGEMENT 420000"
+  ]
+ ],
+ [
+  "TC-010-07",
+  "Đạt",
+  {
+   "t2": 830500,
+   "t3": 906000
+  }
+ ],
+ [
+  "TC-010-08",
+  "Đạt",
+  {
+   "a": {
+    "period": "2027-04",
+    "createdCount": 0,
+    "skippedCount": 17
+   },
+   "b": {
+    "period": "2027-04",
+    "createdCount": 17,
+    "skippedCount": 0
+   },
+   "hd": 17
+  }
+ ],
+ [
+  "TC-012-01",
+  "Đạt",
+  {
+   "s": 201,
+   "no": "PT-202612-0006",
+   "tong": 170000,
+   "noTruoc": 3007500,
+   "noSau": 2857500
+  }
+ ],
+ [
+  "TC-012-02",
+  "Đạt",
+  {
+   "s": 201,
+   "status": "PAID",
+   "con": 0
+  }
+ ],
+ [
+  "TC-012-03",
+  "Đạt",
+  {
+   "s": 404,
+   "code": "APARTMENT_NOT_FOUND"
+  }
+ ],
+ [
+  "TC-012-04",
+  "Đạt",
+  [
+   "INVALID_REQUEST",
+   "EMPTY_ITEMS",
+   "INVALID_AMOUNT"
+  ]
+ ],
+ [
+  "TC-012-05",
+  "Đạt",
+  {
+   "s": 200,
+   "no": "PT-202612-0006",
+   "noTruoc": 2629000,
+   "noSau": 2629000
+  }
+ ],
+ [
+  "TC-012-06",
+  "Đạt",
+  {
+   "s": 409,
+   "code": "IDEMPOTENCY_CONFLICT"
+  }
+ ],
+ [
+  "TC-012-07",
+  "Đạt",
+  {
+   "s": 409,
+   "code": "OVERPAYMENT",
+   "noKhongDoi": true
+  }
+ ],
+ [
+  "TC-012-08",
+  "Đạt",
+  {
+   "s": 409,
+   "code": "CAMPAIGN_CLOSED",
+   "hd6DaNop": 0
+  }
+ ],
+ [
+  "TC-012-09",
+  "Đạt",
+  {
+   "s": 409,
+   "code": "CAMPAIGN_NOT_IN_PERIOD"
+  }
+ ],
+ [
+  "TC-012-10",
+  "Đạt",
+  {
+   "s": 400,
+   "code": "APARTMENT_MISMATCH"
+  }
+ ],
+ [
+  "TC-012-11",
+  "Đạt",
+  {
+   "khoanNo": 0,
+   "s": 201
+  }
+ ],
+ [
+  "TC-012-12",
+  "Đạt",
+  {
+   "s": 403,
+   "code": "FORBIDDEN"
+  }
+ ],
+ [
+  "TC-012-14",
+  "Đạt",
+  {
+   "s": [
+    201,
+    409
+   ],
+   "code": [
+    "OVERPAYMENT"
+   ],
+   "daNop": 830500
+  }
+ ],
+ [
+  "TC-007-01",
+  "Đạt",
+  {
+   "s": 201,
+   "soSuKien": 2,
+   "pdf": 28159
+  }
+ ],
+ [
+  "TC-007-02",
+  "Đạt",
+  {
+   "s": 400,
+   "code": "INVALID_REQUEST"
+  }
+ ],
+ [
+  "TC-007-03",
+  "Đạt",
+  {
+   "s": 400,
+   "code": "INVALID_REQUEST"
+  }
+ ],
+ [
+  "TC-007-04",
+  "Đạt",
+  {
+   "trung": 400,
+   "lienKe": 201
+  }
+ ],
+ [
+  "TC-007-05",
+  "Đạt",
+  [
+   400,
+   400
+  ]
+ ],
+ [
+  "TC-007-06",
+  "Đạt",
+  {
+   "thieuThay": 400,
+   "coThay": 201,
+   "daiDien": [
+    "Cư dân mẫu C 2026-11-01→2026-12-24",
+    "Đỗ Minh Anh 2026-12-24→"
+   ]
+  }
+ ],
+ [
+  "TC-007-07",
+  "Đạt",
+  {
+   "s": 201,
+   "P602": "VACANT"
+  }
+ ],
+ [
+  "TC-007-08",
+  "Đạt",
+  {
+   "s": 201,
+   "23/12": "P502",
+   "24/12": "P3001"
+  }
+ ]
+]

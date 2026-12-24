@@ -1,0 +1,47 @@
+import {login,tc,out,pay,uuid} from './lib.mjs';import fs from 'fs';
+const [ad,kt,tq,dc]=await Promise.all(['admin.quan','kt.thuha','tq.lananh','dc.hoangnam'].map(u=>login(u)));
+const inv=async(p,a)=>(await kt('GET',`/fee-invoices?period=${p}${a?'&apartmentId='+a:''}&size=100`)).b;
+const gen=p=>kt('POST','/fee-invoices/generate',{period:p});
+// UC-010
+let g;
+await tc('TC-010-01',async()=>{g=await gen('2027-01');const r=await inv('2027-01',1);const m=Object.fromEntries(r.items.map(i=>[i.feeType,i.amount]));
+ return [g.s==200&&g.b.createdCount==17&&m.SERVICE==830500&&m.MANAGEMENT==528500&&m.PARKING==1340000,{...g.b,P501:m}]});
+await tc('TC-010-02',async()=>{const r=await gen('2027-01');return [r.s==200&&r.b.createdCount==0&&r.b.skippedCount==17,r.b]});
+await tc('TC-010-03',async()=>{const r=await kt('POST','/fee-invoices/generate',{});return [r.s==400,{s:r.s,code:r.code}]});
+await tc('TC-010-04',async()=>{const r=await tq('POST','/fee-invoices/generate',{period:'2027-02'});const n=(await inv('2027-02')).items.length;return [r.s==403&&n==0,{s:r.s,code:r.code,hd:n}]});
+await tc('TC-010-05',async()=>{const r=await gen('2026-10');const n=(await inv('2026-10')).items.length;return [r.s==422&&r.code=='RATE_NOT_CONFIGURED'&&n==0,{s:r.s,code:r.code,hd:n}]});
+await tc('TC-010-06',async()=>{const r=await inv('2027-01',3);return [r.items.length==2&&!r.items.some(i=>i.feeType=='PARKING'),r.items.map(i=>i.feeType+' '+i.amount)]});
+await tc('TC-010-07',async()=>{const c=await kt('POST','/fee-rates',{category:'SERVICE',unitPrice:12000,effectiveDate:'2027-02-15',decisionNo:'TEST-QD-03'});await gen('2027-02');await gen('2027-03');
+ const f=async p=>(await inv(p,1)).items.find(i=>i.feeType=='SERVICE').amount;const a=await f('2027-02'),b=await f('2027-03');return [c.s<300&&a==830500&&b==906000,{t2:a,t3:b}]});
+await tc('TC-010-08',async()=>{const kt2=await login('kt.thuha');const [a,b]=await Promise.all([gen('2027-04'),kt2('POST','/fee-invoices/generate',{period:'2027-04'})]);const n=(await inv('2027-04')).items.length;
+ return [a.s==200&&b.s==200&&a.b.createdCount+b.b.createdCount==17&&n==17,{a:a.b,b:b.b,hd:n}]});
+// UC-012 — P501: HĐ2 còn 328.500; HĐ6 830.500; nước id2 còn 100.000
+const debt=async(c,p='2026-12')=>(await tq('GET',`/debts?apartmentCode=${encodeURIComponent(c)}&throughPeriod=${p}`));
+const body=(items,o={})=>({apartmentId:1,payerName:'Cư dân mẫu A',paymentMethod:'CASH',items,...o});
+const I=(id,a,k='INVOICE')=>({sourceKind:k,sourceId:id,amount:a});
+const out0=(await debt('P501')).b.totalOutstanding;let k1=uuid(),b1=body([I(2,100000),I(2,50000,'UTILITY'),I(2,20000,'DONATION')]),r1;
+await tc('TC-012-01',async()=>{r1=await pay(tq,b1,k1);const d=(await debt('P501')).b;return [r1.s==201&&/^PT-202612-\d{4}$/.test(r1.b.receiptNo)&&r1.b.totalAmount==170000&&d.totalOutstanding==out0-150000,{s:r1.s,no:r1.b.receiptNo,tong:r1.b.totalAmount,noTruoc:out0,noSau:d.totalOutstanding}]});
+await tc('TC-012-02',async()=>{const r=await pay(tq,body([I(2,228500)]));const x=(await kt('GET','/fee-invoices/2')).b;return [r.s==201&&x.status=='PAID'&&x.outstanding==0,{s:r.s,status:x.status,con:x.outstanding}]});
+await tc('TC-012-03',async()=>{const r=await debt('P999');return [r.s==404&&r.code=='APARTMENT_NOT_FOUND',{s:r.s,code:r.code}]});
+await tc('TC-012-04',async()=>{const a=await pay(tq,body([I(6,1000)],{payerName:' '})),b=await pay(tq,body([])),c=await pay(tq,body([I(6,0)]));return [a.code=='INVALID_REQUEST'&&b.code=='EMPTY_ITEMS'&&c.code=='INVALID_AMOUNT'&&[a,b,c].every(x=>x.s==400),[a.code,b.code,c.code]]});
+await tc('TC-012-05',async()=>{const o=(await debt('P501')).b.totalOutstanding;const r=await pay(tq,b1,k1);const p=(await debt('P501')).b.totalOutstanding;return [r.s==200&&r.b.receiptNo==r1.b.receiptNo&&o==p,{s:r.s,no:r.b.receiptNo,noTruoc:o,noSau:p}]});
+await tc('TC-012-06',async()=>{const r=await pay(tq,body([I(2,1000,'UTILITY')]),k1);return [r.s==409&&r.code=='IDEMPOTENCY_CONFLICT',{s:r.s,code:r.code}]});
+await tc('TC-012-07',async()=>{const o=(await debt('P501')).b.totalOutstanding;const r=await pay(tq,body([I(6,830501)]));const p=(await debt('P501')).b.totalOutstanding;return [r.s==409&&r.code=='OVERPAYMENT'&&o==p,{s:r.s,code:r.code,noKhongDoi:o==p}]});
+await tc('TC-012-08',async()=>{const r=await pay(tq,body([I(6,830500),I(1,50000,'DONATION')]));const x=(await kt('GET','/fee-invoices/6')).b;return [r.s==409&&r.code=='CAMPAIGN_CLOSED'&&x.paidAmount==0,{s:r.s,code:r.code,hd6DaNop:x.paidAmount}]});
+await tc('TC-012-09',async()=>{const r=await pay(tq,body([I(3,50000,'DONATION')]));return [r.s==409&&r.code=='CAMPAIGN_NOT_IN_PERIOD',{s:r.s,code:r.code}]});
+await tc('TC-012-10',async()=>{const r=await pay(tq,body([I(9,1000)]));return [r.s==400&&r.code=='APARTMENT_MISMATCH',{s:r.s,code:r.code}]});
+await tc('TC-012-11',async()=>{const d=(await debt('P602')).b;const r=await pay(tq,{...body([I(2,30000,'DONATION')]),apartmentId:4,payerName:'Phạm Quốc Huy'});return [d.items.length==0&&r.s==201,{khoanNo:d.items.length,s:r.s}]});
+await tc('TC-012-12',async()=>{const r=await pay(dc,body([I(6,1000)]));return [r.s==403,{s:r.s,code:r.code}]});
+await tc('TC-012-14',async()=>{const ks=await Promise.all([0,1].map(()=>pay(tq,body([I(6,830500)]))));const x=(await kt('GET','/fee-invoices/6')).b;const s=ks.map(r=>r.s).sort();return [s[0]==201&&s[1]==409&&x.paidAmount==830500,{s,code:ks.map(r=>r.code).filter(Boolean),daNop:x.paidAmount}]});
+// UC-007
+const ev=(id,b)=>dc('POST',`/residents/${id}/residency-events`,b);
+let e1;
+await tc('TC-007-01',async()=>{e1=await ev(2,{eventType:'ABSENT',fromDate:'2027-01-05',toDate:'2027-01-20',reason:'Về quê'});const h=(await dc('GET','/residency-events?residentId=2')).b.items.length;const pdf=await dc('GET',`/residency-events/${e1.b.id}/declaration`);return [e1.s<300&&h==2&&pdf.ct.includes('pdf')&&pdf.b.length>1000,{s:e1.s,soSuKien:h,pdf:pdf.b.length}]});
+await tc('TC-007-02',async()=>{const r=await ev(11,{eventType:'ABSENT',fromDate:'2026-12-20',reason:'x'});return [r.s==400,{s:r.s,code:r.code}]});
+await tc('TC-007-03',async()=>{const r=await ev(2,{eventType:'ABSENT',fromDate:'2027-02-10',toDate:'2027-02-09',reason:'x'});return [r.s==400,{s:r.s,code:r.code}]});
+await tc('TC-007-04',async()=>{const a=await ev(2,{eventType:'ABSENT',fromDate:'2027-01-20',toDate:'2027-01-25',reason:'x'}),b=await ev(2,{eventType:'ABSENT',fromDate:'2027-01-21',toDate:'2027-01-25',reason:'x'});return [a.s==400&&b.s<300,{trung:a.s,lienKe:b.s}]});
+await tc('TC-007-05',async()=>{const a=await ev(12,{eventType:'MOVE',fromDate:'2026-12-24',toDate:'2026-12-25',reason:'x'}),b=await ev(12,{eventType:'MOVE',fromDate:'2026-12-24',reason:'x',destinationApartmentId:2,destinationRelationship:'OTHER'});return [a.s==400&&b.s==400,[a.s,b.s]]});
+await tc('TC-007-06',async()=>{const a=await ev(3,{eventType:'MOVE',fromDate:'2026-12-24',reason:'Chuyển đi'});const b=await ev(3,{eventType:'MOVE',fromDate:'2026-12-24',reason:'Chuyển đi',replacementRepresentative:{residentName:'Đỗ Minh Anh',cccd:'000000000012',phone:'0910000012'}});const h=(await dc('GET','/apartments/2/representatives')).b.items;return [a.s==400&&b.s<300&&h.some(x=>x.residentName=='Đỗ Minh Anh'&&!x.endDate)&&h.some(x=>x.residentName=='Cư dân mẫu C'&&x.endDate=='2026-12-24'),{thieuThay:a.s,coThay:b.s,daiDien:h.map(x=>x.residentName+' '+x.effectiveDate+'→'+(x.endDate||''))}]});
+await tc('TC-007-07',async()=>{const r=await ev(7,{eventType:'MOVE',fromDate:'2026-12-24',reason:'Chuyển đi'});const a=(await dc('GET','/apartments/4')).b;return [r.s<300&&a.status=='VACANT',{s:r.s,P602:a.status}]});
+await tc('TC-007-08',async()=>{const r=await ev(6,{eventType:'MOVE',fromDate:'2026-12-24',reason:'Chuyển căn',destinationApartmentId:5,destinationRelationship:'OTHER'});const f=async d=>(await dc('GET',`/residency-reports/roster?asOf=${d}&size=100`)).b.rows.items.find(x=>x.residentId==6)?.apartmentCode;const a=await f('2026-12-23'),b=await f('2026-12-24');return [r.s<300&&a=='P502'&&b=='P3001',{s:r.s,'23/12':a,'24/12':b}]});
+fs.writeFileSync('tc.json',JSON.stringify(out,null,1));
