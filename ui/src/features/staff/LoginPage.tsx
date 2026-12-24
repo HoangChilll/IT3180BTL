@@ -121,8 +121,9 @@ export const LoginPage: React.FC = () => {
           )}
 
           <div>
-            <label className="bm-label">Tên đăng nhập</label>
+            <label htmlFor="login-username" className="bm-label">Tên đăng nhập</label>
             <input
+              id="login-username"
               value={username}
               onChange={(e) => setUsername(e.target.value)}
               placeholder="Tên đăng nhập"
@@ -133,8 +134,9 @@ export const LoginPage: React.FC = () => {
           </div>
 
           <div>
-            <label className="bm-label">Mật khẩu</label>
+            <label htmlFor="login-password" className="bm-label">Mật khẩu</label>
             <input
+              id="login-password"
               type="password"
               autoComplete="current-password"
               value={password}
