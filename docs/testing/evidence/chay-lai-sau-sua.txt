@@ -1,0 +1,43 @@
+Lần chạy lại sau khi sửa BUG-01 và BUG-41, 24/12/2026, commit 497e587
+
+== Backend (./mvnw test)
+[INFO] Tests run: 12, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 61.73 s -- in congnghephanmem.backend.staff.AuthApiTests
+[INFO] Tests run: 6, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.725 s -- in congnghephanmem.backend.staff.AdminUserApiTests
+[INFO] Tests run: 56, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 1.978 s -- in congnghephanmem.backend.security.ApiPermissionTests
+[INFO] Tests run: 27, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 4.074 s -- in congnghephanmem.backend.residency.ResidencyApiTests
+[INFO] Tests run: 4, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 2.019 s -- in congnghephanmem.backend.report.ReportControllerTests
+[INFO] Tests run: 2, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.424 s -- in congnghephanmem.backend.common.export.PdfExporterTests
+[INFO] Tests run: 4, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.593 s -- in congnghephanmem.backend.common.RequestValidationTests
+[INFO] Tests run: 6, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 1.490 s -- in congnghephanmem.backend.collection.ReceiptControllerTests
+[INFO] Tests run: 1, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 5.576 s -- in congnghephanmem.backend.collection.ConcurrentReceiptTests
+[INFO] Tests run: 5, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.586 s -- in congnghephanmem.backend.collection.CollectionsReportsApiTests
+[INFO] Tests run: 13, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 2.272 s -- in congnghephanmem.backend.billing.BillingControllerTests
+[INFO] Tests run: 1, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 3.121 s -- in congnghephanmem.backend.BackendApplicationTests
+[INFO] Tests run: 137, Failures: 0, Errors: 0, Skipped: 0
+[INFO] BUILD SUCCESS
+
+== Giao diện, dữ liệu mẫu
+UI-01 PASS "http://127.0.0.1:4273/login"
+UI-02 PASS {"missingAndFocused":true}
+UI-03 PASS {"missingAndFocused":true}
+UI-04 PASS "password"
+UI-05 PASS {"width":390,"box":{"x":20,"y":465.5,"width":350,"height":40}}
+UI-06 PASS {"usernameFocused":true,"activeTag":"INPUT"}
+UI-07 PASS "http://127.0.0.1:4273/"
+UI-16 PASS {"adminRows":1}
+UI-17 PASS "http://127.0.0.1:4273/login"
+UI-18 PASS "Sai tên đăng nhập hoặc mật khẩu."
+UI-19 PASS {"denied":["/reports","/admin/staff"]}
+UI-20 PASS ["PT-202612-0001","A-1201","1.712.250 đ"]
+UI-21 PASS {"title":"Căn hộ A-1201","details":"Tầng 12 · 2PN · 78,5 m² · Đại diện: Nguyễn Văn Hùng"}
+UI-22 PASS ["A-1201","12/2026","Phí quản lý","Phí quản lý tháng 12/2026","588.750 đ","300.000 đ","288.750 đ","Thanh toán một phần"]
+
+== Giao diện, Spring Boot và MySQL
+UI-08 PASS {"staff":9,"account":"admin.quan"}
+UI-09 PASS {"path":"/login","me":401}
+UI-10 PASS {"denied":["/reports","/admin/staff"]}
+UI-11 PASS {"apartment":"QA01","members":1,"name":"Cư dân QA"}
+UI-12 PASS {"invoice":["QA01","12/2026","Phí gửi xe","Phí gửi xe QA01","100.000 đ","0 đ","100.000 đ"],"cashBefore":3390000}
+UI-13 PASS {"status":201,"receipt":"PT-202612-0005","amount":100000,"debt":0}
+UI-14 PASS {"receipt":"PT-202612-0005","date":"2026-12-24","count":1,"method":"Tiền mặt","total":"100.000 đ"}
+UI-15 PASS {"cashBefore":3390000,"cashAfter":3490000,"balance":["QA01","Tầng 9","2PN","100.000 đ","100.000 đ","0 đ","Đã đủ"]}

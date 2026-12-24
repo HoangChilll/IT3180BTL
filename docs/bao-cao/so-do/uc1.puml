@@ -1,0 +1,67 @@
+@startuml
+skinparam defaultFontName "Liberation Sans"
+skinparam shadowing false
+skinparam dpi 170
+skinparam ArrowColor #1F3A5F
+skinparam defaultFontSize 19
+left to right direction
+skinparam packageStyle rectangle
+skinparam usecase { 
+BackgroundColor #EEF3FA
+BorderColor #1F3A5F 
+}
+skinparam nodesep 6
+skinparam ranksep 34
+actor "Cán bộ BQT" as CB
+actor "Thủ quỹ" as TQ
+actor "Kế toán" as KT
+actor "Cán bộ dân cư" as DC
+actor "Trưởng BQT" as TB
+KT --|> TQ
+TQ --|> CB
+DC --|> CB
+TB --|> KT
+TB --|> DC
+rectangle "Hệ thống BlueMoon" {
+ usecase "UC-001 Đăng nhập" as U1
+ usecase "UC-002 Đổi mật khẩu" as U2
+ usecase "UC-011 Tra cứu công nợ" as U11
+ usecase "UC-012 Lập phiếu thu" as U12
+ usecase "UC-013 Tra cứu, in phiếu thu" as U13
+ usecase "UC-008 Quản lý đơn giá" as U8
+ usecase "UC-009 Quản lý đợt đóng góp" as U9
+ usecase "UC-010 Lập hóa đơn phí theo kỳ" as U10
+ usecase "UC-018 Quản lý hóa đơn thu hộ" as U18
+ usecase "UC-014 Báo cáo thu phí" as U14
+ usecase "UC-015 Báo cáo đóng góp" as U15
+ usecase "UC-016 Xuất PDF, Excel" as U16
+ usecase "UC-017 Quản lý xe gửi" as U17
+ usecase "UC-004 Quản lý căn hộ" as U4
+ usecase "UC-005 Quản lý sổ hộ" as U5
+ usecase "UC-006 Quản lý nhân khẩu" as U6
+ usecase "UC-007 Ghi nhận biến động cư trú" as U7
+ usecase "UC-003 Quản lý tài khoản cán bộ" as U3
+}
+CB --> U1
+CB --> U2
+TQ --> U11
+TQ --> U12
+TQ --> U13
+KT --> U8
+KT --> U9
+KT --> U10
+KT --> U18
+KT --> U14
+KT --> U15
+KT --> U17
+DC --> U17
+DC --> U4
+DC --> U5
+DC --> U6
+DC --> U7
+TB --> U3
+U12 ..> U11 : <<include>>
+U13 ..> U12 : <<extend>>
+U16 ..> U14 : <<extend>>
+U16 ..> U15 : <<extend>>
+@enduml

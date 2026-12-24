@@ -24,6 +24,7 @@ Dùng một bản cho mỗi lần kiểm tra. Ghi ngày, commit, người chạy
 
 - [ ] BE-06, UI-12, UI-22 — kiểm tra kỳ hóa đơn, bộ lọc và trạng thái thanh toán một phần. Lưu tổng thực thu tháng và dư nợ QA01.
 - [ ] BE-07, BE-08 — xác minh gửi lại cùng khóa trả phiếu cũ, thay đổi nội dung cùng khóa bị từ chối, tiền thu không vượt dư nợ.
+- [ ] BE-12 — nhiều quầy cùng lập phiếu không gặp lỗi 500, số phiếu không trùng.
 - [ ] UI-13, UI-14, UI-20 — lập phiếu một lần, tải lại và tra theo mã, căn, ngày. Đối chiếu hình thức và tổng tiền.
 - [ ] BE-08, UI-15 — so sánh giao dịch với MySQL. QA01 có một phiếu 100.000 đ, nợ bằng 0 đ, tổng thực thu tháng tăng đúng 100.000 đ.
 - [ ] BE-08, BE-09 — kiểm tra giao dịch sát nửa đêm, báo cáo tháng, công nợ, đóng góp và xuất toàn bộ dữ liệu Excel theo bộ lọc.

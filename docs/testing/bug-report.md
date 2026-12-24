@@ -1,11 +1,11 @@
 # Bug Report · Nhật ký lỗi BlueMoon
 
-**Ngày đối chiếu 24/12/2026.** [Báo cáo thực thi](test-execution-report.md) ghi nhận **157/158 ca đạt**. Ca UI-06 còn lỗi. Các phiếu từ BUG-02 trở đi tổng hợp những lỗi đã có bản sửa trong lịch sử `main` đến [`1cf4752`](https://github.com/HoangChilll/IT3180BTL/commit/1cf4752b87a54fe02492d41de959727da05cdc3d). Một commit có thể sửa nhiều lỗi độc lập.
+**Ngày đối chiếu 24/12/2026.** [Báo cáo thực thi](test-execution-report.md) ghi nhận **157/158 ca đạt** ở lần chạy đầu, UI-06 không đạt. Lần chạy lại sau khi sửa BUG-01 và BUG-41 đạt **159/159 ca**. Các phiếu từ BUG-02 trở đi tổng hợp những lỗi đã có bản sửa trong lịch sử `main` đến [`1cf4752`](https://github.com/HoangChilll/IT3180BTL/commit/1cf4752b87a54fe02492d41de959727da05cdc3d). Một commit có thể sửa nhiều lỗi độc lập.
 
 | Trạng thái | Số phiếu | Căn cứ |
 | --- | ---: | --- |
-| Mở | 1 | UI-06 thất bại trong [log Edge](evidence/run.txt#L7) |
-| Đã sửa, có kiểm thử đạt | 14 | [Kết quả JUnit](evidence/backend-cases.tsv) có phương thức kiểm tra trực tiếp hành vi nêu trong phiếu |
+| Mở | 0 | Không còn phiếu mở |
+| Đã sửa, có kiểm thử đạt | 16 | [Kết quả JUnit](evidence/backend-cases.tsv) cho BUG-02–15, [log chạy lại](evidence/chay-lai-sau-sua.txt) cho BUG-01 và BUG-41 |
 | Đã sửa, chờ kiểm tra lại | 25 | Đã đối chiếu thay đổi trong Git. Chưa có bằng chứng kiểm tra đủ tình huống trong phiếu |
 
 Mức ưu tiên đề xuất theo [kế hoạch kiểm thử](test-plan.md). **P0** dành cho lỗi chặn sử dụng, sai dữ liệu hoặc số tiền. **P1** dành cho lỗi thao tác, bộ lọc và trình bày. Ngày bên cạnh commit là ngày sửa trong tháng 12/2026. Các đường dẫn API bên dưới dùng tiền tố `/api/v1`.
@@ -14,7 +14,7 @@ Mức ưu tiên đề xuất theo [kế hoạch kiểm thử](test-plan.md). **P
 
 ## BUG-01 · Bấm nhãn “Tên đăng nhập” không đưa con trỏ vào ô
 
-**Mở · P1 · [UI-06](ui-test-cases.md)**. Ghi nhận ngày 24/12/2026 trên Windows, Edge 159.0.4402.78, chế độ Mock, khung nhìn 390 × 844. [Phiếu gốc](https://github.com/HoangChilll/IT3180BTL/blob/5b817c8/docs/testing/bug-report.md) ghi phiên bản ứng dụng [`1cf4752`](https://github.com/HoangChilll/IT3180BTL/commit/1cf4752b87a54fe02492d41de959727da05cdc3d).
+**Đã sửa · P1 · [UI-06](ui-test-cases.md) · [`497e587`](https://github.com/HoangChilll/IT3180BTL/commit/497e587f7c36001a07adac08c13b097461860a50)**. Ghi nhận ngày 24/12/2026 trên Windows, Edge 159.0.4402.78, chế độ Mock, khung nhìn 390 × 844. [Phiếu gốc](https://github.com/HoangChilll/IT3180BTL/blob/5b817c8/docs/testing/bug-report.md) ghi phiên bản ứng dụng [`1cf4752`](https://github.com/HoangChilll/IT3180BTL/commit/1cf4752b87a54fe02492d41de959727da05cdc3d).
 
 1. Mở `/login`, nhập `qa_demo` vào ô tên và `dummy` vào ô mật khẩu.
 2. Đặt con trỏ trong ô mật khẩu, bấm vào chữ **Tên đăng nhập** phía trên ô tên.
@@ -22,7 +22,20 @@ Mức ưu tiên đề xuất theo [kế hoạch kiểm thử](test-plan.md). **P
 
 **Mong đợi** người dùng có thể gõ vào ô tên ngay. **Thực tế** trong lần chạy đã lưu, [UI-06](evidence/run.txt#L7) ghi `usernameFocused=false`, `activeTag=BODY`. Người dùng vẫn có thể bấm trực tiếp vào ô. Xem [ảnh trước](evidence/05.png), [ảnh sau](evidence/06.png) và [kịch bản](smoke.cjs#L60-L68).
 
-Trong [LoginPage.tsx](../../ui/src/features/staff/LoginPage.tsx#L124-L141), hai nhãn đứng ngoài ô nhập và thiếu liên kết `htmlFor` với `id`. Đề xuất liên kết từng cặp, thử cả hai nhãn bằng chuột và thao tác chạm, kiểm tra thứ tự Tab rồi chạy lại UI-02–07.
+**Nguyên nhân** hai nhãn đứng ngoài ô nhập và thiếu liên kết `htmlFor` với `id`. **Cách sửa** liên kết từng cặp nhãn và ô. Chạy lại UI-06 trên Chrome, khung nhìn 390 × 844, ghi `usernameFocused=true`, `activeTag=INPUT` ([log](evidence/chay-lai-sau-sua.txt)).
+
+<a id="bug-41"></a>
+
+## BUG-41 · Nhiều quầy cùng lập phiếu thu thì nhiều yêu cầu trả lỗi 500
+
+**Đã sửa · P0 · BE-12 · [`6d6f18a`](https://github.com/HoangChilll/IT3180BTL/commit/6d6f18aca8467f6b2f022fe9bd693bd6ab83fe02)**. Phát hiện ngày 24/12/2026 khi đo tải trên commit `e391d6d`.
+
+1. Tạo 1.000 căn và lập hóa đơn kỳ 12/2026.
+2. Cho 10 phiên thủ quỹ cùng lập phiếu, tổng cộng 500 phiếu, mỗi phiếu một căn khác nhau.
+
+**Mong đợi** cả 500 yêu cầu trả 201. **Thực tế** 386 yêu cầu trả 500, log ghi `CannotAcquireLockException`. Giao dịch bị hủy trọn nên số tiền không sai, nhưng thủ quỹ phải thu lại.
+
+**Nguyên nhân** `INSERT IGNORE` vào `receipt_sequences` chỉ giữ khóa chia sẻ khi dòng đã có. Hai giao dịch cùng xin khóa ghi ở bước sau nên deadlock. **Cách sửa** dùng `INSERT … ON DUPLICATE KEY UPDATE` để giữ khóa ghi ngay từ đầu. Đo lại cùng điều kiện: 500/500 trả 201, p95 là 267 ms, số phiếu không trùng, tiền không lệch. Test `countersIssueReceiptsAtTheSameTimeWithoutDeadlock` không đạt trên mã cũ và đạt trên mã mới.
 
 ## Đã sửa, có kiểm thử đạt
 

@@ -1,0 +1,34 @@
+@startsalt
+skinparam dpi 170
+skinparam defaultFontName "Liberation Sans"
+{+
+<b>Quầy thu tiền và lập phiếu thu
+{ Mã căn * | "P501      " | Tính nợ đến hết kỳ | ^12/2026^ | [Tra công nợ] }
+--
+{
+{+
+P501 · 75,5 m² · Đại diện: Cư dân mẫu A | <b>Tổng nợ 3.007.500 đ
+{#
+Chọn | Nguồn | Kỳ | Nội dung | Còn nợ | Thu lần này
+[X] | Phí | 11/2026 | Phí quản lý | 328.500 | "200.000  "
+[X] | Phí | 12/2026 | Phí dịch vụ | 830.500 | "830.500  "
+[ ] | Thu hộ | 12/2026 | Tiền nước | 100.000 | "0        "
+} | *
+Đóng góp tự nguyện (nếu có) | *
+{ ^Tết sẻ chia^ | "100.000 " | [Thêm vào phiếu] } | *
+} | {+
+<b>Tóm tắt phiếu thu
+Tên người nộp *
+"Cư dân mẫu A        "
+Phương thức *
+{ (X) Tiền mặt | () Chuyển khoản }
+[ ] Đồng ý công khai trên bảng tin
+Ghi chú
+"                    "
+Mã giao dịch: 0e316e50-…
+<b>Tổng thu: 1.130.500 đ
+[ Xác nhận thu và lập phiếu ]
+}
+}
+}
+@endsalt
