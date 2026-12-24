@@ -11,7 +11,8 @@ async function run() {
     fs.appendFileSync(path.join(output, 'run.txt'), line + '\n')
   }
 
-  const browser = await chromium.launch({ channel: 'msedge' })
+  // Mặc định dùng Edge; đặt BROWSER_PATH để chạy bằng Chrome hoặc Chromium
+  const browser = await chromium.launch(process.env.BROWSER_PATH ? { executablePath: process.env.BROWSER_PATH } : { channel: 'msedge' })
   try {
     const desktop = { width: 1366, height: 768 }
     const page = await browser.newPage({ viewport: desktop, baseURL: 'http://127.0.0.1:4273' })
@@ -37,7 +38,7 @@ async function run() {
       await page.waitForURL(landing)
     }
 
-    log(`Edge ${browser.version()} | Node ${process.version} | playwright-core ${require('playwright-core/package.json').version}`)
+    log(`Trình duyệt ${browser.version()} | Node ${process.version} | playwright-core ${require('playwright-core/package.json').version}`)
     await page.goto('/reports')
     await mock.waitFor()
     check('01', page.url().endsWith('/login') && await fields.count() === 2, page.url())
