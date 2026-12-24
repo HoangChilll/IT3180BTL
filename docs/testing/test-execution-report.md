@@ -9,6 +9,19 @@
 
 Ca duy nhất không đạt là UI-06. Xem [BUG-01](bug-report.md#bug-01) để tái hiện lỗi. Các lỗi đã sửa trong [nhật ký lỗi](bug-report.md) được thống kê riêng theo lịch sử commit.
 
+## Chạy lại sau khi sửa lỗi
+
+Ngày 24/12/2026, trên Linux với Chrome, commit [`497e587`](https://github.com/HoangChilll/IT3180BTL/commit/497e587f7c36001a07adac08c13b097461860a50). Các bảng phía dưới giữ kết quả của lần chạy đầu trên Windows.
+
+| Nhóm kiểm thử | Đạt | Không đạt |
+| --- | ---: | ---: |
+| Backend · 12 lớp JUnit | 137 | 0 |
+| Giao diện với dữ liệu mẫu | 14 | 0 |
+| Giao diện kết nối Spring Boot và MySQL | 8 | 0 |
+| **Tổng cộng 159 ca** | **159** | **0** |
+
+UI-06 đã đạt. BE-12 là ca mới cho [BUG-41](bug-report.md#bug-41). Xem [log chạy lại](evidence/chay-lai-sau-sua.txt).
+
 ## Kết quả backend
 
 | Mã | Lớp kiểm thử | Số ca đạt | Hành vi đã xác nhận |
