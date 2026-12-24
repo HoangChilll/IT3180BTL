@@ -88,7 +88,7 @@ public final class PdfExporter {
 
     private static String text(Object value) {
         if (value == null) return "";
-        return value instanceof BigDecimal number ? number.toPlainString() : value.toString();
+        return value instanceof BigDecimal number ? PrintFormat.number(number) : value.toString();
     }
 
     private static Paragraph title(String text, BaseFont bold) {

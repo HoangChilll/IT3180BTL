@@ -2,6 +2,7 @@ package congnghephanmem.backend.residency;
 
 import congnghephanmem.backend.common.VnTime;
 import congnghephanmem.backend.common.export.PdfExporter;
+import congnghephanmem.backend.common.export.PrintFormat;
 import congnghephanmem.backend.entity.Apartment;
 import congnghephanmem.backend.entity.ResidencyEvent;
 import congnghephanmem.backend.entity.Resident;
@@ -17,10 +18,10 @@ final class DeclarationPdf {
                 "Số phiếu: " + event.id,
                 "Họ và tên: " + resident.fullName,
                 "CCCD: " + resident.cccd + "     Căn hộ: " + apartment.code,
-                "Từ ngày: " + event.fromDate
-                        + "     Đến ngày: " + (event.toDate == null ? "Chưa xác định" : event.toDate),
+                "Từ ngày: " + PrintFormat.date(event.fromDate)
+                        + "     Đến ngày: " + (event.toDate == null ? "Chưa xác định" : PrintFormat.date(event.toDate)),
                 "Lý do: " + event.reason,
-                "Ngày ghi nhận: " + VnTime.fromUtc(event.createdAt).toLocalDate()
+                "Ngày ghi nhận: " + PrintFormat.date(VnTime.fromUtc(event.createdAt).toLocalDate())
                         + "     Cán bộ ghi nhận: " + recorderName,
                 "",
                 "Người khai (ký và ghi rõ họ tên)"));

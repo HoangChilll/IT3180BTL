@@ -4,6 +4,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 
 import com.lowagie.text.pdf.PdfReader;
 import com.lowagie.text.pdf.parser.PdfTextExtractor;
+import java.math.BigDecimal;
 import java.util.ArrayList;
 import java.util.List;
 import org.junit.jupiter.api.Test;
@@ -26,6 +27,15 @@ class PdfExporterTests {
         assertThat(text.getTextFromPage(1)).contains("Báo cáo đóng góp", "Nguyễn Văn Đức 1");
         // Dòng tiêu đề lặp lại và dòng cuối cùng không bị mất.
         assertThat(text.getTextFromPage(pages)).contains("Người nộp", "Nguyễn Văn Đức 200");
+    }
+
+    @Test
+    void tablePdfGroupsThousandsAndUsesDecimalComma() throws Exception {
+        PdfReader reader = new PdfReader(PdfExporter.toPdfTable("Báo cáo", List.of(
+                List.of("Phải thu", "Tỷ lệ"),
+                List.of(new BigDecimal("1250000.00"), new BigDecimal("96.60")))));
+
+        assertThat(new PdfTextExtractor(reader).getTextFromPage(1)).contains("1.250.000", "96,6");
     }
 
     @Test

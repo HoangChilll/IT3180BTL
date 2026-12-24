@@ -475,6 +475,14 @@ class ResidencyApiTests extends ApiIntegrationSupport {
             org.junit.jupiter.api.Assertions.assertEquals("An", residents.getRow(1).getCell(2).getStringCellValue());
             org.junit.jupiter.api.Assertions.assertEquals("Binh", residents.getRow(2).getCell(2).getStringCellValue());
             org.junit.jupiter.api.Assertions.assertEquals(1, workbook.getSheetAt(1).getLastRowNum());
+            // File cho người đọc: nhãn tiếng Việt, mã căn và ngày dd/MM/yyyy thay vì mã nội bộ
+            assertThat(residents.getRow(1).getCell(0).getStringCellValue()).isEqualTo("03/02/2020");
+            assertThat(residents.getRow(1).getCell(7).getStringCellValue()).isEqualTo("Chủ hộ");
+            assertThat(residents.getRow(1).getCell(8).getStringCellValue()).isEqualTo("Thường trú");
+            var event = workbook.getSheetAt(1).getRow(1);
+            assertThat(event.getCell(2).getStringCellValue()).isEqualTo("P501");
+            assertThat(event.getCell(4).getStringCellValue()).isEqualTo("Tạm vắng");
+            assertThat(event.getCell(5).getStringCellValue()).isEqualTo("02/02/2020");
         }
     }
 
@@ -587,6 +595,6 @@ class ResidencyApiTests extends ApiIntegrationSupport {
                 .andReturn().getResponse().getContentAsByteArray();
         String text = new com.lowagie.text.pdf.parser.PdfTextExtractor(new com.lowagie.text.pdf.PdfReader(pdf))
                 .getTextFromPage(1);
-        assertThat(text).contains("Lan Nguyen");
+        assertThat(text).contains("Lan Nguyen", "02/02/2020");
     }
 }

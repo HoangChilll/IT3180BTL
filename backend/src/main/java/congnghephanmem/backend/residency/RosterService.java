@@ -3,6 +3,7 @@ package congnghephanmem.backend.residency;
 import congnghephanmem.backend.common.VnTime;
 import congnghephanmem.backend.common.page.PageResponse;
 import congnghephanmem.backend.common.page.Paging;
+import congnghephanmem.backend.repository.ApartmentRepository;
 import congnghephanmem.backend.repository.ResidencyEventRepository;
 import congnghephanmem.backend.repository.ResidentRepository;
 import congnghephanmem.backend.repository.UserRepository;
@@ -29,11 +30,17 @@ public class RosterService {
     private final ResidentRepository residents;
     private final ResidencyEventRepository events;
     private final UserRepository users;
+    private final ApartmentRepository apartments;
 
-    public RosterService(ResidentRepository residents, ResidencyEventRepository events, UserRepository users) {
+    public RosterService(
+            ResidentRepository residents,
+            ResidencyEventRepository events,
+            UserRepository users,
+            ApartmentRepository apartments) {
         this.residents = residents;
         this.events = events;
         this.users = users;
+        this.apartments = apartments;
     }
 
     public RosterResponse getRoster(LocalDate asOf, RosterSearchRequest query) {
@@ -47,7 +54,8 @@ public class RosterService {
     public byte[] exportRoster(LocalDate asOf, RosterSearchRequest query) {
         var day = dayOf(asOf);
         var staffNames = users.findAll().stream().collect(Collectors.toMap(u -> u.id, u -> u.fullName));
-        return RosterExcel.render(day, staffNames, consumer -> {
+        var apartmentCodes = apartments.findAll().stream().collect(Collectors.toMap(a -> a.id, a -> a.code));
+        return RosterExcel.render(day, staffNames, apartmentCodes, consumer -> {
             Pageable request = PageRequest.of(0, EXPORT_BATCH, Sort.by("id"));
             while (true) {
                 var page = rosterPage(day, query.apartmentId(), query.residencyStatus(), request);

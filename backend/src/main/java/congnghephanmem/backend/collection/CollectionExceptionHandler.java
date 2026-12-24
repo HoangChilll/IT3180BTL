@@ -21,17 +21,25 @@ public class CollectionExceptionHandler {
     @ExceptionHandler(MethodArgumentTypeMismatchException.class)
     public ResponseEntity<Map<String, String>> handleTypeMismatch(MethodArgumentTypeMismatchException ex) {
         // Không trả thông báo nội bộ của Spring (tên lớp Java) cho người dùng
-        return ResponseEntity.status(HttpStatus.BAD_REQUEST)
-                .body(Map.of("code", "BAD_REQUEST", "message", "Tham số " + ex.getName() + " không hợp lệ"));
+        return badRequest("Tham số " + ex.getName() + " không hợp lệ");
     }
 
-    @ExceptionHandler({
-            MissingRequestHeaderException.class,
-            MissingServletRequestParameterException.class,
-            IllegalArgumentException.class
-    })
-    public ResponseEntity<Map<String, String>> handleBadRequest(Exception ex) {
-        return ResponseEntity.status(HttpStatus.BAD_REQUEST)
-                .body(Map.of("code", "BAD_REQUEST", "message", ex.getMessage()));
+    @ExceptionHandler(MissingRequestHeaderException.class)
+    public ResponseEntity<Map<String, String>> handleMissingHeader(MissingRequestHeaderException ex) {
+        return badRequest("Thiếu header " + ex.getHeaderName());
+    }
+
+    @ExceptionHandler(MissingServletRequestParameterException.class)
+    public ResponseEntity<Map<String, String>> handleMissingParameter(MissingServletRequestParameterException ex) {
+        return badRequest("Thiếu tham số " + ex.getParameterName());
+    }
+
+    @ExceptionHandler(IllegalArgumentException.class)
+    public ResponseEntity<Map<String, String>> handleIllegalArgument(IllegalArgumentException ex) {
+        return badRequest("Yêu cầu không hợp lệ");
+    }
+
+    private static ResponseEntity<Map<String, String>> badRequest(String message) {
+        return ResponseEntity.status(HttpStatus.BAD_REQUEST).body(Map.of("code", "BAD_REQUEST", "message", message));
     }
 }

@@ -2,6 +2,7 @@ package congnghephanmem.backend.report;
 
 import congnghephanmem.backend.common.export.ExcelExporter;
 import congnghephanmem.backend.common.export.PdfExporter;
+import congnghephanmem.backend.common.export.PrintFormat;
 import congnghephanmem.backend.report.dto.ReportDtos.ApartmentBalanceReportResponse;
 import congnghephanmem.backend.report.dto.ReportDtos.BalanceRowDto;
 import congnghephanmem.backend.report.dto.ReportDtos.CollectionBucketDto;
@@ -43,8 +44,9 @@ final class ReportExporter {
                     r.cashTotal()
             ));
         }
-        return exportTable("Báo cáo thu tiền " + report.fromPeriod() + " đến " + report.toPeriod()
-                + " (chốt " + report.asOf() + ")", "Collections", rows, format);
+        return exportTable("Báo cáo thu tiền " + PrintFormat.period(report.fromPeriod())
+                + " đến " + PrintFormat.period(report.toPeriod())
+                + " (chốt " + PrintFormat.date(report.asOf()) + ")", "Collections", rows, format);
     }
 
     static byte[] exportBalances(ApartmentBalanceReportResponse report, String format) {
@@ -67,7 +69,7 @@ final class ReportExporter {
                 report.totalPaid(),
                 report.totalOutstanding(),
                 ""));
-        return exportTable("Công nợ căn hộ kỳ " + report.period() + " (chốt " + report.asOf() + ")",
+        return exportTable("Công nợ căn hộ kỳ " + PrintFormat.period(report.period()) + " (chốt " + PrintFormat.date(report.asOf()) + ")",
                 "Balances", rows, format);
     }
 
