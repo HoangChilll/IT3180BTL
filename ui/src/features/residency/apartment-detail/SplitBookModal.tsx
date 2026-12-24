@@ -7,6 +7,7 @@ import { normalizeCCCD, todayISO } from '@/lib/format';
 import { Badge } from '@/components/ui/Badge';
 import { Modal } from '@/components/ui/Modal';
 import { ApartmentSelect } from '@/features/residency/ApartmentSelect';
+import { Field } from '@/components/ui/Field';
 import { toast } from '@/lib/toast';
 import { useRefreshHousehold } from './useRefreshHousehold';
 
@@ -77,7 +78,7 @@ export const SplitBookModal: React.FC<SplitBookModalProps> = ({ book, onClose })
     <Modal
       open
       onClose={onClose}
-      title="Tách sổ hộ khẩu sang căn đích"
+      title="Tách sổ hộ khẩu"
       size="lg"
       footer={
         <>
@@ -89,43 +90,42 @@ export const SplitBookModal: React.FC<SplitBookModalProps> = ({ book, onClose })
             disabled={
               splitMutation.isPending ||
               !splitTargetAptId ||
-              !splitBookNo ||
+              !splitBookNo.trim() ||
+              !splitDate ||
               splitSelectedIds.length === 0 ||
-              !splitRepName ||
-              (needsReplacementRep && (!replRepName || replRepCccd.length !== 12))
+              !splitRepName.trim() ||
+              !splitRepPhone.trim() ||
+              splitRepCccd.length !== 12 ||
+              (needsReplacementRep && (!replRepName.trim() || !replRepPhone.trim() || replRepCccd.length !== 12))
             }
             onClick={() => splitMutation.mutate()}
             className="bm-btn-primary"
           >
-            Thực hiện tách sổ
+            Tách sổ
           </button>
         </>
       }
     >
       <div className="space-y-4">
         <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
-          <div>
-            <label className="bm-label">Căn hộ đích *</label>
+          <Field label="Căn hộ đích *">
             <ApartmentSelect
               value={splitTargetAptId}
               onChange={setSplitTargetAptId}
               excludeId={book.apartmentId}
               placeholder="Chọn căn đích"
             />
-          </div>
-          <div>
-            <label className="bm-label">Số sổ mới *</label>
+          </Field>
+          <Field label="Số sổ mới *">
             <input value={splitBookNo} onChange={(e) => setSplitBookNo(e.target.value)} className="bm-input" placeholder="SHK-2026-NEW" />
-          </div>
-          <div>
-            <label className="bm-label">Ngày hiệu lực *</label>
+          </Field>
+          <Field label="Ngày hiệu lực *">
             <input type="date" value={splitDate} onChange={(e) => setSplitDate(e.target.value)} className="bm-input" />
-          </div>
+          </Field>
         </div>
 
-        <div>
-          <label className="bm-label">Chọn thành viên chuyển sang sổ mới *</label>
-          <div className="space-y-2 border border-slate-200 rounded-xl p-3">
+        <Field label="Chọn thành viên chuyển sang sổ mới *">
+          <div className="space-y-2 border border-ink-200 rounded-md p-3">
             {book.members.map((m) => {
               const checked = splitSelectedIds.includes(m.residentId);
               return (
@@ -143,9 +143,9 @@ export const SplitBookModal: React.FC<SplitBookModalProps> = ({ book, onClose })
                         }
                       }}
                     />
-                    <span className="font-medium text-slate-800">{m.fullName}</span>
+                    <span className="font-medium text-ink-800">{m.fullName}</span>
                     {m.fullName === currentRepName && (
-                      <Badge label="Đại diện hiện tại" tone="amber" />
+                      <Badge label="Đại diện hiện tại" tone="part" />
                     )}
                   </label>
                   {checked && (
@@ -170,30 +170,30 @@ export const SplitBookModal: React.FC<SplitBookModalProps> = ({ book, onClose })
               );
             })}
           </div>
-        </div>
+        </Field>
 
-        <div className="border-t border-slate-100 pt-3">
-          <h4 className="text-xs font-semibold text-slate-700 uppercase mb-2">Người đại diện của sổ mới</h4>
+        <div className="border-t border-ink-100 pt-3">
+          <h4 className="text-xs font-semibold text-ink-700 mb-2">Người đại diện của sổ mới</h4>
           <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
-            <input value={splitRepName} onChange={(e) => setSplitRepName(e.target.value)} className="bm-input" placeholder="Họ tên *" />
-            <input value={splitRepCccd} onChange={(e) => setSplitRepCccd(normalizeCCCD(e.target.value))} className="bm-input font-mono" placeholder="CCCD 12 số *" />
-            <input value={splitRepPhone} onChange={(e) => setSplitRepPhone(e.target.value)} className="bm-input" placeholder="Số điện thoại *" />
+            <input value={splitRepName} onChange={(e) => setSplitRepName(e.target.value)} className="bm-input" placeholder="Họ tên *" aria-label="Họ tên" />
+            <input value={splitRepCccd} onChange={(e) => setSplitRepCccd(normalizeCCCD(e.target.value))} className="bm-input tabular-nums" placeholder="CCCD 12 số *" aria-label="CCCD 12 số" />
+            <input value={splitRepPhone} onChange={(e) => setSplitRepPhone(e.target.value)} className="bm-input" placeholder="Số điện thoại *" aria-label="Số điện thoại" />
           </div>
         </div>
 
         {/* Tự động hiện replacementRepresentative khi đại diện cũ chuyển đi và sổ nguồn còn người */}
         {needsReplacementRep && (
-          <div className="rounded-xl border border-amber-300 bg-amber-50 p-3.5 space-y-2.5">
-            <h4 className="text-xs font-bold text-amber-900 uppercase">
+          <div className="rounded-md border border-warn-300 bg-warn-50 p-3.5 space-y-2.5">
+            <h4 className="text-xs font-semibold text-warn-900">
               Người đại diện thay thế cho sổ nguồn *
             </h4>
-            <p className="text-xs text-amber-800">
+            <p className="text-xs text-warn-800">
               Người đại diện hiện tại ({currentRepName}) nằm trong nhóm chuyển đi và sổ nguồn vẫn còn {remainingCount} thành viên.
             </p>
             <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
-              <input value={replRepName} onChange={(e) => setReplRepName(e.target.value)} className="bm-input" placeholder="Họ tên thay thế *" />
-              <input value={replRepCccd} onChange={(e) => setReplRepCccd(normalizeCCCD(e.target.value))} className="bm-input font-mono" placeholder="CCCD 12 số *" />
-              <input value={replRepPhone} onChange={(e) => setReplRepPhone(e.target.value)} className="bm-input" placeholder="Số điện thoại *" />
+              <input value={replRepName} onChange={(e) => setReplRepName(e.target.value)} className="bm-input" placeholder="Họ tên thay thế *" aria-label="Họ tên thay thế" />
+              <input value={replRepCccd} onChange={(e) => setReplRepCccd(normalizeCCCD(e.target.value))} className="bm-input tabular-nums" placeholder="CCCD 12 số *" aria-label="CCCD 12 số" />
+              <input value={replRepPhone} onChange={(e) => setReplRepPhone(e.target.value)} className="bm-input" placeholder="Số điện thoại *" aria-label="Số điện thoại" />
             </div>
           </div>
         )}

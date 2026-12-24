@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { Lock, Pencil, Plus } from 'lucide-react';
+import { Plus } from 'lucide-react';
 import { billingApi } from '@/features/billing/api';
 import type { Campaign, CampaignStatus } from '@/features/billing/types';
 import { CAMPAIGN_STATUS_LABELS } from '@/lib/labels';
@@ -8,6 +8,8 @@ import { formatDate, todayISO } from '@/lib/format';
 import { Badge } from '@/components/ui/Badge';
 import { Modal } from '@/components/ui/Modal';
 import { Pagination } from '@/components/ui/Pagination';
+import { Field } from '@/components/ui/Field';
+import { TableStatus } from '@/components/ui/TableStatus';
 import { toast } from '@/lib/toast';
 
 export const DonationCampaignsPage: React.FC = () => {
@@ -27,7 +29,7 @@ export const DonationCampaignsPage: React.FC = () => {
   const [startDate, setStartDate] = useState(todayISO());
   const [endDate, setEndDate] = useState(todayISO());
 
-  const { data: campaignsPage, isLoading } = useQuery({
+  const { data: campaignsPage, isLoading, isError, refetch } = useQuery({
     queryKey: ['campaigns', { status, activeOn, page, size }],
     queryFn: () =>
       billingApi.getCampaigns({
@@ -58,7 +60,7 @@ export const DonationCampaignsPage: React.FC = () => {
     setFormOpen(true);
   };
 
-  const dateInvalid = endDate < startDate;
+  const dateInvalid = !startDate || !endDate || endDate < startDate;
 
   const saveMutation = useMutation({
     mutationFn: () =>
@@ -99,19 +101,18 @@ export const DonationCampaignsPage: React.FC = () => {
         <div>
           <h1 className="bm-page-title">Đợt đóng góp tự nguyện</h1>
           <p className="bm-page-subtitle">
-            Quản lý các quỹ vận động, thời hạn tiếp nhận và đóng đợt khi kết thúc
+            Các đợt vận động, thời hạn tiếp nhận và đơn vị phát động.
           </p>
         </div>
         <button type="button" onClick={openCreate} className="bm-btn-primary">
           <Plus className="h-4 w-4" />
-          Tạo đợt đóng góp mới
+          Tạo đợt đóng góp
         </button>
       </div>
 
       {/* Filters */}
-      <div className="bm-card p-4 grid grid-cols-1 sm:grid-cols-3 gap-3">
-        <div>
-          <label className="bm-label">Trạng thái đợt</label>
+      <div className="bm-filters sm:grid-cols-3 gap-3">
+        <Field label="Trạng thái đợt">
           <select
             value={status}
             onChange={(e) => {
@@ -124,9 +125,8 @@ export const DonationCampaignsPage: React.FC = () => {
             <option value="ACTIVE">Đang mở</option>
             <option value="CLOSED">Đã đóng</option>
           </select>
-        </div>
-        <div>
-          <label className="bm-label">Đang mở vào ngày</label>
+        </Field>
+        <Field label="Đang mở vào ngày">
           <input
             type="date"
             value={activeOn}
@@ -136,7 +136,7 @@ export const DonationCampaignsPage: React.FC = () => {
             }}
             className="bm-input"
           />
-        </div>
+        </Field>
       </div>
 
       {/* Table */}
@@ -153,49 +153,37 @@ export const DonationCampaignsPage: React.FC = () => {
               </tr>
             </thead>
             <tbody>
-              {isLoading ? (
-                <tr>
-                  <td colSpan={5} className="bm-td text-center py-8 text-slate-400">
-                    Đang tải danh sách đợt đóng góp...
-                  </td>
-                </tr>
-              ) : !campaignsPage?.items.length ? (
-                <tr>
-                  <td colSpan={5} className="bm-td text-center py-8 text-slate-400">
-                    Không có đợt đóng góp nào.
-                  </td>
-                </tr>
+              {!campaignsPage?.items.length ? (
+                <TableStatus colSpan={5} loading={isLoading} error={isError} empty="Không có đợt đóng góp nào." onRetry={refetch} />
               ) : (
                 campaignsPage.items.map((c) => (
-                  <tr key={c.id} className="hover:bg-slate-50/70">
+                  <tr key={c.id}>
                     <td className="bm-td">
-                      <div className="font-semibold text-slate-900">{c.name}</div>
-                      <div className="text-xs text-slate-500 mt-0.5 max-w-md">{c.purpose}</div>
+                      <div className="font-semibold text-ink-900">{c.name}</div>
+                      <div className="text-xs text-ink-500 mt-0.5 max-w-md">{c.purpose}</div>
                     </td>
-                    <td className="bm-td text-slate-700">{c.organizer}</td>
-                    <td className="bm-td tabular-nums text-xs">
-                      {formatDate(c.startDate)} → {formatDate(c.endDate)}
+                    <td className="bm-td text-ink-700">{c.organizer}</td>
+                    <td className="bm-td tabular-nums">
+                      {formatDate(c.startDate)} đến {formatDate(c.endDate)}
                     </td>
                     <td className="bm-td">
                       <Badge meta={CAMPAIGN_STATUS_LABELS[c.status]} />
                     </td>
                     <td className="bm-td text-right">
-                      <div className="inline-flex items-center gap-1.5">
+                      <div className="inline-flex items-center gap-1">
                         <button
                           type="button"
                           onClick={() => openEdit(c)}
-                          className="bm-btn-secondary !px-2.5 !py-1.5 text-xs"
+                          className="bm-row-action"
                         >
-                          <Pencil className="h-3.5 w-3.5" />
                           Sửa
                         </button>
                         {c.status === 'ACTIVE' && (
                           <button
                             type="button"
                             onClick={() => setClosingTarget(c)}
-                            className="inline-flex items-center gap-1.5 rounded-lg border border-rose-200 bg-rose-50 px-2.5 py-1.5 text-xs font-medium text-rose-700 hover:bg-rose-100"
+                            className="bm-row-action-danger"
                           >
-                            <Lock className="h-3.5 w-3.5" />
                             Đóng đợt
                           </button>
                         )}
@@ -244,30 +232,25 @@ export const DonationCampaignsPage: React.FC = () => {
         }
       >
         <div className="space-y-3.5">
-          <div>
-            <label className="bm-label">Tên đợt đóng góp *</label>
+          <Field label="Tên đợt đóng góp *">
             <input value={name} onChange={(e) => setName(e.target.value)} className="bm-input" />
-          </div>
-          <div>
-            <label className="bm-label">Đơn vị phát động *</label>
+          </Field>
+          <Field label="Đơn vị phát động *">
             <input value={organizer} onChange={(e) => setOrganizer(e.target.value)} className="bm-input" />
-          </div>
-          <div>
-            <label className="bm-label">Mục đích vận động *</label>
+          </Field>
+          <Field label="Mục đích vận động *">
             <textarea rows={2} value={purpose} onChange={(e) => setPurpose(e.target.value)} className="bm-input" />
-          </div>
+          </Field>
           <div className="grid grid-cols-2 gap-3">
-            <div>
-              <label className="bm-label">Ngày bắt đầu *</label>
+            <Field label="Ngày bắt đầu *">
               <input type="date" value={startDate} onChange={(e) => setStartDate(e.target.value)} className="bm-input" />
-            </div>
-            <div>
-              <label className="bm-label">Ngày kết thúc *</label>
+            </Field>
+            <Field label="Ngày kết thúc *">
               <input type="date" value={endDate} onChange={(e) => setEndDate(e.target.value)} className="bm-input" />
-            </div>
+            </Field>
           </div>
           {dateInvalid && (
-            <p className="text-xs text-rose-600">Ngày kết thúc phải bằng hoặc sau ngày bắt đầu.</p>
+            <p className="text-xs text-bad-600">Ngày kết thúc phải bằng hoặc sau ngày bắt đầu.</p>
           )}
         </div>
       </Modal>
@@ -294,7 +277,7 @@ export const DonationCampaignsPage: React.FC = () => {
           </>
         }
       >
-        <p className="text-sm text-slate-700">
+        <p className="text-sm text-ink-700">
           Bạn có chắc muốn đóng đợt <strong>{closingTarget?.name}</strong>? Sau khi đóng, quầy thu tiền sẽ không thể lập thêm khoản đóng góp cho đợt này.
         </p>
       </Modal>

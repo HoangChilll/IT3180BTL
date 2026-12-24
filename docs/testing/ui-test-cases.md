@@ -32,8 +32,8 @@ Nạp [dữ liệu QA01](qa01.sql) rồi dùng [live.cjs](live.cjs) theo [hướ
 | UI-08 | P0 | Đăng nhập ADMIN, mở `/admin/staff` | Hiện danh sách có tài khoản cán bộ đã chuẩn bị |
 | UI-09 | P0 | Đăng xuất ở UI-08, mở lại `/admin/staff`, kiểm tra `GET /api/v1/auth/me` | Về `/login`, không thấy dữ liệu phiên trước, API trả 401 |
 | UI-10 | P0 | CASHIER nhập trực tiếp `/reports` rồi `/admin/staff` | Cả hai lần đều báo thiếu quyền và không hiện dữ liệu |
-| UI-11 | P1 | RESIDENT_OFFICER tìm QA01 tại `/residency/apartments`, mở chi tiết và chọn “Sổ hộ khẩu & Thành viên” | Căn QA01 có đúng một thành viên “Cư dân QA” trong sổ đang mở |
+| UI-11 | P1 | RESIDENT_OFFICER tìm QA01 tại `/residency/apartments`, mở chi tiết và chọn “Sổ hộ khẩu và thành viên” | Căn QA01 có đúng một thành viên “Cư dân QA” trong sổ đang mở |
 | UI-12 | P0 | ACCOUNTANT lọc QA01 và tháng hiện tại ở `/billing/invoices`. Ghi “Tổng thực thu” của tháng tại `/reports` thành T | Hóa đơn 100.000 đ, đã nộp 0 đ, còn nợ 100.000 đ |
-| UI-13 | P0 | CASHIER vào `/collections/counter`, tra công nợ QA01 đến kỳ thử. Chọn hóa đơn, nhập người nộp “Cư dân QA”, chọn tiền mặt, bấm “Xác nhận thu & Lập phiếu” một lần | Có số phiếu mới, tổng 100.000 đ. Ghi mã phiếu và tra lại, nợ bắt buộc bằng 0 đ |
+| UI-13 | P0 | CASHIER vào `/collections/counter`, tra công nợ QA01 đến kỳ thử. Chọn hóa đơn, nhập người nộp “Cư dân QA”, chọn tiền mặt, bấm “Thu tiền và lập phiếu” một lần | Có số phiếu mới, tổng 100.000 đ. Ghi mã phiếu và tra lại, nợ bắt buộc bằng 0 đ |
 | UI-14 | P0 | CASHIER tải lại `/collections/receipts`, tra mã vừa ghi, mở chi tiết. Lọc thêm theo căn và ngày thu sau khi xóa mã | Chỉ một phiếu mới cho QA01, đúng khoản phí 100.000 đ, hình thức tiền mặt |
 | UI-15 | P0 | ACCOUNTANT mở `/reports`, chọn “Đối chiếu thu phí” từ tháng thử đến tháng thử. Mở “Công nợ theo căn hộ” cùng kỳ, ngày chốt hôm nay | Tổng thực thu bằng T + 100.000 đ. QA01 đã nộp đủ 100.000 đ, còn nợ 0 đ |

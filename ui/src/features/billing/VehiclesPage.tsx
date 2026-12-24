@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { Pencil, Plus, Search } from 'lucide-react';
+import { Plus, Search } from 'lucide-react';
 import { vehicleUtilityApi } from '@/features/billing/api';
 import type { VehicleDetail, VehicleStatus, VehicleType } from '@/features/billing/types';
 import { VEHICLE_STATUS_LABELS, VEHICLE_TYPE_LABELS } from '@/lib/labels';
@@ -10,6 +10,8 @@ import { Modal } from '@/components/ui/Modal';
 import { Pagination } from '@/components/ui/Pagination';
 import { ApartmentSelect } from '@/features/residency/ApartmentSelect';
 import { useApartments } from '@/features/residency/useDirectory';
+import { Field } from '@/components/ui/Field';
+import { TableStatus } from '@/components/ui/TableStatus';
 import { toast } from '@/lib/toast';
 
 export const VehiclesPage: React.FC = () => {
@@ -39,7 +41,7 @@ export const VehiclesPage: React.FC = () => {
 
   const { codeById: aptMap } = useApartments();
 
-  const { data: vehiclesPage, isLoading } = useQuery({
+  const { data: vehiclesPage, isLoading, isError, refetch } = useQuery({
     queryKey: ['vehicles', { apartmentId, licensePlate, vehicleType, status, page, size }],
     queryFn: () =>
       vehicleUtilityApi.getVehicles({
@@ -99,9 +101,9 @@ export const VehiclesPage: React.FC = () => {
     <div className="space-y-5">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
-          <h1 className="bm-page-title">Quản lý xe gửi hầm</h1>
+          <h1 className="bm-page-title">Xe gửi hầm</h1>
           <p className="bm-page-subtitle">
-            Đăng ký phương tiện ô tô/xe máy theo căn hộ và ghi nhận ngày ngừng gửi xe
+            Ô tô và xe máy đăng ký theo căn hộ. Ngày ngừng gửi quyết định kỳ cuối cùng tính phí.
           </p>
         </div>
         <button type="button" onClick={() => setCreateOpen(true)} className="bm-btn-primary">
@@ -111,16 +113,16 @@ export const VehiclesPage: React.FC = () => {
       </div>
 
       {/* Filters */}
-      <div className="bm-card p-4 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
+      <div className="bm-filters sm:grid-cols-2 lg:grid-cols-4 gap-3">
         <div className="relative">
-          <Search className="h-4 w-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
+          <Search className="h-4 w-4 text-ink-500 absolute left-3 top-1/2 -translate-y-1/2" />
           <input
             value={licensePlate}
             onChange={(e) => {
               setLicensePlate(e.target.value);
               setPage(0);
             }}
-            placeholder="Tìm biển số xe..."
+            placeholder="Tìm theo biển số"
             className="bm-input pl-9"
           />
         </div>
@@ -168,7 +170,7 @@ export const VehiclesPage: React.FC = () => {
                 <th className="bm-th">Căn hộ</th>
                 <th className="bm-th">Loại xe</th>
                 <th className="bm-th">Chủ xe</th>
-                <th className="bm-th">Nhãn hiệu / Màu</th>
+                <th className="bm-th">Nhãn hiệu, màu</th>
                 <th className="bm-th">Ngày đăng ký</th>
                 <th className="bm-th">Ngày ngừng gửi</th>
                 <th className="bm-th">Trạng thái</th>
@@ -176,28 +178,18 @@ export const VehiclesPage: React.FC = () => {
               </tr>
             </thead>
             <tbody>
-              {isLoading ? (
-                <tr>
-                  <td colSpan={9} className="bm-td text-center py-8 text-slate-400">
-                    Đang tải danh sách xe...
-                  </td>
-                </tr>
-              ) : !vehiclesPage?.items.length ? (
-                <tr>
-                  <td colSpan={9} className="bm-td text-center py-8 text-slate-400">
-                    Chưa có phương tiện nào khớp bộ lọc.
-                  </td>
-                </tr>
+              {!vehiclesPage?.items.length ? (
+                <TableStatus colSpan={9} loading={isLoading} error={isError} empty="Chưa có phương tiện nào khớp bộ lọc." onRetry={refetch} />
               ) : (
                 vehiclesPage.items.map((v) => (
-                  <tr key={v.id} className="hover:bg-slate-50/70">
-                    <td className="bm-td font-mono font-bold text-slate-900">{v.licensePlate}</td>
-                    <td className="bm-td font-semibold text-indigo-800">
+                  <tr key={v.id}>
+                    <td className="bm-td tabular-nums font-semibold text-ink-900">{v.licensePlate}</td>
+                    <td className="bm-td font-semibold">
                       {aptMap.get(v.apartmentId) ?? `#${v.apartmentId}`}
                     </td>
                     <td className="bm-td">{VEHICLE_TYPE_LABELS[v.vehicleType]}</td>
                     <td className="bm-td font-medium">{v.ownerName}</td>
-                    <td className="bm-td text-slate-600">{v.brandModel ?? '—'}</td>
+                    <td className="bm-td text-ink-600">{v.brandModel ?? '—'}</td>
                     <td className="bm-td tabular-nums">{formatDate(v.registeredDate)}</td>
                     <td className="bm-td tabular-nums">{formatDate(v.endDate)}</td>
                     <td className="bm-td">
@@ -207,9 +199,8 @@ export const VehiclesPage: React.FC = () => {
                       <button
                         type="button"
                         onClick={() => openEdit(v)}
-                        className="bm-btn-secondary !px-2.5 !py-1.5 text-xs"
+                        className="bm-row-action"
                       >
-                        <Pencil className="h-3.5 w-3.5" />
                         Cập nhật
                       </button>
                     </td>
@@ -246,7 +237,7 @@ export const VehiclesPage: React.FC = () => {
             </button>
             <button
               type="button"
-              disabled={createMutation.isPending || !cAptId || !cPlate.trim() || !cOwner.trim()}
+              disabled={createMutation.isPending || !cAptId || !cPlate.trim() || !cOwner.trim() || !cRegDate}
               onClick={() => createMutation.mutate()}
               className="bm-btn-primary"
             >
@@ -256,33 +247,27 @@ export const VehiclesPage: React.FC = () => {
         }
       >
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
-          <div>
-            <label className="bm-label">Căn hộ *</label>
+          <Field label="Căn hộ *">
             <ApartmentSelect value={cAptId} onChange={setCAptId} />
-          </div>
-          <div>
-            <label className="bm-label">Loại xe *</label>
+          </Field>
+          <Field label="Loại xe *">
             <select value={cType} onChange={(e) => setCType(e.target.value as VehicleType)} className="bm-select">
               <option value="MOTORBIKE">Xe máy</option>
               <option value="CAR">Ô tô</option>
             </select>
-          </div>
-          <div>
-            <label className="bm-label">Biển số xe *</label>
-            <input value={cPlate} onChange={(e) => setCPlate(e.target.value)} className="bm-input font-mono" placeholder="30H-123.45" />
-          </div>
-          <div>
-            <label className="bm-label">Chủ xe *</label>
+          </Field>
+          <Field label="Biển số xe *">
+            <input value={cPlate} onChange={(e) => setCPlate(e.target.value)} className="bm-input tabular-nums" placeholder="30H-123.45" />
+          </Field>
+          <Field label="Chủ xe *">
             <input value={cOwner} onChange={(e) => setCOwner(e.target.value)} className="bm-input" />
-          </div>
-          <div>
-            <label className="bm-label">Ngày đăng ký *</label>
+          </Field>
+          <Field label="Ngày đăng ký *">
             <input type="date" value={cRegDate} onChange={(e) => setCRegDate(e.target.value)} className="bm-input" />
-          </div>
-          <div>
-            <label className="bm-label">Nhãn hiệu / Dòng xe</label>
+          </Field>
+          <Field label="Nhãn hiệu, dòng xe">
             <input value={cBrand} onChange={(e) => setCBrand(e.target.value)} className="bm-input" placeholder="Honda SH / Mazda CX-5" />
-          </div>
+          </Field>
         </div>
       </Modal>
 
@@ -290,7 +275,7 @@ export const VehiclesPage: React.FC = () => {
       <Modal
         open={!!editing}
         onClose={() => setEditing(null)}
-        title={`Cập nhật xe · ${editing?.licensePlate ?? ''}`}
+        title={`Cập nhật xe ${editing?.licensePlate ?? ''}`}
         subtitle="Khi chuyển sang ngừng gửi xe, bắt buộc nhập ngày kết thúc."
         footer={
           <>
@@ -309,25 +294,21 @@ export const VehiclesPage: React.FC = () => {
         }
       >
         <div className="space-y-3.5">
-          <div>
-            <label className="bm-label">Chủ xe *</label>
+          <Field label="Chủ xe *">
             <input value={eOwner} onChange={(e) => setEOwner(e.target.value)} className="bm-input" />
-          </div>
-          <div>
-            <label className="bm-label">Nhãn hiệu / Dòng xe</label>
+          </Field>
+          <Field label="Nhãn hiệu, dòng xe">
             <input value={eBrand} onChange={(e) => setEBrand(e.target.value)} className="bm-input" />
-          </div>
+          </Field>
           <div className="grid grid-cols-2 gap-3">
-            <div>
-              <label className="bm-label">Trạng thái gửi xe</label>
+            <Field label="Trạng thái gửi xe">
               <select value={eStatus} onChange={(e) => setEStatus(e.target.value as VehicleStatus)} className="bm-select">
                 <option value="ACTIVE">Đang gửi</option>
                 <option value="INACTIVE">Ngừng gửi xe</option>
               </select>
-            </div>
+            </Field>
             {eStatus === 'INACTIVE' && (
-              <div>
-                <label className="bm-label">Ngày ngừng gửi (≥ {formatDate(editing?.registeredDate)}) *</label>
+              <Field label={<>Ngày ngừng gửi (≥ {formatDate(editing?.registeredDate)}) *</>}>
                 <input
                   type="date"
                   min={editing?.registeredDate}
@@ -335,7 +316,7 @@ export const VehiclesPage: React.FC = () => {
                   onChange={(e) => setEEndDate(e.target.value)}
                   className="bm-input"
                 />
-              </div>
+              </Field>
             )}
           </div>
         </div>

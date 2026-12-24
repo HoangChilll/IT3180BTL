@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { CheckCircle2, AlertCircle, Info, AlertTriangle, X } from 'lucide-react';
 
 type ToastVariant = 'success' | 'error' | 'info' | 'warning';
@@ -37,22 +37,25 @@ const ICON_MAP = {
   warning: AlertTriangle,
 };
 
-const STYLE_MAP: Record<ToastVariant, string> = {
-  success: 'border-emerald-200 bg-emerald-50 text-emerald-900',
-  error: 'border-rose-200 bg-rose-50 text-rose-900',
-  info: 'border-indigo-200 bg-indigo-50 text-indigo-900',
-  warning: 'border-amber-200 bg-amber-50 text-amber-900',
-};
-
 const ICON_COLOR_MAP: Record<ToastVariant, string> = {
-  success: 'text-emerald-600',
-  error: 'text-rose-600',
-  info: 'text-indigo-600',
-  warning: 'text-amber-600',
+  success: 'text-ok-600',
+  error: 'text-bad-600',
+  info: 'text-brand-600',
+  warning: 'text-warn-600',
 };
 
 export const ToastContainer: React.FC = () => {
   const [items, setItems] = useState<ToastItem[]>([]);
+  const ref = useRef<HTMLDivElement>(null);
+
+  // Hộp thoại đang mở nằm ở lớp trên cùng của trình duyệt; popover đưa thông báo lên trên nó
+  useEffect(() => {
+    const box = ref.current;
+    if (!box?.showPopover) return;
+    box.setAttribute('popover', 'manual');
+    box.hidePopover();
+    if (items.length > 0) box.showPopover();
+  }, [items]);
 
   useEffect(() => {
     const handler: Listener = (item) => {
@@ -73,22 +76,25 @@ export const ToastContainer: React.FC = () => {
     };
   }, []);
 
-  if (items.length === 0) return null;
-
   return (
-    <div className="pointer-events-none fixed inset-x-3 top-[4.5rem] z-50 flex flex-col gap-2 sm:inset-x-auto sm:right-5 sm:w-full sm:max-w-sm" role="status" aria-live="polite">
+    <div
+      ref={ref}
+      className={`pointer-events-none fixed inset-auto right-0 top-14 m-0 w-full max-w-sm flex-col gap-2 border-0 bg-transparent p-3 ${items.length > 0 ? 'flex' : 'hidden'}`}
+      role="status"
+      aria-live="polite"
+    >
       {items.map((item) => {
         const Icon = ICON_MAP[item.variant];
         return (
           <div
             key={item.id}
-            className={`pointer-events-auto flex items-start gap-3 rounded-xl border bg-white/95 p-3.5 shadow-xl shadow-slate-900/10 backdrop-blur transition-all ${STYLE_MAP[item.variant]}`}
+            className="pointer-events-auto flex items-start gap-3 rounded-md border border-ink-200 bg-white p-3 text-ink-900 shadow-lg"
           >
             <Icon className={`h-5 w-5 shrink-0 mt-0.5 ${ICON_COLOR_MAP[item.variant]}`} />
             <div className="flex-1 min-w-0">
               <p className="text-sm font-semibold leading-snug">{item.title}</p>
               {item.description && (
-                <p className="mt-0.5 text-xs opacity-90 leading-relaxed break-words">
+                <p className="mt-0.5 text-[13px] leading-relaxed text-ink-600 break-words">
                   {item.description}
                 </p>
               )}
@@ -96,7 +102,7 @@ export const ToastContainer: React.FC = () => {
             <button
               type="button"
               onClick={() => setItems((prev) => prev.filter((x) => x.id !== item.id))}
-              className="opacity-60 hover:opacity-100 transition"
+              className="text-ink-400 hover:text-ink-800"
               aria-label="Đóng thông báo"
             >
               <X className="h-4 w-4" />

@@ -1,12 +1,15 @@
 import React, { useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
-import { Eye, FileText, Search } from 'lucide-react';
+import { FileText, Search } from 'lucide-react';
 import { collectionsApi } from '@/features/collection/api';
 import type { ReceiptDetail, ReceiptRow } from '@/features/collection/types';
 import { PAYMENT_METHOD_LABELS, SOURCE_KIND_LABELS } from '@/lib/labels';
 import { formatDateTime, formatPeriod, formatVND } from '@/lib/format';
 import { ApartmentSelect } from '@/features/residency/ApartmentSelect';
+import { TableStatus } from '@/components/ui/TableStatus';
 import { Badge } from '@/components/ui/Badge';
+import { runReported } from '@/lib/withMock';
+import { Figures } from '@/components/ui/Figures';
 import { Modal } from '@/components/ui/Modal';
 import { Pagination } from '@/components/ui/Pagination';
 import { PdfPreviewModal } from '@/components/ui/PdfPreviewModal';
@@ -24,7 +27,7 @@ export const ReceiptsPage: React.FC = () => {
   const [pdfTitle, setPdfTitle] = useState('');
   const [pdfFile, setPdfFile] = useState('phieu-thu.pdf');
 
-  const { data: receiptsPage, isLoading } = useQuery({
+  const { data: receiptsPage, isLoading, isError, refetch } = useQuery({
     queryKey: ['receipts', { receiptNo, apartmentId, fromDate, toDate, page, size }],
     queryFn: () =>
       collectionsApi.getReceipts({
@@ -38,30 +41,31 @@ export const ReceiptsPage: React.FC = () => {
   });
 
   const openDetail = async (row: ReceiptRow) => {
-    const res = await collectionsApi.getReceiptDetail(row.id);
-    setDetail(res);
+    await runReported(async () => setDetail(await collectionsApi.getReceiptDetail(row.id)));
   };
 
   const openPdf = async (row: { id: number; receiptNo: string; apartmentCode: string }) => {
-    const blob = await collectionsApi.getReceiptPdf(row.id);
-    setPdfTitle(`Phiếu thu ${row.receiptNo} · Căn ${row.apartmentCode}`);
-    setPdfFile(`${row.receiptNo}.pdf`);
-    setPdfBlob(blob);
+    await runReported(async () => {
+      const blob = await collectionsApi.getReceiptPdf(row.id);
+      setPdfTitle(`Phiếu thu ${row.receiptNo}, căn ${row.apartmentCode}`);
+      setPdfFile(`${row.receiptNo}.pdf`);
+      setPdfBlob(blob);
+    });
   };
 
   return (
     <div className="space-y-5">
       <div>
-        <h1 className="bm-page-title">Tra cứu Phiếu thu</h1>
+        <h1 className="bm-page-title">Phiếu thu</h1>
         <p className="bm-page-subtitle">
-          Tìm kiếm phiếu thu theo mã phiếu, căn hộ, khoảng ngày thanh toán; xem chi tiết từng dòng thu và in lại PDF
+          Tra phiếu đã lập, xem từng khoản thu và in lại.
         </p>
       </div>
 
       {/* Filters */}
-      <div className="bm-card p-4 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
+      <div className="bm-filters sm:grid-cols-2 lg:grid-cols-4 gap-3">
         <div className="relative">
-          <Search className="h-4 w-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
+          <Search className="h-4 w-4 text-ink-500 absolute left-3 top-1/2 -translate-y-1/2" />
           <input
             value={receiptNo}
             onChange={(e) => {
@@ -82,6 +86,8 @@ export const ReceiptsPage: React.FC = () => {
         />
         <input
           type="date"
+          aria-label="Từ ngày"
+          max={toDate || undefined}
           value={fromDate}
           onChange={(e) => {
             setFromDate(e.target.value);
@@ -92,6 +98,8 @@ export const ReceiptsPage: React.FC = () => {
         />
         <input
           type="date"
+          aria-label="Đến ngày"
+          min={fromDate || undefined}
           value={toDate}
           onChange={(e) => {
             setToDate(e.target.value);
@@ -119,51 +127,39 @@ export const ReceiptsPage: React.FC = () => {
               </tr>
             </thead>
             <tbody>
-              {isLoading ? (
-                <tr>
-                  <td colSpan={8} className="bm-td text-center py-8 text-slate-400">
-                    Đang tải danh sách phiếu thu...
-                  </td>
-                </tr>
-              ) : !receiptsPage?.items.length ? (
-                <tr>
-                  <td colSpan={8} className="bm-td text-center py-8 text-slate-400">
-                    Không có phiếu thu nào phù hợp.
-                  </td>
-                </tr>
+              {!receiptsPage?.items.length ? (
+                <TableStatus colSpan={8} loading={isLoading} error={isError} empty="Không có phiếu thu nào phù hợp." onRetry={refetch} />
               ) : (
                 receiptsPage.items.map((r) => (
-                  <tr key={r.id} className="hover:bg-slate-50/70">
-                    <td className="bm-td font-mono font-bold text-indigo-900">{r.receiptNo}</td>
-                    <td className="bm-td font-semibold text-slate-900">{r.apartmentCode}</td>
+                  <tr key={r.id}>
+                    <td className="bm-td tabular-nums font-semibold">{r.receiptNo}</td>
+                    <td className="bm-td font-semibold text-ink-900">{r.apartmentCode}</td>
                     <td className="bm-td">{r.payerName}</td>
                     <td className="bm-td">
                       <Badge
                         label={PAYMENT_METHOD_LABELS[r.paymentMethod]}
-                        tone={r.paymentMethod === 'BANK_TRANSFER' ? 'sky' : 'emerald'}
+                        tone={r.paymentMethod === 'BANK_TRANSFER' ? 'plain' : 'plain'}
                       />
                     </td>
-                    <td className="bm-td tabular-nums text-xs">{formatDateTime(r.paymentDate)}</td>
-                    <td className="bm-td text-xs text-slate-600">{r.cashierName}</td>
-                    <td className="bm-td text-right tabular-nums font-bold text-emerald-700">
+                    <td className="bm-td tabular-nums">{formatDateTime(r.paymentDate)}</td>
+                    <td className="bm-td text-ink-600">{r.cashierName}</td>
+                    <td className="bm-td text-right tabular-nums font-semibold">
                       {formatVND(r.totalAmount)}
                     </td>
                     <td className="bm-td text-right">
-                      <div className="inline-flex items-center gap-1.5">
+                      <div className="inline-flex items-center gap-1">
                         <button
                           type="button"
                           onClick={() => openDetail(r)}
-                          className="bm-btn-secondary !px-2.5 !py-1.5 text-xs"
+                          className="bm-row-action"
                         >
-                          <Eye className="h-3.5 w-3.5" />
                           Chi tiết
                         </button>
                         <button
                           type="button"
                           onClick={() => openPdf(r)}
-                          className="bm-btn-secondary !px-2.5 !py-1.5 text-xs"
+                          className="bm-row-action"
                         >
-                          <FileText className="h-3.5 w-3.5 text-indigo-600" />
                           PDF
                         </button>
                       </div>
@@ -193,8 +189,8 @@ export const ReceiptsPage: React.FC = () => {
       <Modal
         open={!!detail}
         onClose={() => setDetail(null)}
-        title={`Chi tiết Phiếu thu ${detail?.receiptNo ?? ''}`}
-        subtitle={`Căn ${detail?.apartmentCode ?? ''} · Thu lúc ${formatDateTime(detail?.paymentDate)}`}
+        title={`Chi tiết phiếu thu ${detail?.receiptNo ?? ''}`}
+        subtitle={`Căn ${detail?.apartmentCode ?? ''}, thu lúc ${formatDateTime(detail?.paymentDate)}`}
         size="lg"
         footer={
           <>
@@ -204,7 +200,7 @@ export const ReceiptsPage: React.FC = () => {
             {detail && (
               <button type="button" onClick={() => openPdf(detail)} className="bm-btn-primary">
                 <FileText className="h-4 w-4" />
-                Xem / In bản PDF
+                Xem bản in
               </button>
             )}
           </>
@@ -212,44 +208,29 @@ export const ReceiptsPage: React.FC = () => {
       >
         {detail && (
           <div className="space-y-4">
-            <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 bg-slate-50 rounded-xl p-3.5 text-xs">
-              <div>
-                <div className="text-slate-500">Người nộp</div>
-                <div className="font-semibold text-slate-900 mt-0.5">{detail.payerName}</div>
-              </div>
-              <div>
-                <div className="text-slate-500">Hình thức</div>
-                <div className="font-semibold text-slate-900 mt-0.5">
-                  {PAYMENT_METHOD_LABELS[detail.paymentMethod]}
-                </div>
-              </div>
-              <div>
-                <div className="text-slate-500">Công khai bảng tin</div>
-                <div className="font-semibold text-slate-900 mt-0.5">
-                  {detail.allowPublicDisclosure ? 'Có' : 'Không'}
-                </div>
-              </div>
-              <div>
-                <div className="text-slate-500">Tổng tiền thu</div>
-                <div className="font-bold text-emerald-700 mt-0.5 tabular-nums">
-                  {formatVND(detail.totalAmount)}
-                </div>
-              </div>
-            </div>
+            <Figures
+              items={[
+                { label: 'Người nộp', value: detail.payerName },
+                { label: 'Hình thức', value: PAYMENT_METHOD_LABELS[detail.paymentMethod] },
+                { label: 'Công khai bảng tin', value: detail.allowPublicDisclosure ? 'Có' : 'Không' },
+                { label: 'Tổng tiền thu', value: formatVND(detail.totalAmount) },
+              ]}
+            />
+
 
             {detail.note && (
-              <div className="text-xs text-slate-600 bg-indigo-50/50 border border-indigo-100 rounded-lg p-3">
-                <strong>Ghi chú:</strong> {detail.note}
+              <div className="bm-note">
+                Ghi chú: {detail.note}
               </div>
             )}
 
-            <div className="overflow-x-auto border border-slate-200 rounded-xl">
+            <div className="overflow-x-auto border border-ink-200 rounded-md">
               <table className="w-full border-collapse">
                 <thead>
                   <tr>
                     <th className="bm-th">Loại khoản thu</th>
                     <th className="bm-th">Diễn giải</th>
-                    <th className="bm-th">Kỳ / Nhà cung cấp</th>
+                    <th className="bm-th">Kỳ, nhà cung cấp</th>
                     <th className="bm-th text-right">Số tiền</th>
                   </tr>
                 </thead>
@@ -259,12 +240,12 @@ export const ReceiptsPage: React.FC = () => {
                       <td className="bm-td">
                         <Badge meta={SOURCE_KIND_LABELS[item.sourceKind]} />
                       </td>
-                      <td className="bm-td font-medium text-slate-900">{item.description}</td>
-                      <td className="bm-td text-xs text-slate-500">
+                      <td className="bm-td font-medium text-ink-900">{item.description}</td>
+                      <td className="bm-td text-ink-500">
                         {item.period ? formatPeriod(item.period) : '—'}
-                        {item.provider ? ` · ${item.provider}` : ''}
+                        {item.provider ? `, ${item.provider}` : ''}
                       </td>
-                      <td className="bm-td text-right tabular-nums font-semibold text-slate-900">
+                      <td className="bm-td text-right tabular-nums font-semibold text-ink-900">
                         {formatVND(item.amount)}
                       </td>
                     </tr>

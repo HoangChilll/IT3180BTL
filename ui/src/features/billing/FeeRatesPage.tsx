@@ -10,6 +10,8 @@ import { RATE_CATEGORY_LABELS } from '@/lib/labels';
 import { formatDate, formatDateTime, formatVND, todayISO } from '@/lib/format';
 import { Modal } from '@/components/ui/Modal';
 import { Pagination } from '@/components/ui/Pagination';
+import { Field } from '@/components/ui/Field';
+import { TableStatus } from '@/components/ui/TableStatus';
 import { toast } from '@/lib/toast';
 
 const createRateSchema = z
@@ -47,7 +49,7 @@ export const FeeRatesPage: React.FC = () => {
   const [size, setSize] = useState(20);
   const [createOpen, setCreateOpen] = useState(false);
 
-  const { data: ratesPage, isLoading } = useQuery({
+  const { data: ratesPage, isLoading, isError, refetch } = useQuery({
     queryKey: ['fee-rates', { category, asOf, page, size }],
     queryFn: () =>
       billingApi.getFeeRates({
@@ -75,7 +77,7 @@ export const FeeRatesPage: React.FC = () => {
     mutationFn: (values: CreateRateForm) => billingApi.createFeeRate(values),
     onSuccess: (created) => {
       toast.success(
-        'Đã ban hành đơn giá mới',
+        'Đã lưu đơn giá mới',
         `${RATE_CATEGORY_LABELS[created.category].label}: ${formatVND(created.unitPrice)}`,
       );
       qc.invalidateQueries({ queryKey: ['fee-rates'] });
@@ -94,21 +96,20 @@ export const FeeRatesPage: React.FC = () => {
     <div className="space-y-5">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
-          <h1 className="bm-page-title">Đơn giá dịch vụ</h1>
+          <h1 className="bm-page-title">Đơn giá</h1>
           <p className="bm-page-subtitle">
-            Quản lý lịch sử đơn giá dịch vụ, quản lý vận hành và gửi xe theo quyết định của Ban Quản trị
+            Đơn giá phí dịch vụ, quản lý và gửi xe theo từng quyết định của Ban quản trị. Hóa đơn dùng đơn giá đang hiệu lực của kỳ.
           </p>
         </div>
         <button type="button" onClick={() => setCreateOpen(true)} className="bm-btn-primary">
           <Plus className="h-4 w-4" />
-          Thêm quyết định giá mới
+          Thêm đơn giá
         </button>
       </div>
 
       {/* Filters */}
-      <div className="bm-card p-4 grid grid-cols-1 sm:grid-cols-3 gap-3">
-        <div>
-          <label className="bm-label">Loại đơn giá</label>
+      <div className="bm-filters sm:grid-cols-3 gap-3">
+        <Field label="Loại đơn giá">
           <select
             value={category}
             onChange={(e) => {
@@ -120,13 +121,12 @@ export const FeeRatesPage: React.FC = () => {
             <option value="">Tất cả loại phí</option>
             {Object.entries(RATE_CATEGORY_LABELS).map(([k, v]) => (
               <option key={k} value={k}>
-                {v.label} ({k})
+                {v.label}
               </option>
             ))}
           </select>
-        </div>
-        <div>
-          <label className="bm-label">Hiệu lực tại ngày (asOf - tùy chọn)</label>
+        </Field>
+        <Field label="Hiệu lực tại ngày">
           <input
             type="date"
             value={asOf}
@@ -136,10 +136,13 @@ export const FeeRatesPage: React.FC = () => {
             }}
             className="bm-input"
           />
-        </div>
+        </Field>
         {asOf && (
           <div className="flex items-end">
-            <button type="button" onClick={() => setAsOf('')} className="bm-btn-secondary text-xs">
+            <button type="button" onClick={() => {
+                setAsOf('');
+                setPage(0);
+              }} className="bm-btn-secondary text-xs">
               Xem toàn bộ lịch sử
             </button>
           </div>
@@ -162,34 +165,24 @@ export const FeeRatesPage: React.FC = () => {
               </tr>
             </thead>
             <tbody>
-              {isLoading ? (
-                <tr>
-                  <td colSpan={7} className="bm-td text-center py-8 text-slate-400">
-                    Đang tải bảng đơn giá...
-                  </td>
-                </tr>
-              ) : !ratesPage?.items.length ? (
-                <tr>
-                  <td colSpan={7} className="bm-td text-center py-8 text-slate-400">
-                    Chưa có dữ liệu đơn giá.
-                  </td>
-                </tr>
+              {!ratesPage?.items.length ? (
+                <TableStatus colSpan={7} loading={isLoading} error={isError} empty="Chưa có dữ liệu đơn giá." onRetry={refetch} />
               ) : (
                 ratesPage.items.map((r) => (
-                  <tr key={r.id} className="hover:bg-slate-50/70">
-                    <td className="bm-td font-medium text-slate-900">
+                  <tr key={r.id}>
+                    <td className="bm-td font-medium text-ink-900">
                       {RATE_CATEGORY_LABELS[r.category].label}
                     </td>
-                    <td className="bm-td text-right tabular-nums font-semibold text-indigo-800">
+                    <td className="bm-td text-right tabular-nums font-semibold">
                       {formatVND(r.unitPrice)}
                     </td>
-                    <td className="bm-td text-xs text-slate-500">
+                    <td className="bm-td text-ink-500">
                       {RATE_CATEGORY_LABELS[r.category].unit}
                     </td>
                     <td className="bm-td tabular-nums font-medium">{formatDate(r.effectiveDate)}</td>
-                    <td className="bm-td font-mono text-xs">{r.decisionNo}</td>
-                    <td className="bm-td text-xs text-slate-600">{r.note ?? '—'}</td>
-                    <td className="bm-td text-xs text-slate-500 tabular-nums">
+                    <td className="bm-td tabular-nums">{r.decisionNo}</td>
+                    <td className="bm-td text-ink-600">{r.note ?? '—'}</td>
+                    <td className="bm-td text-ink-500 tabular-nums">
                       {formatDateTime(r.updatedAt)}
                     </td>
                   </tr>
@@ -217,8 +210,8 @@ export const FeeRatesPage: React.FC = () => {
       <Modal
         open={createOpen}
         onClose={() => setCreateOpen(false)}
-        title="Ban hành quyết định đơn giá mới"
-        subtitle="Ngưỡng quy định: SERVICE (2.500–16.500 đ/m²), MANAGEMENT (≥ 7.000 đ/m²), Xe (> 0 đ/xe)."
+        title="Thêm đơn giá theo quyết định"
+        subtitle="Phí dịch vụ từ 2.500 đến 16.500 đ/m². Phí quản lý từ 7.000 đ/m²."
         footer={
           <>
             <button type="button" onClick={() => setCreateOpen(false)} className="bm-btn-secondary">
@@ -230,7 +223,7 @@ export const FeeRatesPage: React.FC = () => {
               disabled={createMutation.isPending}
               className="bm-btn-primary"
             >
-              Ban hành đơn giá
+              Lưu đơn giá
             </button>
           </>
         }
@@ -241,8 +234,7 @@ export const FeeRatesPage: React.FC = () => {
           className="space-y-3.5"
         >
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
-            <div>
-              <label className="bm-label">Loại phí *</label>
+            <Field label="Loại phí *">
               <select {...form.register('category')} className="bm-select">
                 {Object.entries(RATE_CATEGORY_LABELS).map(([k, v]) => (
                   <option key={k} value={k}>
@@ -250,38 +242,32 @@ export const FeeRatesPage: React.FC = () => {
                   </option>
                 ))}
               </select>
-            </div>
-            <div>
-              <label className="bm-label">
-                Đơn giá ({RATE_CATEGORY_LABELS[selectedCat].unit}) *
-              </label>
+            </Field>
+            <Field label={<>Đơn giá ({RATE_CATEGORY_LABELS[selectedCat].unit}) *</>}>
               <input type="number" {...form.register('unitPrice')} className="bm-input tabular-nums" />
               {form.formState.errors.unitPrice && (
-                <p className="text-xs text-rose-600 mt-1">
+                <p className="bm-field-error">
                   {form.formState.errors.unitPrice.message}
                 </p>
               )}
-            </div>
+            </Field>
           </div>
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
-            <div>
-              <label className="bm-label">Ngày áp dụng *</label>
+            <Field label="Ngày áp dụng *">
               <input type="date" {...form.register('effectiveDate')} className="bm-input" />
-            </div>
-            <div>
-              <label className="bm-label">Số quyết định *</label>
+            </Field>
+            <Field label="Số quyết định *">
               <input {...form.register('decisionNo')} className="bm-input" placeholder="05/2026/QĐ-BQT" />
               {form.formState.errors.decisionNo && (
-                <p className="text-xs text-rose-600 mt-1">
+                <p className="bm-field-error">
                   {form.formState.errors.decisionNo.message}
                 </p>
               )}
-            </div>
+            </Field>
           </div>
-          <div>
-            <label className="bm-label">Ghi chú</label>
+          <Field label="Ghi chú">
             <textarea rows={2} {...form.register('note')} className="bm-input" />
-          </div>
+          </Field>
         </form>
       </Modal>
     </div>

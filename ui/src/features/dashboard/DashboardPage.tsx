@@ -1,265 +1,230 @@
 import React from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { Link } from 'react-router-dom';
-import {
-  AlertCircle,
-  ArrowRight,
-  Building2,
-  HeartHandshake,
-  TrendingUp,
-} from 'lucide-react';
-import {
-  Bar,
-  BarChart,
-  CartesianGrid,
-  Legend,
-  ResponsiveContainer,
-  Tooltip,
-  XAxis,
-  YAxis,
-} from 'recharts';
 import { residencyApi } from '@/features/residency/api';
 import { billingApi } from '@/features/billing/api';
 import { reportsApi } from '@/features/report/api';
-import { currentYearMonth, formatPeriod, formatVND, monthsBefore } from '@/lib/format';
+import { BilledChart } from '@/features/report/BilledChart';
+import type { BalanceStatus } from '@/features/report/types';
+import { BuildingFacade, type FacadeUnit, type WindowLight } from '@/features/dashboard/BuildingFacade';
+import { currentYearMonth, formatPeriod, formatVND, monthsBefore, todayISO } from '@/lib/format';
 import { BALANCE_STATUS_LABELS } from '@/lib/labels';
 import { Badge } from '@/components/ui/Badge';
 import { useRole } from '@/features/staff/RoleContext';
 import { fetchAllPages } from '@/lib/fetchAllPages';
-import { canCollect, canViewReports } from '@/lib/permissions';
+import { canCollect, canOpen, canViewReports } from '@/lib/permissions';
+
+const LIGHT_BY_BALANCE: Record<BalanceStatus, WindowLight> = {
+  PAID: 'full',
+  PARTIAL: 'half',
+  UNPAID: 'owing',
+  NOT_BILLED: 'none',
+};
+
+const BALANCE_LEGEND: { light: WindowLight; label: string }[] = [
+  { light: 'full', label: 'Đã nộp đủ' },
+  { light: 'half', label: 'Nộp một phần' },
+  { light: 'owing', label: 'Chưa nộp' },
+  { light: 'none', label: 'Chưa lập hóa đơn' },
+];
+
+const OCCUPANCY_LEGEND: { light: WindowLight; label: string }[] = [
+  { light: 'full', label: 'Đang ở' },
+  { light: 'none', label: 'Đang trống' },
+];
+
+const MAX_DEBTORS = 8;
+
+const Figure: React.FC<{ label: string; children: React.ReactNode; className?: string }> = ({ label, children, className = 'text-ink-900' }) => (
+  <div className="flex items-baseline justify-between gap-4 py-2.5">
+    <dt className="text-ink-600">{label}</dt>
+    <dd className={`text-right font-semibold tabular-nums ${className}`}>{children}</dd>
+  </div>
+);
 
 export const DashboardPage: React.FC = () => {
   const { role } = useRole();
-  const canBilling = role === 'ADMIN' || role === 'ACCOUNTANT';
   const mayCollect = canCollect(role);
   const mayViewReports = canViewReports(role);
   const period = currentYearMonth();
+  const today = todayISO();
 
-  const { data: apartmentsPage } = useQuery({
+  const apartmentsQuery = useQuery({
     queryKey: ['dashboard', 'apartments'],
-    queryFn: () => residencyApi.getApartments({ page: 0, size: 1 }),
+    queryFn: () => fetchAllPages((page, size) => residencyApi.getApartments({ page, size })),
   });
 
-  const { data: occupiedPage } = useQuery({
-    queryKey: ['dashboard', 'apartments', 'occupied'],
-    queryFn: () => residencyApi.getApartments({ status: 'OCCUPIED', page: 0, size: 1 }),
-  });
-
-  const { data: campaignsPage } = useQuery({
-    queryKey: ['dashboard', 'campaigns'],
-    queryFn: () => billingApi.getCampaigns({ status: 'ACTIVE', page: 0, size: 50 }),
+  const campaignsQuery = useQuery({
+    queryKey: ['dashboard', 'campaigns', today],
+    queryFn: () => billingApi.getCampaigns({ status: 'ACTIVE', activeOn: today, page: 0, size: 1 }),
     enabled: mayCollect,
   });
 
-  const { data: collectionReport } = useQuery({
+  const reportQuery = useQuery({
     queryKey: ['dashboard', 'collections', period],
     queryFn: () =>
-      reportsApi.getCollectionReport({
-        fromPeriod: monthsBefore(period, 4),
-        toPeriod: period,
-        groupBy: 'month',
-      }),
+      reportsApi.getCollectionReport({ fromPeriod: monthsBefore(period, 4), toPeriod: period, groupBy: 'month' }),
     enabled: mayViewReports,
   });
 
-  const { data: balanceRows } = useQuery({
+  const balancesQuery = useQuery({
     queryKey: ['dashboard', 'balances', period],
     queryFn: () =>
-      fetchAllPages(async (page, size) =>
-        (await reportsApi.getApartmentBalances({ period, page, size })).rows,
-      ),
+      fetchAllPages(async (page, size) => (await reportsApi.getApartmentBalances({ period, page, size })).rows),
     enabled: mayViewReports,
   });
 
-  const totalApts = apartmentsPage?.totalElements ?? 0;
-  const occupiedCount = occupiedPage?.totalElements ?? 0;
-  const vacantCount = totalApts - occupiedCount;
+  const queries = [apartmentsQuery, ...(mayCollect ? [campaignsQuery] : []), ...(mayViewReports ? [reportQuery, balancesQuery] : [])];
+  const failed = queries.filter((q) => q.isError);
 
-  const currentMonthBucket = collectionReport?.rows.find((r) => r.bucket === period);
-  const collectionPercent = currentMonthBucket?.collectionPercent ?? 0;
-  const activeCampaigns = campaignsPage?.totalElements ?? 0;
+  const apartments = apartmentsQuery.data;
+  const balances = balancesQuery.data;
+  const occupied = apartments?.filter((a) => a.status === 'OCCUPIED').length;
+  const debtors = balances?.filter((r) => r.outstanding > 0).sort((a, b) => b.outstanding - a.outstanding);
+  const billed = balances?.reduce((sum, r) => sum + r.billed, 0);
+  const paid = balances?.reduce((sum, r) => sum + r.paidAmount, 0);
+  const outstanding = debtors?.reduce((sum, r) => sum + r.outstanding, 0);
+  const paidPercent = billed && paid !== undefined ? Math.floor((paid / billed) * 1000) / 10 : null;
 
-  const debtApartments = (balanceRows ?? []).filter((r) => r.outstanding > 0);
-  const totalOutstanding = debtApartments.reduce((sum, r) => sum + r.outstanding, 0);
+  const units: FacadeUnit[] | undefined = mayViewReports
+    ? balances?.map((r) => ({
+        id: r.apartmentId,
+        code: r.apartmentCode,
+        floor: r.floor,
+        light: LIGHT_BY_BALANCE[r.status],
+        description: `Căn ${r.apartmentCode}: ${BALANCE_STATUS_LABELS[r.status].label.toLowerCase()}${
+          r.outstanding > 0 ? `, còn nợ ${formatVND(r.outstanding)}` : ''
+        }`,
+      }))
+    : apartments?.map((a) => ({
+        id: a.id,
+        code: a.code,
+        floor: a.floor,
+        light: a.status === 'OCCUPIED' ? 'full' : 'none',
+        description: `Căn ${a.code}: ${a.status === 'OCCUPIED' ? 'đang ở' : 'đang trống'}`,
+      }));
+  const unitsFailed = mayViewReports ? balancesQuery.isError : apartmentsQuery.isError;
 
   return (
-    <div className="space-y-6">
-      <div className="flex flex-wrap items-center justify-between gap-3">
+    <div className="space-y-7">
+      <div className="flex flex-wrap items-start justify-between gap-3">
         <div>
-          <h1 className="bm-page-title">Tổng quan vận hành BlueMoon</h1>
+          <h1 className="bm-page-title">
+            {mayViewReports ? `Thu phí tháng ${formatPeriod(period)}` : 'Tòa nhà BlueMoon'}
+          </h1>
           <p className="bm-page-subtitle">
-            Kỳ kế toán hiện tại: <span className="font-semibold text-indigo-700">{formatPeriod(period)}</span>
+            {mayViewReports
+              ? 'Mỗi ô cửa sổ là một căn hộ, sáng đèn khi căn đã nộp đủ phí của tháng.'
+              : 'Mỗi ô cửa sổ là một căn hộ, sáng đèn khi căn đang có người ở.'}
           </p>
         </div>
         {mayCollect && (
-          <div className="flex items-center gap-2">
-            <Link to="/collections/counter" className="bm-btn-primary">
-              Mở quầy thu tiền
-              <ArrowRight className="h-4 w-4" />
-            </Link>
-          </div>
+          <Link to="/collections/counter" className="bm-btn-primary">
+            Thu tiền
+          </Link>
         )}
       </div>
 
-      {/* KPI Cards */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4">
-        <div className="bm-card p-5">
-          <div className="flex items-center justify-between">
-            <span className="text-xs font-medium text-slate-500">Tổng số căn hộ</span>
-            <div className="h-9 w-9 rounded-lg bg-indigo-50 text-indigo-700 flex items-center justify-center">
-              <Building2 className="h-5 w-5" />
+      {failed.length > 0 && (
+        <p role="alert" className="rounded-md bg-bad-50 px-3 py-2.5 text-bad-800">
+          Một phần số liệu chưa tải được.{' '}
+          <button type="button" onClick={() => failed.forEach((q) => void q.refetch())} className="font-medium underline">
+            Tải lại
+          </button>
+        </p>
+      )}
+
+      <div className="grid grid-cols-[minmax(0,1fr)] gap-6 xl:grid-cols-[minmax(0,1fr)_21rem]">
+        {units?.length ? (
+          <BuildingFacade units={units} legend={mayViewReports ? BALANCE_LEGEND : OCCUPANCY_LEGEND} />
+        ) : (
+          <div className="flex min-h-[17rem] items-center justify-center rounded-lg bg-brand-900 text-brand-200">
+            {unitsFailed ? 'Chưa tải được danh sách căn hộ' : units ? 'Chưa có căn hộ nào' : 'Đang tải danh sách căn hộ'}
+          </div>
+        )}
+
+        <div>
+          {mayViewReports && (
+            <div className="border-b border-ink-200 pb-4">
+              <div className="text-ink-600">{billed === 0 ? 'Chưa lập hóa đơn cho tháng này' : 'Đã thu trong số phải thu'}</div>
+              <div className="mt-1 text-4xl font-semibold tabular-nums text-ink-900">
+                {paidPercent === null ? '—' : `${paidPercent.toLocaleString('vi-VN')}%`}
+              </div>
+              <div className="mt-3 h-2 overflow-hidden rounded-sm bg-ink-200" aria-hidden="true">
+                <div className="h-full bg-lamp-400" style={{ width: `${paidPercent ?? 0}%` }} />
+              </div>
             </div>
-          </div>
-          <div className="mt-3 text-2xl font-bold text-slate-900 tabular-nums">{totalApts}</div>
-          <div className="mt-1.5 flex items-center gap-3 text-xs">
-            <span className="text-emerald-700 font-medium">Đang ở: {occupiedCount}</span>
-            <span className="text-slate-400">•</span>
-            <span className="text-slate-500">Trống: {vacantCount}</span>
-          </div>
+          )}
+          <dl className="divide-y divide-ink-200">
+            {mayViewReports && (
+              <>
+                <Figure label="Phải thu">{billed === undefined ? '—' : formatVND(billed)}</Figure>
+                <Figure label="Đã thu">{paid === undefined ? '—' : formatVND(paid)}</Figure>
+                <Figure label="Còn nợ" className={outstanding ? 'text-bad-700' : 'text-ink-900'}>
+                  {outstanding === undefined ? '—' : formatVND(outstanding)}
+                </Figure>
+              </>
+            )}
+            <Figure label="Căn đang ở">{apartments ? `${occupied} trên ${apartments.length}` : '—'}</Figure>
+            {mayCollect && (
+              <Figure label="Đợt đóng góp đang nhận">
+                {campaignsQuery.data === undefined ? (
+                  '—'
+                ) : canOpen(role, '/billing/campaigns') ? (
+                  <Link to="/billing/campaigns" className="bm-link">
+                    {campaignsQuery.data.totalElements}
+                  </Link>
+                ) : (
+                  campaignsQuery.data.totalElements
+                )}
+              </Figure>
+            )}
+          </dl>
         </div>
-
-        {mayViewReports && (
-          <>
-            <div className="bm-card p-5">
-              <div className="flex items-center justify-between">
-                <span className="text-xs font-medium text-slate-500">Tỷ lệ thu phí tháng {formatPeriod(period)}</span>
-                <div className="h-9 w-9 rounded-lg bg-emerald-50 text-emerald-700 flex items-center justify-center">
-                  <TrendingUp className="h-5 w-5" />
-                </div>
-              </div>
-              <div className="mt-3 text-2xl font-bold text-slate-900 tabular-nums">
-                {collectionPercent !== null ? `${collectionPercent}%` : '—'}
-              </div>
-              <div className="mt-1.5 text-xs text-slate-500">
-                Đã phân bổ: <span className="font-medium text-slate-700">{formatVND(currentMonthBucket?.allocatedToInvoices ?? 0)}</span>
-              </div>
-            </div>
-
-            <div className="bm-card p-5">
-              <div className="flex items-center justify-between">
-                <span className="text-xs font-medium text-slate-500">Tổng công nợ còn lại</span>
-                <div className="h-9 w-9 rounded-lg bg-rose-50 text-rose-700 flex items-center justify-center">
-                  <AlertCircle className="h-5 w-5" />
-                </div>
-              </div>
-              <div className="mt-3 text-2xl font-bold text-rose-700 tabular-nums">
-                {formatVND(totalOutstanding)}
-              </div>
-              <div className="mt-1.5 text-xs text-slate-500">
-                {debtApartments.length} căn hộ còn dư nợ trong kỳ
-              </div>
-            </div>
-          </>
-        )}
-
-        {mayCollect && (
-          <div className="bm-card p-5">
-            <div className="flex items-center justify-between">
-              <span className="text-xs font-medium text-slate-500">Đợt đóng góp đang mở</span>
-              <div className="h-9 w-9 rounded-lg bg-sky-50 text-sky-700 flex items-center justify-center">
-                <HeartHandshake className="h-5 w-5" />
-              </div>
-            </div>
-            <div className="mt-3 text-2xl font-bold text-slate-900 tabular-nums">{activeCampaigns}</div>
-            <div className="mt-1.5 text-xs text-slate-500">
-              {canBilling ? (
-                <Link to="/billing/campaigns" className="text-indigo-700 hover:underline font-medium">
-                  Xem danh sách quỹ →
-                </Link>
-              ) : (
-                <span>Đang tiếp nhận ủng hộ</span>
-              )}
-            </div>
-          </div>
-        )}
       </div>
 
-      {/* Main Grid: Chart + Debtor Quick List */}
       {mayViewReports && (
-        <div className="grid grid-cols-1 xl:grid-cols-3 gap-6">
-          <div className="bm-card p-5 xl:col-span-2">
-            <div className="flex items-center justify-between mb-4">
-              <div>
-                <h2 className="text-sm font-semibold text-slate-900">
-                  Đối chiếu Phải thu vs Thực thu theo tháng
-                </h2>
-                <p className="text-xs text-slate-500">
-                  So sánh tổng hóa đơn phát sinh và dòng tiền thực nhận (Phí + Thu hộ + Đóng góp)
-                </p>
-              </div>
-              {canBilling && (
-                <Link to="/reports" className="text-xs font-medium text-indigo-700 hover:underline">
-                  Xem chi tiết →
+        <div className="grid grid-cols-[minmax(0,1fr)] gap-x-10 gap-y-8 xl:grid-cols-2">
+          <section>
+            <div className="mb-3 flex items-baseline justify-between gap-3">
+              <h2 className="bm-section-title">Căn còn nợ phí tháng này</h2>
+              {debtors && debtors.length > MAX_DEBTORS && (
+                <Link to="/reports" className="bm-link text-[13px]">
+                  Xem cả {debtors.length} căn
                 </Link>
               )}
             </div>
-            <div className="h-72 w-full">
-              <ResponsiveContainer width="100%" height="100%">
-                <BarChart data={collectionReport?.rows ?? []} margin={{ top: 8, right: 12, left: 8, bottom: 0 }}>
-                  <CartesianGrid strokeDasharray="3 3" stroke="#e2e8f0" />
-                  <XAxis dataKey="bucket" tick={{ fontSize: 12, fill: '#475569' }} />
-                  <YAxis
-                    tick={{ fontSize: 11, fill: '#64748b' }}
-                    tickFormatter={(v) => `${(v / 1_000_000).toFixed(0)}tr`}
-                  />
-                  <Tooltip
-                    formatter={(value: number) => formatVND(value)}
-                    contentStyle={{ borderRadius: 10, borderColor: '#e2e8f0', fontSize: 12 }}
-                  />
-                  <Legend wrapperStyle={{ fontSize: 12 }} />
-                  <Bar dataKey="billed" name="Phải thu hóa đơn" fill="#4f46e5" radius={[4, 4, 0, 0]} />
-                  <Bar dataKey="allocatedToInvoices" name="Đã phân bổ hóa đơn" fill="#10b981" radius={[4, 4, 0, 0]} />
-                  <Bar dataKey="cashTotal" name="Tổng dòng tiền thực thu" fill="#0ea5e9" radius={[4, 4, 0, 0]} />
-                </BarChart>
-              </ResponsiveContainer>
-            </div>
-          </div>
+            {!debtors ? (
+              <p className="text-ink-500">{balancesQuery.isError ? 'Chưa tải được công nợ.' : 'Đang tải công nợ'}</p>
+            ) : debtors.length === 0 ? (
+              <p className="text-ink-500">{billed === 0 ? 'Chưa có hóa đơn nào trong tháng.' : 'Mọi căn đã nộp đủ.'}</p>
+            ) : (
+              <ul className="divide-y divide-ink-200 border-y border-ink-200">
+                {debtors.slice(0, MAX_DEBTORS).map((row) => (
+                  <li key={row.apartmentId} className="grid grid-cols-[5rem_minmax(0,1fr)_auto_auto] items-center gap-3 py-2">
+                    <Link to={`/residency/apartments/${row.apartmentId}`} className="bm-link font-semibold">
+                      {row.apartmentCode}
+                    </Link>
+                    <Badge meta={BALANCE_STATUS_LABELS[row.status]} />
+                    <span className="font-medium tabular-nums text-ink-900">{formatVND(row.outstanding)}</span>
+                    <Link to={`/collections/counter?code=${encodeURIComponent(row.apartmentCode)}`} className="bm-row-action">
+                      Thu
+                    </Link>
+                  </li>
+                ))}
+              </ul>
+            )}
+          </section>
 
-          <div className="bm-card flex flex-col">
-            <div className="px-5 py-4 border-b border-slate-100 flex items-center justify-between">
-              <div>
-                <h2 className="text-sm font-semibold text-slate-900">Căn hộ còn công nợ</h2>
-                <p className="text-xs text-slate-500">Kỳ {formatPeriod(period)}</p>
-              </div>
-              {mayCollect && (
-                <Link to="/collections/counter" className="text-xs font-medium text-indigo-700 hover:underline">
-                  Thu tiền
-                </Link>
-              )}
+          <section>
+            <div className="mb-3 flex items-baseline justify-between gap-3">
+              <h2 className="bm-section-title">Phí phải thu và đã thu, 5 tháng gần nhất</h2>
+              <Link to="/reports" className="bm-link text-[13px]">
+                Mở báo cáo
+              </Link>
             </div>
-            <div className="divide-y divide-slate-100 flex-1 overflow-y-auto">
-              {debtApartments.length === 0 ? (
-                <div className="p-6 text-center text-xs text-slate-400">
-                  Không có căn hộ nào còn nợ trong kỳ này.
-                </div>
-              ) : (
-                debtApartments.map((row) => (
-                  <div key={row.apartmentId} className="px-5 py-3 flex items-center justify-between gap-3 hover:bg-slate-50/70">
-                    <div>
-                      <div className="flex items-center gap-2">
-                        <Link
-                          to={`/residency/apartments/${row.apartmentId}`}
-                          className="font-semibold text-slate-900 hover:text-indigo-700"
-                        >
-                          {row.apartmentCode}
-                        </Link>
-                        <Badge meta={BALANCE_STATUS_LABELS[row.status]} />
-                      </div>
-                      <div className="text-xs text-slate-500 mt-0.5">
-                        Tầng {row.floor} · {row.apartmentType}
-                      </div>
-                    </div>
-                    <div className="text-right tabular-nums">
-                      <div className="text-sm font-semibold text-rose-700">{formatVND(row.outstanding)}</div>
-                      <div className="text-[11px] text-slate-400">
-                        / {formatVND(row.billed)}
-                      </div>
-                    </div>
-                  </div>
-                ))
-              )}
-            </div>
-          </div>
+            <BilledChart rows={reportQuery.data?.rows ?? []} />
+          </section>
         </div>
       )}
     </div>

@@ -10,6 +10,9 @@ interface PaginationProps {
   onSizeChange?: (nextSize: number) => void;
 }
 
+const STEP_BUTTON =
+  'rounded border border-ink-300 bg-white p-1 text-ink-700 enabled:hover:bg-ink-50 disabled:cursor-not-allowed disabled:opacity-40';
+
 export const Pagination: React.FC<PaginationProps> = ({
   page,
   size,
@@ -22,47 +25,39 @@ export const Pagination: React.FC<PaginationProps> = ({
   const to = Math.min((page + 1) * size, totalElements);
 
   return (
-    <div className="flex flex-wrap items-center justify-between gap-3 px-4 py-3 border-t border-slate-100 bg-slate-50/40 text-xs text-slate-600">
+    <div className="flex flex-wrap items-center justify-between gap-3 border-t border-ink-200 px-4 py-2.5 text-[13px] tabular-nums text-ink-500">
       <div>
-        Hiển thị <span className="font-semibold text-slate-900">{from}</span>–
-        <span className="font-semibold text-slate-900">{to}</span> trên tổng số{' '}
-        <span className="font-semibold text-slate-900">{totalElements}</span> bản ghi
+        {from}–{to} trong {totalElements}
       </div>
-      <div className="flex items-center gap-3">
+      <div className="flex items-center gap-4">
         {onSizeChange && (
-          <div className="flex items-center gap-1.5">
-            <span>Hiển thị:</span>
+          <label className="flex items-center gap-2">
+            Số dòng
             <select
               value={size}
               onChange={(e) => onSizeChange(Number(e.target.value))}
-              className="rounded-md border border-slate-300 bg-white px-2 py-1 text-xs"
+              className="rounded border border-ink-300 bg-white px-1.5 py-1 text-[13px] text-ink-800"
             >
               {[10, 20, 50, 100].map((s) => (
                 <option key={s} value={s}>
-                  {s} / trang
+                  {s}
                 </option>
               ))}
             </select>
-          </div>
+          </label>
         )}
-        <div className="flex items-center gap-1">
-          <button
-            type="button"
-            disabled={page <= 0}
-            onClick={() => onPageChange(page - 1)}
-            className="inline-flex items-center rounded-md border border-slate-300 bg-white p-1.5 hover:bg-slate-50 disabled:opacity-40 disabled:cursor-not-allowed"
-            aria-label="Trang trước"
-          >
+        <div className="flex items-center gap-2">
+          <button type="button" disabled={page <= 0} onClick={() => onPageChange(page - 1)} className={STEP_BUTTON} aria-label="Trang trước">
             <ChevronLeft className="h-4 w-4" />
           </button>
-          <span className="px-2 font-medium text-slate-700">
-            Trang {page + 1} / {Math.max(1, totalPages)}
+          <span>
+            Trang {page + 1}/{Math.max(1, totalPages)}
           </span>
           <button
             type="button"
             disabled={page + 1 >= totalPages}
             onClick={() => onPageChange(page + 1)}
-            className="inline-flex items-center rounded-md border border-slate-300 bg-white p-1.5 hover:bg-slate-50 disabled:opacity-40 disabled:cursor-not-allowed"
+            className={STEP_BUTTON}
             aria-label="Trang sau"
           >
             <ChevronRight className="h-4 w-4" />

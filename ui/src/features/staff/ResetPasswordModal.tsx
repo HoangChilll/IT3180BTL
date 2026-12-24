@@ -43,7 +43,7 @@ export const ResetPasswordModal: React.FC<ResetPasswordModalProps> = ({ staff, o
     <Modal
       open={!!staff}
       onClose={onClose}
-      title={`Đặt lại mật khẩu · ${staff?.username ?? ''}`}
+      title={`Đặt lại mật khẩu ${staff?.username ?? ''}`}
       size="sm"
       footer={
         <>
@@ -78,8 +78,8 @@ export const ResetPasswordModal: React.FC<ResetPasswordModalProps> = ({ staff, o
               id="reset-pw"
               value={password}
               onChange={(e) => setPassword(e.target.value)}
-              className="bm-input font-mono"
-              placeholder="Ít nhất 8 ký tự gồm chữ & số"
+              className="bm-input tabular-nums"
+              placeholder="Ít nhất 8 ký tự gồm chữ và số"
               maxLength={128}
               autoComplete="off"
               spellCheck={false}
@@ -94,12 +94,12 @@ export const ResetPasswordModal: React.FC<ResetPasswordModalProps> = ({ staff, o
             </button>
           </div>
         </div>
-        <p className="rounded-lg border border-amber-200 bg-amber-50 p-3 text-xs text-amber-900">
+        <p className="rounded-lg border border-warn-200 bg-warn-50 p-3 text-xs text-warn-900">
           Ghi lại mật khẩu trước khi lưu, hệ thống không hiển thị lại. Cán bộ sẽ bị đăng xuất khỏi mọi thiết bị và nên
           đổi mật khẩu sau khi đăng nhập.
         </p>
         {staff?.status === 'LOCKED' && (
-          <p className="text-xs text-rose-700">
+          <p className="text-xs text-bad-700">
             Tài khoản đang bị khóa. Cần mở khóa thì cán bộ mới đăng nhập được.
           </p>
         )}

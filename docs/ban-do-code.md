@@ -130,7 +130,7 @@ Thư mục gốc: `ui/src/`. Mỗi thư mục trong `features/` có các trang v
 
 | Chức năng | Thư mục | Trang và hộp thoại |
 | --- | --- | --- |
-| Đăng nhập, đổi mật khẩu | `features/staff` | `LoginPage`, `ChangePasswordModal`; `RoleContext` giữ phiên hiện tại |
+| Đăng nhập, đổi mật khẩu | `features/staff` | `LoginPage`, `NightBuildings` (hình nền), `ChangePasswordModal`; `RoleContext` giữ phiên hiện tại |
 | Tài khoản cán bộ | `features/staff` | `StaffUsersPage`, `ResetPasswordModal` |
 | Căn hộ | `features/residency` | `ApartmentsPage`, `ApartmentDetailPage` |
 | Sổ hộ và người đại diện | `features/residency/apartment-detail` | `HouseholdBooksTab`, `RepresentativesTab`, `OpenBookModal`, `CloseBookModal`, `ChangeRepresentativeModal`, `SplitBookModal`, `AddMemberModal` |
@@ -138,8 +138,8 @@ Thư mục gốc: `ui/src/`. Mỗi thư mục trong `features/` có các trang v
 | Đơn giá, đóng góp, hóa đơn | `features/billing` | `FeeRatesPage`, `DonationCampaignsPage`, `FeeInvoicesPage` |
 | Xe, hóa đơn thu hộ | `features/billing` | `VehiclesPage`, `UtilityBillsPage` |
 | Thu tiền, tra phiếu | `features/collection` | `CollectionCounterPage`, `ReceiptsPage` |
-| Báo cáo thu | `features/report` | `ReportsCenterPage` |
-| Trang tổng quan | `features/dashboard` | `DashboardPage` |
+| Báo cáo thu | `features/report` | `ReportsCenterPage`, `BilledChart` |
+| Trang tổng quan | `features/dashboard` | `DashboardPage`, `BuildingFacade` (sơ đồ căn hộ) |
 
 Trang nào hiện với vai trò nào được khai báo ở `lib/permissions.ts`. Quyền thật vẫn do backend quyết định.
 

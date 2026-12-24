@@ -1,13 +1,13 @@
 import React, { useEffect, useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { Link, useParams } from 'react-router-dom';
-import { ArrowLeft, BookOpen, History, Info } from 'lucide-react';
 import { useRole } from '@/features/staff/RoleContext';
 import { canCollect, canManageResidency } from '@/lib/permissions';
 import { residencyApi } from '@/features/residency/api';
-import { APARTMENT_STATUS_LABELS } from '@/lib/labels';
+import { APARTMENT_STATUS_LABELS, APARTMENT_TYPE_LABELS } from '@/lib/labels';
 import { formatArea, todayISO } from '@/lib/format';
 import { Badge } from '@/components/ui/Badge';
+import { Tabs } from '@/components/ui/Tabs';
 import { AddMemberModal } from './apartment-detail/AddMemberModal';
 import { ApartmentInfoTab } from './apartment-detail/ApartmentInfoTab';
 import { ChangeRepresentativeModal } from './apartment-detail/ChangeRepresentativeModal';
@@ -20,9 +20,13 @@ import type { HouseholdDialog } from './apartment-detail/types';
 
 type DetailTab = 'general' | 'books' | 'representatives';
 
+/** Mỗi căn một bản riêng: chuyển từ căn này sang căn khác không mang theo sổ và hộp thoại đang mở. */
 export const ApartmentDetailPage: React.FC = () => {
   const { id } = useParams<{ id: string }>();
-  const apartmentId = Number(id);
+  return <ApartmentDetailView key={id} apartmentId={Number(id)} />;
+};
+
+const ApartmentDetailView: React.FC<{ apartmentId: number }> = ({ apartmentId }) => {
   const { role } = useRole();
   // Kế toán và thủ quỹ chỉ xem hồ sơ căn; sổ hộ và dữ liệu cá nhân cư dân thuộc cán bộ dân cư
   const mayManage = canManageResidency(role);
@@ -33,7 +37,7 @@ export const ApartmentDetailPage: React.FC = () => {
   const [dialog, setDialog] = useState<HouseholdDialog | null>(null);
 
   // A08 · Chi tiết căn hộ
-  const { data: apartment, isLoading } = useQuery({
+  const { data: apartment, isLoading, refetch } = useQuery({
     queryKey: ['apartment', apartmentId],
     queryFn: () => residencyApi.getApartmentDetail(apartmentId),
     enabled: !!apartmentId,
@@ -70,67 +74,55 @@ export const ApartmentDetailPage: React.FC = () => {
 
   const closeDialog = () => setDialog(null);
 
-  if (isLoading || !apartment) {
-    return <div className="p-8 text-center text-slate-400">Đang tải hồ sơ căn hộ...</div>;
+  if (!apartment) {
+    return isLoading ? (
+      <p className="text-ink-500">Đang tải hồ sơ căn hộ</p>
+    ) : (
+      <div>
+        <h1 className="bm-page-title">Không mở được hồ sơ căn hộ</h1>
+        <p className="mt-2 text-ink-600">Căn hộ không tồn tại hoặc máy chủ chưa phản hồi.</p>
+        <div className="mt-4 flex gap-2">
+          <button type="button" onClick={() => refetch()} className="bm-btn-primary">Tải lại</button>
+          <Link to="/residency/apartments" className="bm-btn-secondary">Về danh sách căn hộ</Link>
+        </div>
+      </div>
+    );
   }
 
   return (
     <div className="space-y-5">
-      {/* Header */}
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <div className="flex items-center gap-3">
-          <Link to="/residency/apartments" className="bm-btn-secondary !px-2.5 !py-2">
-            <ArrowLeft className="h-4 w-4" />
-          </Link>
+      <div>
+        <Link to="/residency/apartments" className="bm-link text-[13px]">Căn hộ</Link>
+        <div className="mt-1 flex flex-wrap items-end justify-between gap-3">
           <div>
-            <div className="flex items-center gap-2.5">
+            <div className="flex flex-wrap items-center gap-3">
               <h1 className="bm-page-title">Căn hộ {apartment.code}</h1>
               <Badge meta={APARTMENT_STATUS_LABELS[apartment.status]} />
             </div>
-            <p className="text-xs text-slate-500 mt-0.5">
-              Tầng {apartment.floor} · {apartment.apartmentType} · {formatArea(apartment.area)} ·{' '}
-              Đại diện: <span className="font-medium text-slate-700">{apartment.representativeName ?? 'Chưa có'}</span>
+            <p className="mt-1 text-ink-600">
+              Tầng {apartment.floor}, {APARTMENT_TYPE_LABELS[apartment.apartmentType].toLowerCase()}, {formatArea(apartment.area)}. Đại
+              diện: {apartment.representativeName ?? 'chưa có'}
             </p>
           </div>
+          {canCollect(role) && (
+            <Link to={`/collections/counter?code=${encodeURIComponent(apartment.code)}`} className="bm-btn-primary">
+              Thu tiền căn này
+            </Link>
+          )}
         </div>
-        {canCollect(role) && (
-          <Link
-            to={`/collections/counter?code=${encodeURIComponent(apartment.code)}`}
-            className="bm-btn-primary"
-          >
-            Tra nợ & Thu tiền căn này
-          </Link>
-        )}
       </div>
 
-      {/* Tabs */}
-      <div className="border-b border-slate-200 flex items-center gap-1">
-        {[
-          { key: 'general', label: 'Thông tin chung', icon: Info },
-          { key: 'books', label: 'Sổ hộ khẩu & Thành viên', icon: BookOpen },
-          { key: 'representatives', label: 'Lịch sử người đại diện', icon: History },
-        ]
-          .filter((t) => t.key === 'general' || mayManage)
-          .map((t) => {
-          const Icon = t.icon;
-          const active = activeTab === t.key;
-          return (
-            <button
-              key={t.key}
-              type="button"
-              onClick={() => setActiveTab(t.key as DetailTab)}
-              className={`inline-flex items-center gap-2 px-4 py-2.5 text-sm font-medium border-b-2 transition ${
-                active
-                  ? 'border-indigo-700 text-indigo-800'
-                  : 'border-transparent text-slate-500 hover:text-slate-800'
-              }`}
-            >
-              <Icon className="h-4 w-4" />
-              {t.label}
-            </button>
-          );
-        })}
-      </div>
+      {mayManage && (
+        <Tabs
+          tabs={[
+            { key: 'general', label: 'Thông tin chung' },
+            { key: 'books', label: 'Sổ hộ khẩu và thành viên' },
+            { key: 'representatives', label: 'Người đại diện' },
+          ]}
+          active={activeTab}
+          onChange={setActiveTab}
+        />
+      )}
 
       {activeTab === 'general' && <ApartmentInfoTab apartment={apartment} mayManage={mayManage} />}
 

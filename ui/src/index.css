@@ -8,89 +8,139 @@
   }
 
   body {
-    @apply bg-slate-50 text-slate-900 font-sans text-sm antialiased;
-    font-feature-settings: 'cv11', 'ss01';
+    @apply bg-ink-50 font-sans text-sm text-ink-800 antialiased;
+  }
+
+  /* Tiêu đề dùng bản chữ rộng hơn của cùng một họ Archivo */
+  h1,
+  h2,
+  h3 {
+    font-stretch: 108%;
   }
 
   ::selection {
-    @apply bg-indigo-500/20;
+    @apply bg-lamp-300/60;
   }
 
-  /* Số trong bảng tiền thẳng cột */
-  .tabular-nums {
-    font-variant-numeric: tabular-nums;
-  }
-
-  /* Thanh cuộn mảnh, không lấn nội dung */
   * {
     scrollbar-width: thin;
-    scrollbar-color: rgb(148 163 184 / 0.5) transparent;
+    scrollbar-color: theme('colors.ink.300') transparent;
   }
 
   :focus-visible {
-    @apply outline-none ring-2 ring-indigo-500/40 ring-offset-1;
+    outline: 2px solid theme('colors.brand.500');
+    outline-offset: 2px;
+  }
+
+  input[type='checkbox'],
+  input[type='radio'] {
+    @apply h-4 w-4 shrink-0 accent-brand-600;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    *,
+    ::before,
+    ::after {
+      animation-duration: 0.01ms !important;
+      transition-duration: 0.01ms !important;
+    }
   }
 }
 
 @layer components {
-  .bm-app-bg {
-    background-image: radial-gradient(1200px 400px at 50% -200px, rgb(99 102 241 / 0.07), transparent);
-  }
-
-  .bm-sidebar {
-    background: linear-gradient(180deg, #0b1120 0%, #0f172a 55%, #111a35 100%);
-    box-shadow: inset -1px 0 0 rgb(255 255 255 / 0.04);
-  }
-
   .bm-page-title {
-    @apply text-[22px] font-semibold leading-tight tracking-tight text-slate-900 sm:text-2xl;
+    @apply text-[23px] font-semibold leading-tight text-ink-900;
   }
 
   .bm-page-subtitle {
-    @apply mt-1 max-w-3xl text-[13px] leading-relaxed text-slate-500;
+    @apply mt-1 max-w-[70ch] text-sm leading-relaxed text-ink-500;
+  }
+
+  .bm-section-title {
+    @apply text-[15px] font-semibold text-ink-900;
   }
 
   .bm-card {
-    @apply rounded-2xl border border-slate-200/70 bg-white;
-    box-shadow: 0 1px 2px rgb(15 23 42 / 0.04), 0 1px 3px rgb(15 23 42 / 0.03);
+    @apply rounded-lg border border-ink-200 bg-white;
+  }
+
+  .bm-filters {
+    @apply grid grid-cols-1 gap-3;
   }
 
   .bm-input {
-    @apply w-full rounded-xl border border-slate-300/80 bg-white px-3 py-2 text-sm text-slate-900 shadow-sm shadow-slate-900/[0.02] transition placeholder:text-slate-400 hover:border-slate-400/80 focus:border-indigo-500 focus:outline-none focus:ring-4 focus:ring-indigo-500/10 disabled:cursor-not-allowed disabled:bg-slate-100 disabled:text-slate-500;
+    @apply h-9 w-full rounded-md border border-ink-300 bg-white px-3 text-sm text-ink-900 placeholder:text-ink-400 hover:border-ink-400 focus:border-brand-500 focus:outline-none focus:ring-1 focus:ring-brand-500 disabled:cursor-not-allowed disabled:border-ink-200 disabled:bg-ink-50 disabled:text-ink-600;
+  }
+
+  textarea.bm-input {
+    @apply h-auto py-2;
   }
 
   .bm-select {
-    @apply w-full cursor-pointer rounded-xl border border-slate-300/80 bg-white px-3 py-2 text-sm text-slate-900 shadow-sm shadow-slate-900/[0.02] transition hover:border-slate-400/80 focus:border-indigo-500 focus:outline-none focus:ring-4 focus:ring-indigo-500/10 disabled:bg-slate-100 disabled:text-slate-500;
+    @apply bm-input cursor-pointer appearance-none pr-8;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='none' stroke='%235d6d78' stroke-width='1.6'%3E%3Cpath d='m4 6 4 4 4-4'/%3E%3C/svg%3E");
+    background-position: right 0.6rem center;
+    background-repeat: no-repeat;
+    background-size: 1rem;
   }
 
   .bm-label {
-    @apply mb-1.5 block text-xs font-medium text-slate-600;
+    @apply mb-1 block text-[13px] font-medium text-ink-700;
+  }
+
+  .bm-field-error {
+    @apply mt-1 text-xs text-bad-600;
+  }
+
+  .bm-btn-primary,
+  .bm-btn-secondary,
+  .bm-btn-danger {
+    @apply inline-flex h-9 items-center justify-center gap-2 whitespace-nowrap rounded-md px-3.5 text-sm font-medium transition-colors disabled:cursor-not-allowed disabled:opacity-50;
   }
 
   .bm-btn-primary {
-    @apply inline-flex items-center justify-center gap-2 whitespace-nowrap rounded-xl bg-indigo-600 px-4 py-2 text-sm font-medium text-white transition hover:bg-indigo-700 focus:outline-none focus-visible:ring-4 focus-visible:ring-indigo-500/25 active:translate-y-px disabled:cursor-not-allowed disabled:opacity-50;
-    box-shadow: 0 1px 2px rgb(49 46 129 / 0.25), inset 0 1px 0 rgb(255 255 255 / 0.12);
+    @apply bg-brand-600 text-white enabled:hover:bg-brand-700;
+  }
+
+  a.bm-btn-primary:hover {
+    @apply bg-brand-700;
   }
 
   .bm-btn-secondary {
-    @apply inline-flex items-center justify-center gap-2 whitespace-nowrap rounded-xl border border-slate-300/80 bg-white px-3.5 py-2 text-sm font-medium text-slate-700 shadow-sm shadow-slate-900/[0.03] transition hover:border-slate-400/80 hover:bg-slate-50 focus:outline-none focus-visible:ring-4 focus-visible:ring-indigo-500/15 active:translate-y-px disabled:cursor-not-allowed disabled:opacity-50;
+    @apply border border-ink-300 bg-white text-ink-800 enabled:hover:border-ink-400 enabled:hover:bg-ink-50;
   }
 
   .bm-btn-danger {
-    @apply inline-flex items-center justify-center gap-2 whitespace-nowrap rounded-xl bg-rose-600 px-3.5 py-2 text-sm font-medium text-white shadow-sm transition hover:bg-rose-700 focus:outline-none focus-visible:ring-4 focus-visible:ring-rose-500/25 active:translate-y-px disabled:cursor-not-allowed disabled:opacity-50;
+    @apply bg-bad-600 text-white enabled:hover:bg-bad-700;
+  }
+
+  /* Thao tác trong hàng bảng: chữ thuần để cột không rối */
+  .bm-row-action {
+    @apply whitespace-nowrap rounded px-2 py-1 text-[13px] font-medium text-brand-600 hover:bg-brand-50 hover:text-brand-700;
+  }
+
+  .bm-row-action-danger {
+    @apply whitespace-nowrap rounded px-2 py-1 text-[13px] font-medium text-bad-600 hover:bg-bad-50 hover:text-bad-700;
+  }
+
+  .bm-link {
+    @apply font-medium text-brand-600 underline-offset-2 hover:underline;
+  }
+
+  .bm-note {
+    @apply rounded-md bg-ink-50 px-3 py-2.5 text-[13px] leading-relaxed text-ink-600;
   }
 
   .bm-th {
-    @apply whitespace-nowrap border-b border-slate-200/80 bg-slate-50/70 px-4 py-2.5 text-left text-[11px] font-semibold uppercase tracking-[0.06em] text-slate-500;
+    @apply whitespace-nowrap border-b border-ink-300 px-4 py-2.5 text-left text-[13px] font-medium text-ink-500;
   }
 
   .bm-td {
-    @apply border-b border-slate-100 px-4 py-3 text-sm text-slate-700 max-md:whitespace-nowrap;
+    @apply border-b border-ink-100 px-4 py-2.5 text-sm text-ink-700 max-md:whitespace-nowrap;
   }
 
-  /* Hàng bảng sáng nhẹ khi rê chuột */
-  tbody tr:has(> .bm-td) {
-    @apply transition-colors hover:bg-slate-50/80;
+  tbody tr:has(> .bm-td):hover {
+    @apply bg-ink-50/70;
   }
 
   tbody tr:last-child > .bm-td {

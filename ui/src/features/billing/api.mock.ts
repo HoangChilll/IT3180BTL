@@ -162,8 +162,15 @@ export const billingMock: typeof billingLive = {
     let createdCount = 0;
     let skippedCount = 0;
     const occupiedApts = mockDb.apartments.filter((a) => a.status === 'OCCUPIED');
-    const serviceRate = mockDb.feeRates.find((r) => r.category === 'SERVICE')?.unitPrice ?? 8500;
-    const mgmtRate = mockDb.feeRates.find((r) => r.category === 'MANAGEMENT')?.unitPrice ?? 7500;
+    // Đơn giá có hiệu lực gần nhất tính đến ngày đầu kỳ, không lấy đơn giá của tương lai
+    const rateOf = (category: RateRow['category']) =>
+      mockDb.feeRates
+        .filter((r) => r.category === category && r.effectiveDate <= `${payload.period}-01`)
+        .sort((a, b) => b.effectiveDate.localeCompare(a.effectiveDate))[0];
+    const rates = { SERVICE: rateOf('SERVICE'), MANAGEMENT: rateOf('MANAGEMENT') };
+    if (!rates.SERVICE || !rates.MANAGEMENT) {
+      throw new AppApiError(400, 'RATE_NOT_FOUND', 'Kỳ này chưa có đơn giá phí dịch vụ hoặc phí quản lý.');
+    }
 
     for (const apt of occupiedApts) {
       for (const feeType of ['SERVICE', 'MANAGEMENT'] as const) {
@@ -176,7 +183,7 @@ export const billingMock: typeof billingLive = {
         if (exists) {
           skippedCount++;
         } else {
-          const unitPrice = feeType === 'SERVICE' ? serviceRate : mgmtRate;
+          const { id: rateId, unitPrice } = rates[feeType]!;
           const amount = Math.round(apt.area * unitPrice);
           mockDb.invoices.unshift({
             id: ++mockDb.nextId,
@@ -195,7 +202,7 @@ export const billingMock: typeof billingLive = {
             lines: [
               {
                 id: ++mockDb.nextId,
-                rateId: feeType === 'SERVICE' ? 701 : 702,
+                rateId,
                 description: `${feeType === 'SERVICE' ? 'Phí dịch vụ chung cư' : 'Phí quản lý vận hành'} (${apt.area} m²)`,
                 quantity: apt.area,
                 unitLabel: 'm²',

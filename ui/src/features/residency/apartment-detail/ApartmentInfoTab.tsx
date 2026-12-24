@@ -1,8 +1,8 @@
 import React, { useEffect, useState } from 'react';
 import { useMutation } from '@tanstack/react-query';
-import { Save } from 'lucide-react';
 import { residencyApi } from '@/features/residency/api';
 import type { ApartmentDetail, ApartmentStatus, ApartmentType } from '@/features/residency/types';
+import { Field } from '@/components/ui/Field';
 import { toast } from '@/lib/toast';
 import { useRefreshHousehold } from './useRefreshHousehold';
 
@@ -33,7 +33,7 @@ export const ApartmentInfoTab: React.FC<ApartmentInfoTabProps> = ({ apartment, m
   const updateAptMutation = useMutation({
     mutationFn: () =>
       residencyApi.updateApartment(apartment.id, {
-        code: editCode,
+        code: editCode.trim(),
         floor: editFloor,
         area: editArea,
         apartmentType: editType,
@@ -48,15 +48,13 @@ export const ApartmentInfoTab: React.FC<ApartmentInfoTabProps> = ({ apartment, m
 
   return (
     <div className="bm-card p-6 max-w-3xl space-y-4">
-      <h2 className="text-sm font-semibold text-slate-900">Hồ sơ căn hộ</h2>
+      <h2 className="bm-section-title">Hồ sơ căn hộ</h2>
       <fieldset disabled={!mayManage} className="space-y-4">
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-          <div>
-            <label className="bm-label">Mã căn hộ</label>
+          <Field label="Mã căn hộ">
             <input value={editCode} onChange={(e) => setEditCode(e.target.value)} className="bm-input" />
-          </div>
-          <div>
-            <label className="bm-label">Tầng (1–30)</label>
+          </Field>
+          <Field label="Tầng (1–30)">
             <input
               type="number"
               min={1}
@@ -65,9 +63,8 @@ export const ApartmentInfoTab: React.FC<ApartmentInfoTabProps> = ({ apartment, m
               onChange={(e) => setEditFloor(Number(e.target.value))}
               className="bm-input"
             />
-          </div>
-          <div>
-            <label className="bm-label">Diện tích (m²)</label>
+          </Field>
+          <Field label="Diện tích (m²)">
             <input
               type="number"
               step="0.1"
@@ -77,12 +74,11 @@ export const ApartmentInfoTab: React.FC<ApartmentInfoTabProps> = ({ apartment, m
               onChange={(e) => setEditArea(Number(e.target.value))}
               className="bm-input"
             />
-            <p className="text-[11px] text-slate-400 mt-1">
-              Lưu ý: Diện tích trên các hóa đơn đã lập trước đó vẫn giữ nguyên.
+            <p className="text-xs text-ink-500 mt-1">
+              Hóa đơn đã lập vẫn giữ diện tích cũ.
             </p>
-          </div>
-          <div>
-            <label className="bm-label">Loại căn hộ</label>
+          </Field>
+          <Field label="Loại căn hộ">
             <select
               value={editType}
               onChange={(e) => setEditType(e.target.value as ApartmentType)}
@@ -93,9 +89,8 @@ export const ApartmentInfoTab: React.FC<ApartmentInfoTabProps> = ({ apartment, m
               <option value="3PN">3PN</option>
               <option value="Penthouse">Penthouse</option>
             </select>
-          </div>
-          <div>
-            <label className="bm-label">Trạng thái sử dụng</label>
+          </Field>
+          <Field label="Trạng thái sử dụng">
             <select
               value={editStatus}
               onChange={(e) => setEditStatus(e.target.value as ApartmentStatus)}
@@ -104,28 +99,26 @@ export const ApartmentInfoTab: React.FC<ApartmentInfoTabProps> = ({ apartment, m
               <option value="OCCUPIED">Đang ở</option>
               <option value="VACANT">Đang trống</option>
             </select>
-          </div>
+          </Field>
         </div>
-        <div>
-          <label className="bm-label">Ghi chú</label>
+        <Field label="Ghi chú">
           <textarea
             rows={3}
             value={editNotes}
             onChange={(e) => setEditNotes(e.target.value)}
             className="bm-input"
           />
-        </div>
+        </Field>
       </fieldset>
       {mayManage && (
         <div className="pt-2">
           <button
             type="button"
-            disabled={updateAptMutation.isPending}
+            disabled={updateAptMutation.isPending || !editCode.trim() || editFloor < 1 || editFloor > 30 || editArea < 30 || editArea > 250}
             onClick={() => updateAptMutation.mutate()}
             className="bm-btn-primary"
           >
-            <Save className="h-4 w-4" />
-            {updateAptMutation.isPending ? 'Đang lưu...' : 'Lưu cập nhật hồ sơ'}
+            {updateAptMutation.isPending ? 'Đang lưu...' : 'Lưu hồ sơ'}
           </button>
         </div>
       )}

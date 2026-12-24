@@ -43,7 +43,6 @@ export const PdfPreviewModal: React.FC<PdfPreviewModalProps> = ({
       open={open}
       onClose={onClose}
       title={title}
-      subtitle="Xem trước & in / in lại biên nhận độc lập (lỗi in không hủy giao dịch đã lưu)"
       size="xl"
       footer={
         <>
@@ -57,11 +56,11 @@ export const PdfPreviewModal: React.FC<PdfPreviewModalProps> = ({
             className="bm-btn-secondary"
           >
             <Download className="h-4 w-4" />
-            Tải xuống PDF
+            Tải xuống
           </button>
           <button type="button" disabled={!url} onClick={handlePrint} className="bm-btn-primary">
             <Printer className="h-4 w-4" />
-            Mở tab in
+            Mở để in
           </button>
         </>
       }
@@ -70,11 +69,11 @@ export const PdfPreviewModal: React.FC<PdfPreviewModalProps> = ({
         <iframe
           src={url}
           title={title}
-          className="w-full h-[65vh] rounded-lg border border-slate-200 bg-slate-100"
+          className="w-full h-[65vh] rounded border border-ink-200 bg-ink-100"
         />
       ) : (
-        <div className="flex items-center justify-center h-64 text-slate-400">
-          Đang tải tài liệu PDF...
+        <div className="flex items-center justify-center h-64 text-ink-500">
+          Đang tải tài liệu
         </div>
       )}
     </Modal>

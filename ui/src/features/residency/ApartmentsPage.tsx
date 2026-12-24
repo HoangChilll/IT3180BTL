@@ -1,10 +1,10 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { Link } from 'react-router-dom';
+import { Link, useSearchParams } from 'react-router-dom';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
-import { Building2, ChevronRight, Plus, Search, Users } from 'lucide-react';
+import { Plus, Search } from 'lucide-react';
 import { useRole } from '@/features/staff/RoleContext';
 import { canManageResidency } from '@/lib/permissions';
 import { residencyApi } from '@/features/residency/api';
@@ -14,6 +14,8 @@ import { formatArea } from '@/lib/format';
 import { Badge } from '@/components/ui/Badge';
 import { Modal } from '@/components/ui/Modal';
 import { Pagination } from '@/components/ui/Pagination';
+import { Field } from '@/components/ui/Field';
+import { TableStatus } from '@/components/ui/TableStatus';
 import { toast } from '@/lib/toast';
 
 const createApartmentSchema = z.object({
@@ -30,7 +32,9 @@ type CreateApartmentForm = z.infer<typeof createApartmentSchema>;
 export const ApartmentsPage: React.FC = () => {
   const qc = useQueryClient();
   const { role } = useRole();
-  const [code, setCode] = useState('');
+  const [searchParams] = useSearchParams();
+  const codeFromUrl = searchParams.get('code') ?? '';
+  const [code, setCode] = useState(codeFromUrl);
   const [floor, setFloor] = useState('');
   const [apartmentType, setApartmentType] = useState<ApartmentType | ''>('');
   const [status, setStatus] = useState<ApartmentStatus | ''>('');
@@ -38,7 +42,7 @@ export const ApartmentsPage: React.FC = () => {
   const [size, setSize] = useState(20);
   const [createOpen, setCreateOpen] = useState(false);
 
-  const { data: apartmentsPage, isLoading } = useQuery({
+  const { data: apartmentsPage, isLoading, isError, refetch } = useQuery({
     queryKey: ['apartments', { code, floor, apartmentType, status, page, size }],
     queryFn: () =>
       residencyApi.getApartments({
@@ -50,6 +54,13 @@ export const ApartmentsPage: React.FC = () => {
         size,
       }),
   });
+
+  // Ô tìm trên thanh đầu trang dẫn tới đây kèm mã khi có nhiều căn khớp
+  useEffect(() => {
+    if (!codeFromUrl) return;
+    setCode(codeFromUrl);
+    setPage(0);
+  }, [codeFromUrl]);
 
   const form = useForm<CreateApartmentForm>({
     resolver: zodResolver(createApartmentSchema),
@@ -70,23 +81,23 @@ export const ApartmentsPage: React.FC = () => {
     <div className="space-y-5">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
-          <h1 className="bm-page-title">Quản lý Căn hộ</h1>
+          <h1 className="bm-page-title">Căn hộ</h1>
           <p className="bm-page-subtitle">
-            Danh sách căn hộ toàn tòa nhà, sổ hộ khẩu và người đại diện thanh toán
+            Mở một căn để xem hồ sơ, sổ hộ khẩu và người đại diện thanh toán.
           </p>
         </div>
         {canManageResidency(role) && (
           <button type="button" onClick={() => setCreateOpen(true)} className="bm-btn-primary">
             <Plus className="h-4 w-4" />
-            Thêm căn hộ mới
+            Thêm căn hộ
           </button>
         )}
       </div>
 
       {/* Filters */}
-      <div className="bm-card p-4 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3">
+      <div className="bm-filters sm:grid-cols-2 lg:grid-cols-5 gap-3">
         <div className="relative lg:col-span-2">
-          <Search className="h-4 w-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
+          <Search className="h-4 w-4 text-ink-500 absolute left-3 top-1/2 -translate-y-1/2" />
           <input
             value={code}
             onChange={(e) => {
@@ -118,9 +129,9 @@ export const ApartmentsPage: React.FC = () => {
           className="bm-select"
         >
           <option value="">Tất cả loại căn</option>
-          <option value="1PN">1PN · 1 Phòng ngủ</option>
-          <option value="2PN">2PN · 2 Phòng ngủ</option>
-          <option value="3PN">3PN · 3 Phòng ngủ</option>
+          <option value="1PN">1 phòng ngủ</option>
+          <option value="2PN">2 phòng ngủ</option>
+          <option value="3PN">3 phòng ngủ</option>
           <option value="Penthouse">Penthouse</option>
         </select>
         <select
@@ -148,33 +159,18 @@ export const ApartmentsPage: React.FC = () => {
                 <th className="bm-th">Loại căn</th>
                 <th className="bm-th text-right">Diện tích</th>
                 <th className="bm-th">Người đại diện</th>
-                <th className="bm-th text-center">Nhân khẩu</th>
+                <th className="bm-th text-right">Nhân khẩu</th>
                 <th className="bm-th">Trạng thái</th>
-                <th className="bm-th text-right">Chi tiết</th>
               </tr>
             </thead>
             <tbody>
-              {isLoading ? (
-                <tr>
-                  <td colSpan={8} className="bm-td text-center py-8 text-slate-400">
-                    Đang tải danh sách căn hộ...
-                  </td>
-                </tr>
-              ) : !apartmentsPage?.items.length ? (
-                <tr>
-                  <td colSpan={8} className="bm-td text-center py-8 text-slate-400">
-                    Không tìm thấy căn hộ nào.
-                  </td>
-                </tr>
+              {!apartmentsPage?.items.length ? (
+                <TableStatus colSpan={7} loading={isLoading} error={isError} empty="Không tìm thấy căn hộ nào." onRetry={refetch} />
               ) : (
                 apartmentsPage.items.map((apt) => (
-                  <tr key={apt.id} className="hover:bg-slate-50/70">
+                  <tr key={apt.id}>
                     <td className="bm-td">
-                      <Link
-                        to={`/residency/apartments/${apt.id}`}
-                        className="inline-flex items-center gap-2 font-semibold text-indigo-800 hover:underline"
-                      >
-                        <Building2 className="h-4 w-4 text-indigo-500" />
+                      <Link to={`/residency/apartments/${apt.id}`} className="bm-link font-semibold">
                         {apt.code}
                       </Link>
                     </td>
@@ -182,25 +178,11 @@ export const ApartmentsPage: React.FC = () => {
                     <td className="bm-td">{APARTMENT_TYPE_LABELS[apt.apartmentType]}</td>
                     <td className="bm-td text-right tabular-nums font-medium">{formatArea(apt.area)}</td>
                     <td className="bm-td">
-                      {apt.representativeName ?? <span className="text-slate-400 italic">Chưa có</span>}
+                      {apt.representativeName ?? <span className="text-ink-400">Chưa có</span>}
                     </td>
-                    <td className="bm-td text-center">
-                      <span className="inline-flex items-center gap-1 rounded-md bg-slate-100 px-2 py-0.5 text-xs font-medium text-slate-700 tabular-nums">
-                        <Users className="h-3 w-3 text-slate-500" />
-                        {apt.residentCount}
-                      </span>
-                    </td>
+                    <td className="bm-td text-right tabular-nums">{apt.residentCount}</td>
                     <td className="bm-td">
                       <Badge meta={APARTMENT_STATUS_LABELS[apt.status]} />
-                    </td>
-                    <td className="bm-td text-right">
-                      <Link
-                        to={`/residency/apartments/${apt.id}`}
-                        className="inline-flex items-center gap-1 text-xs font-semibold text-indigo-700 hover:text-indigo-900"
-                      >
-                        Mở hồ sơ
-                        <ChevronRight className="h-4 w-4" />
-                      </Link>
                     </td>
                   </tr>
                 ))
@@ -228,7 +210,7 @@ export const ApartmentsPage: React.FC = () => {
         open={createOpen}
         onClose={() => setCreateOpen(false)}
         title="Thêm căn hộ mới"
-        subtitle="Tầng từ 1 đến 30, diện tích từ 30 đến 250 m². Mặc định trạng thái VACANT."
+        subtitle="Tầng từ 1 đến 30, diện tích từ 30 đến 250 m²."
         footer={
           <>
             <button type="button" onClick={() => setCreateOpen(false)} className="bm-btn-secondary">
@@ -251,50 +233,44 @@ export const ApartmentsPage: React.FC = () => {
           className="space-y-3.5"
         >
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
-            <div>
-              <label className="bm-label">Mã căn hộ *</label>
+            <Field label="Mã căn hộ *">
               <input {...form.register('code')} className="bm-input" placeholder="A-1402" />
               {form.formState.errors.code && (
-                <p className="text-xs text-rose-600 mt-1">{form.formState.errors.code.message}</p>
+                <p className="bm-field-error">{form.formState.errors.code.message}</p>
               )}
-            </div>
-            <div>
-              <label className="bm-label">Tầng (1–30) *</label>
+            </Field>
+            <Field label="Tầng (1–30) *">
               <input type="number" {...form.register('floor')} className="bm-input" />
               {form.formState.errors.floor && (
-                <p className="text-xs text-rose-600 mt-1">{form.formState.errors.floor.message}</p>
+                <p className="bm-field-error">{form.formState.errors.floor.message}</p>
               )}
-            </div>
+            </Field>
           </div>
           <div className="grid grid-cols-1 sm:grid-cols-3 gap-3.5">
-            <div>
-              <label className="bm-label">Diện tích (m²) *</label>
+            <Field label="Diện tích (m²) *">
               <input type="number" step="0.1" {...form.register('area')} className="bm-input" />
               {form.formState.errors.area && (
-                <p className="text-xs text-rose-600 mt-1">{form.formState.errors.area.message}</p>
+                <p className="bm-field-error">{form.formState.errors.area.message}</p>
               )}
-            </div>
-            <div>
-              <label className="bm-label">Loại căn *</label>
+            </Field>
+            <Field label="Loại căn *">
               <select {...form.register('apartmentType')} className="bm-select">
                 <option value="1PN">1PN</option>
                 <option value="2PN">2PN</option>
                 <option value="3PN">3PN</option>
                 <option value="Penthouse">Penthouse</option>
               </select>
-            </div>
-            <div>
-              <label className="bm-label">Trạng thái</label>
+            </Field>
+            <Field label="Trạng thái">
               <select {...form.register('status')} className="bm-select">
                 <option value="VACANT">Đang trống</option>
                 <option value="OCCUPIED">Đang ở</option>
               </select>
-            </div>
+            </Field>
           </div>
-          <div>
-            <label className="bm-label">Ghi chú</label>
+          <Field label="Ghi chú">
             <textarea rows={2} {...form.register('notes')} className="bm-input" />
-          </div>
+          </Field>
         </form>
       </Modal>
     </div>

@@ -40,12 +40,13 @@ export function formatDateTime(value: ISODateTime | null | undefined): string {
 }
 
 /**
- * Định dạng kỳ YearMonth: "2026-12" -> "Tháng 12/2026"
+ * Định dạng kỳ YearMonth: "2026-12" -> "12/2026", "2026-Q4" -> "Quý 4/2026"
  */
 export function formatPeriod(period: YearMonth | null | undefined): string {
   if (!period) return '—';
   const [y, m] = period.split('-');
   if (!y || !m) return period;
+  if (m.startsWith('Q')) return `Quý ${m.slice(1)}/${y}`;
   return `${m}/${y}`;
 }
 
@@ -108,6 +109,8 @@ export function generateUUIDv4(): string {
  * Tải file từ Blob xuống máy người dùng
  */
 export function triggerBlobDownload(blob: Blob, filename: string): void {
+  // Dữ liệu mẫu xuất CSV; giữ đuôi .xlsx thì Excel từ chối mở
+  if (blob.type.startsWith('text/csv')) filename = filename.replace(/\.xlsx$/, '.csv');
   const url = URL.createObjectURL(blob);
   const a = document.createElement('a');
   a.href = url;

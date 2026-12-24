@@ -8,7 +8,7 @@ Kiểm tra bốn vai trò của ban quản trị từ lúc đăng nhập đến 
 | --- | --- | --- | --- |
 | 1. Backend | [BE-01–11](backend-test-cases.md) · khởi động, xác thực, nghiệp vụ, hợp đồng API và xuất tệp | JDK 21, Maven Wrapper, Docker chạy được MySQL 8.4 qua Testcontainers | Kết quả Surefire theo lớp và từng ca |
 | 2. UI Mock | [UI-01–07 và UI-16–22](ui-test-cases.md) · đăng nhập, nhập liệu, bố cục, quyền và tra cứu | Build UI thành công, Edge mở phiên mới, nguồn “Dữ liệu mẫu (Mock)” | Log trình duyệt và ảnh giao diện |
-| 3. Tích hợp | [UI-08–15](ui-test-cases.md) · trình duyệt → Spring Boot → MySQL | API health trả `UP`, nguồn “Backend API thật”, cơ sở dữ liệu thử riêng | Mã HTTP, số phiếu, ảnh trước và sau thu, kết quả SQL |
+| 3. Tích hợp | [UI-08–15](ui-test-cases.md) · trình duyệt → Spring Boot → MySQL | API health trả `UP`, nguồn “Dữ liệu máy chủ”, cơ sở dữ liệu thử riêng | Mã HTTP, số phiếu, ảnh trước và sau thu, kết quả SQL |
 
 Chạy đợt 1 khi sửa backend, đợt 2 khi sửa UI và cả ba đợt khi thay đổi quyền, phiên hoặc nghiệp vụ thu tiền. Xem [cách chạy lại](evidence.md).
 
