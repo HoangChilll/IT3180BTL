@@ -56,3 +56,15 @@ Các sơ đồ được lưu dưới dạng ảnh **SVG**, có thể mở trực
 ## Lưu ý về yêu cầu
 
 Thiết kế đang cho kế toán cấu hình giá theo US-08 và hỗ trợ nộp phí một phần theo US-12. Hai điểm này khác với SRS §4.1 và UC004, nên cần chốt trước khi viết phần xử lý. Tài khoản sai mật khẩu 5 lần sẽ bị khóa tạm 15 phút; việc công khai tên người đóng góp cần có sự đồng ý.
+
+## Kiểm thử phần mềm BlueMoon
+
+| Tài liệu | Nội dung |
+| --- | --- |
+| [Test Plan](testing/test-plan.md) | Môi trường, dữ liệu và thứ tự kiểm thử |
+| [UI Test Cases](testing/ui-test-cases.md) | Đăng nhập, phân quyền, cư dân và luồng thu tiền qua API |
+| [Backend Test Cases](testing/backend-test-cases.md) | Kiểm tra tầng web, nghiệp vụ, phân quyền, MySQL và xuất tệp |
+| [Test Execution Report](testing/test-execution-report.md) | Kết quả theo nhóm và đối chiếu giao dịch QA01 |
+| [Bug Report](testing/bug-report.md) | Biểu mẫu ghi nhận và xác minh lỗi UI, API và dữ liệu |
+| [Evidence](testing/evidence.md) | Ảnh, log, truy vấn đối soát và cách chạy lại |
+| [Regression Checklist](testing/regression-checklist.md) | Các bước kiểm tra lại sau thay đổi |

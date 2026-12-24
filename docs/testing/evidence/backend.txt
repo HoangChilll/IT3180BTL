@@ -1,0 +1,16 @@
+[INFO] --- surefire:3.6.1:test (default-test) @ backend ---
+[INFO] Tests run: 1, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 18.82 s -- in congnghephanmem.backend.BackendApplicationTests
+[INFO] Tests run: 13, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 1.786 s -- in congnghephanmem.backend.billing.BillingControllerTests
+[INFO] Tests run: 5, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 4.184 s -- in congnghephanmem.backend.collection.CollectionsReportsApiTests
+[INFO] Tests run: 6, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.736 s -- in congnghephanmem.backend.collection.ReceiptControllerTests
+[INFO] Tests run: 2, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.267 s -- in congnghephanmem.backend.common.export.PdfExporterTests
+[INFO] Tests run: 4, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.421 s -- in congnghephanmem.backend.common.RequestValidationTests
+[INFO] Tests run: 4, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.644 s -- in congnghephanmem.backend.report.ReportControllerTests
+[INFO] Tests run: 27, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 2.071 s -- in congnghephanmem.backend.residency.ResidencyApiTests
+[INFO] Tests run: 56, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.988 s -- in congnghephanmem.backend.security.ApiPermissionTests
+[INFO] Tests run: 6, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.319 s -- in congnghephanmem.backend.staff.AdminUserApiTests
+[INFO] Tests run: 12, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 2.918 s -- in congnghephanmem.backend.staff.AuthApiTests
+[INFO] Tests run: 136, Failures: 0, Errors: 0, Skipped: 0
+[INFO] BUILD SUCCESS
+[INFO] Total time:  41.478 s
+[INFO] Finished at: 2026-12-24T17:06:43+07:00
