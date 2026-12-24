@@ -1,11 +1,13 @@
 # Báo cáo thực thi kiểm thử BlueMoon · 24/12/2026
 
-| Nhóm kiểm thử | Số ca đạt | Bằng chứng |
-| --- | ---: | --- |
-| Backend · 11 lớp JUnit | 136 | [Maven Surefire](evidence/backend.txt) |
-| Giao diện với dữ liệu mẫu | 13 | [Log Edge](evidence/run.txt) |
-| Giao diện kết nối Spring Boot và MySQL | 8 | [Log Live API](evidence/live.txt) |
-| **Tổng số ca đạt** | **157** | [Ảnh và dữ liệu đối chiếu](evidence.md) |
+| Nhóm kiểm thử | Đạt | Không đạt | Bằng chứng |
+| --- | ---: | ---: | --- |
+| Backend · 11 lớp JUnit | 136 | 0 | [Maven Surefire](evidence/backend.txt) |
+| Giao diện với dữ liệu mẫu | 13 | 1 | [Log Edge](evidence/run.txt) |
+| Giao diện kết nối Spring Boot và MySQL | 8 | 0 | [Log Live API](evidence/live.txt) |
+| **Tổng cộng 158 ca** | **157** | **1** | [Ảnh và dữ liệu đối chiếu](evidence.md) |
+
+Ca duy nhất không đạt là UI-06. Xem [BUG-01](bug-report.md#bug-01) để tái hiện lỗi. Các lỗi đã sửa trong [nhật ký lỗi](bug-report.md) được thống kê riêng theo lịch sử commit.
 
 ## Kết quả backend
 
@@ -34,6 +36,7 @@ Maven hoàn tất trong 41,478 giây. Xem [từng phương thức và bộ tham 
 | UI-03 | Pass | Ô mật khẩu trống nhận con trỏ và báo thiếu dữ liệu |
 | UI-04 | Pass | Ký tự trong [ô mật khẩu](evidence/04.png) được che |
 | UI-05 | Pass | Trang rộng 390 px, nút đăng nhập nằm trong [khung 390 × 844](evidence/05.png) |
+| UI-06 | Fail | Bấm nhãn “Tên đăng nhập” khi đang ở ô mật khẩu. [Log Edge](evidence/run.txt#L7) ghi phần tử nhận focus là `BODY`, [ảnh sau thao tác](evidence/06.png) |
 | UI-07 | Pass | ADMIN vào [Bảng điều khiển](evidence/07.png) |
 | UI-08 | Pass | ADMIN xem được [9 tài khoản cán bộ](evidence/08.png) |
 | UI-09 | Pass | Sau đăng xuất, trang cán bộ đưa về đăng nhập và API kiểm tra phiên trả 401 |
