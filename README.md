@@ -404,7 +404,7 @@ cd backend
 DB_URL=jdbc:mysql://127.0.0.1:33061/bluemoon_design DB_USERNAME=root DB_PASSWORD=test ./mvnw test
 ```
 
-Với giao diện, `npm run build` kiểm tra kiểu dữ liệu và biến thừa. Ngoài ra có hai kịch bản chạy trên trình duyệt thật bằng `playwright-core` và Microsoft Edge:
+Với giao diện, `npm run build` kiểm tra kiểu dữ liệu và biến thừa. Ngoài ra có hai kịch bản chạy trên trình duyệt thật bằng `playwright-core` và Microsoft Edge (hoặc Chrome, Chromium qua biến `BROWSER_PATH`):
 
 | Kịch bản | Kiểm tra | Cần có |
 | --- | --- | --- |
