@@ -8,7 +8,10 @@ import { formatDate, todayISO, triggerBlobDownload } from '@/lib/format';
 import { Badge } from '@/components/ui/Badge';
 import { Pagination } from '@/components/ui/Pagination';
 import { ApartmentSelect } from '@/features/residency/ApartmentSelect';
+import { Field } from '@/components/ui/Field';
+import { TableStatus } from '@/components/ui/TableStatus';
 import { toast } from '@/lib/toast';
+import { runReported } from '@/lib/withMock';
 
 export const ResidencyRosterPage: React.FC = () => {
   const [apartmentId, setApartmentId] = useState('');
@@ -18,13 +21,13 @@ export const ResidencyRosterPage: React.FC = () => {
   const [size, setSize] = useState(20);
   const [exporting, setExporting] = useState(false);
 
-  const { data: roster, isLoading } = useQuery({
+  const { data: roster, isLoading, isError, refetch } = useQuery({
     queryKey: ['residency-roster', { apartmentId, residencyStatus, asOf, page, size }],
     queryFn: () =>
       residencyApi.getResidencyRoster({
         apartmentId: apartmentId ? Number(apartmentId) : undefined,
         residencyStatus: residencyStatus || undefined,
-        asOf,
+        asOf: asOf || undefined,
         page,
         size,
       }),
@@ -32,17 +35,16 @@ export const ResidencyRosterPage: React.FC = () => {
 
   const handleExportXlsx = async () => {
     setExporting(true);
-    try {
+    await runReported(async () => {
       const blob = await residencyApi.exportResidencyRosterXlsx({
         apartmentId: apartmentId ? Number(apartmentId) : undefined,
         residencyStatus: residencyStatus || undefined,
-        asOf,
+        asOf: asOf || undefined,
       });
-      triggerBlobDownload(blob, `bao-cao-nhan-khau-${asOf}.xlsx`);
-      toast.success('Xuất Excel thành công', `Đã tải tệp bao-cao-nhan-khau-${asOf}.xlsx`);
-    } finally {
-      setExporting(false);
-    }
+      triggerBlobDownload(blob, `bao-cao-nhan-khau-${asOf || todayISO()}.xlsx`);
+      toast.success('Đã xuất báo cáo nhân khẩu');
+    });
+    setExporting(false);
   };
 
   return (
@@ -51,7 +53,7 @@ export const ResidencyRosterPage: React.FC = () => {
         <div>
           <h1 className="bm-page-title">Báo cáo nhân khẩu</h1>
           <p className="bm-page-subtitle">
-            Danh sách nhân khẩu kèm biến động cư trú liên quan tại ngày chốt, hỗ trợ xuất Excel (.xlsx)
+            Nhân khẩu của tòa nhà tại một ngày chốt, kèm các biến động cư trú đến ngày đó.
           </p>
         </div>
         <button
@@ -61,14 +63,13 @@ export const ResidencyRosterPage: React.FC = () => {
           className="bm-btn-primary"
         >
           <Download className="h-4 w-4" />
-          {exporting ? 'Đang xuất...' : 'Xuất Excel (.xlsx)'}
+          {exporting ? 'Đang xuất' : 'Xuất Excel'}
         </button>
       </div>
 
       {/* Filters */}
-      <div className="bm-card p-4 grid grid-cols-1 sm:grid-cols-3 gap-3">
-        <div>
-          <label className="bm-label">Căn hộ</label>
+      <div className="bm-filters sm:grid-cols-3 gap-3">
+        <Field label="Căn hộ">
           <ApartmentSelect
           value={apartmentId}
           onChange={(id) => {
@@ -77,9 +78,8 @@ export const ResidencyRosterPage: React.FC = () => {
           }}
           placeholder="Tất cả căn hộ"
         />
-        </div>
-        <div>
-          <label className="bm-label">Trạng thái cư trú</label>
+        </Field>
+        <Field label="Trạng thái cư trú">
           <select
             value={residencyStatus}
             onChange={(e) => {
@@ -94,9 +94,8 @@ export const ResidencyRosterPage: React.FC = () => {
             <option value="ABSENT">Tạm vắng</option>
             <option value="MOVED_OUT">Đã chuyển đi</option>
           </select>
-        </div>
-        <div>
-          <label className="bm-label">Ngày chốt báo cáo</label>
+        </Field>
+        <Field label="Ngày chốt báo cáo">
           <input
             type="date"
             value={asOf}
@@ -106,7 +105,7 @@ export const ResidencyRosterPage: React.FC = () => {
             }}
             className="bm-input"
           />
-        </div>
+        </Field>
       </div>
 
       {/* Table reading nested roster.rows (Page<RosterRow>) */}
@@ -124,40 +123,30 @@ export const ResidencyRosterPage: React.FC = () => {
               </tr>
             </thead>
             <tbody>
-              {isLoading ? (
-                <tr>
-                  <td colSpan={6} className="bm-td text-center py-8 text-slate-400">
-                    Đang tổng hợp danh sách nhân khẩu...
-                  </td>
-                </tr>
-              ) : !roster?.rows.items.length ? (
-                <tr>
-                  <td colSpan={6} className="bm-td text-center py-8 text-slate-400">
-                    Không có dữ liệu nhân khẩu phù hợp.
-                  </td>
-                </tr>
+              {!roster?.rows.items.length ? (
+                <TableStatus colSpan={6} loading={isLoading} error={isError} empty="Không có dữ liệu nhân khẩu phù hợp." onRetry={refetch} />
               ) : (
                 roster.rows.items.map((row) => (
-                  <tr key={row.residentId} className="hover:bg-slate-50/70 align-top">
-                    <td className="bm-td font-semibold text-indigo-800">{row.apartmentCode}</td>
-                    <td className="bm-td font-medium text-slate-900">{row.fullName}</td>
-                    <td className="bm-td font-mono text-xs">{row.cccd}</td>
+                  <tr key={row.residentId} className="align-top">
+                    <td className="bm-td font-semibold text-ink-900">{row.apartmentCode}</td>
+                    <td className="bm-td font-medium text-ink-900">{row.fullName}</td>
+                    <td className="bm-td tabular-nums">{row.cccd}</td>
                     <td className="bm-td">{RELATIONSHIP_LABELS[row.relationship]}</td>
                     <td className="bm-td">
                       <Badge meta={RESIDENCY_STATUS_LABELS[row.residencyStatus]} />
                     </td>
                     <td className="bm-td">
                       {row.events.length === 0 ? (
-                        <span className="text-xs text-slate-400">Không có biến động</span>
+                        <span className="text-xs text-ink-500">Không có biến động</span>
                       ) : (
                         <ul className="space-y-1">
                           {row.events.map((ev) => (
                             <li key={ev.id} className="text-xs flex flex-wrap items-center gap-1.5">
                               <Badge meta={RESIDENCY_EVENT_LABELS[ev.eventType]} />
-                              <span className="text-slate-600 tabular-nums">
-                                {formatDate(ev.fromDate)} → {ev.toDate ? formatDate(ev.toDate) : 'Nay'}
+                              <span className="text-ink-600 tabular-nums">
+                                {formatDate(ev.fromDate)} đến {ev.toDate ? formatDate(ev.toDate) : 'nay'}
                               </span>
-                              <span className="text-slate-500 truncate max-w-[200px]">({ev.reason})</span>
+                              <span className="text-ink-500 truncate max-w-[200px]">({ev.reason})</span>
                             </li>
                           ))}
                         </ul>

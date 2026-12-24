@@ -1,247 +1,138 @@
-import React from 'react';
-import { NavLink } from 'react-router-dom';
-import {
-  Building2,
-  Car,
-  ChevronLeft,
-  ChevronRight,
-  ClipboardList,
-  CreditCard,
-  FileBarChart2,
-  FileSpreadsheet,
-  HeartHandshake,
-  LayoutDashboard,
-  Moon,
-  Receipt,
-  Repeat,
-  ShieldCheck,
-  Tag,
-  Users,
-  X,
-  Zap,
-} from 'lucide-react';
-import { canOpen, type PagePath } from '@/lib/permissions';
+import React, { useState } from 'react';
+import { NavLink, useNavigate } from 'react-router-dom';
+import { X } from 'lucide-react';
+import { Logo } from '@/components/ui/Logo';
+import { ChangePasswordModal } from '@/features/staff/ChangePasswordModal';
 import { useRole } from '@/features/staff/RoleContext';
-
-interface NavItem {
-  label: string;
-  to: PagePath;
-  icon: React.ComponentType<{ className?: string }>;
-}
+import { ROLE_LABELS } from '@/lib/labels';
+import { canOpen, type PagePath } from '@/lib/permissions';
 
 interface NavGroup {
-  title: string;
-  items: NavItem[];
+  title?: string;
+  items: { label: string; to: PagePath }[];
 }
 
 const NAV_GROUPS: NavGroup[] = [
+  { items: [{ label: 'Bảng điều khiển', to: '/' }] },
   {
-    title: 'Tổng quan',
+    title: 'Thu tiền',
     items: [
-      {
-        label: 'Bảng điều khiển',
-        to: '/',
-        icon: LayoutDashboard,
-      },
+      { label: 'Quầy thu tiền', to: '/collections/counter' },
+      { label: 'Phiếu thu', to: '/collections/receipts' },
+      { label: 'Báo cáo tài chính', to: '/reports' },
     ],
   },
   {
-    title: 'Quản trị & dân cư',
+    title: 'Phí và hóa đơn',
     items: [
-      {
-        label: 'Tài khoản cán bộ',
-        to: '/admin/staff',
-        icon: ShieldCheck,
-      },
-      {
-        label: 'Căn hộ',
-        to: '/residency/apartments',
-        icon: Building2,
-      },
-      {
-        label: 'Cư dân',
-        to: '/residency/residents',
-        icon: Users,
-      },
-      {
-        label: 'Biến động cư trú',
-        to: '/residency/events',
-        icon: Repeat,
-      },
-      {
-        label: 'Báo cáo nhân khẩu',
-        to: '/residency/roster',
-        icon: ClipboardList,
-      },
+      { label: 'Hóa đơn phí', to: '/billing/invoices' },
+      { label: 'Hóa đơn thu hộ', to: '/v2/utilities' },
+      { label: 'Đơn giá', to: '/billing/fee-rates' },
+      { label: 'Đợt đóng góp', to: '/billing/campaigns' },
+      { label: 'Xe gửi hầm', to: '/v2/vehicles' },
     ],
   },
   {
-    title: 'Phí, xe & thu hộ',
+    title: 'Căn hộ và cư dân',
     items: [
-      {
-        label: 'Đơn giá dịch vụ',
-        to: '/billing/fee-rates',
-        icon: Tag,
-      },
-      {
-        label: 'Đợt đóng góp',
-        to: '/billing/campaigns',
-        icon: HeartHandshake,
-      },
-      {
-        label: 'Hóa đơn & bảng kê',
-        to: '/billing/invoices',
-        icon: FileSpreadsheet,
-      },
-      {
-        label: 'Xe gửi hầm',
-        to: '/v2/vehicles',
-        icon: Car,
-      },
-      {
-        label: 'Hóa đơn thu hộ',
-        to: '/v2/utilities',
-        icon: Zap,
-      },
+      { label: 'Căn hộ', to: '/residency/apartments' },
+      { label: 'Cư dân', to: '/residency/residents' },
+      { label: 'Biến động cư trú', to: '/residency/events' },
+      { label: 'Báo cáo nhân khẩu', to: '/residency/roster' },
     ],
   },
-  {
-    title: 'Thu tiền & báo cáo',
-    items: [
-      {
-        label: 'Quầy thu tiền',
-        to: '/collections/counter',
-        icon: CreditCard,
-      },
-      {
-        label: 'Phiếu thu',
-        to: '/collections/receipts',
-        icon: Receipt,
-      },
-      {
-        label: 'Báo cáo tài chính',
-        to: '/reports',
-        icon: FileBarChart2,
-      },
-    ],
-  },
+  { title: 'Hệ thống', items: [{ label: 'Tài khoản cán bộ', to: '/admin/staff' }] },
 ];
 
 interface SidebarProps {
-  collapsed: boolean;
-  onToggle: () => void;
   mobileOpen: boolean;
   onCloseMobile: () => void;
 }
 
-export const Sidebar: React.FC<SidebarProps> = ({ collapsed, onToggle, mobileOpen, onCloseMobile }) => {
-  const { role, mockMode } = useRole();
-  // Trên điện thoại menu luôn hiện đầy đủ chữ; chỉ thu gọn trên màn hình lớn
-  const compact = collapsed && !mobileOpen;
+export const Sidebar: React.FC<SidebarProps> = ({ mobileOpen, onCloseMobile }) => {
+  const navigate = useNavigate();
+  const { role, currentStaffName, logout } = useRole();
+  const [passwordOpen, setPasswordOpen] = useState(false);
+
+  const handleLogout = async () => {
+    await logout();
+    navigate('/login');
+  };
 
   return (
     <>
       <div
-        className={`fixed inset-0 z-30 bg-slate-950/50 backdrop-blur-sm transition-opacity lg:hidden ${
+        className={`fixed inset-0 z-30 bg-brand-900/50 transition-opacity lg:hidden ${
           mobileOpen ? 'opacity-100' : 'pointer-events-none opacity-0'
         }`}
         onClick={onCloseMobile}
         aria-hidden="true"
       />
       <aside
-        className={`fixed inset-y-0 left-0 z-40 flex w-64 flex-col bm-sidebar text-slate-300 transition-[transform,width] duration-200 ${
-          mobileOpen ? 'translate-x-0' : '-translate-x-full'
-        } lg:translate-x-0 ${compact ? 'lg:w-[76px]' : 'lg:w-64'}`}
+        className={`fixed inset-y-0 left-0 z-40 flex w-60 flex-col border-r border-ink-200 bg-white transition-[transform,visibility] duration-200 lg:visible lg:translate-x-0 ${
+          mobileOpen ? 'visible translate-x-0' : 'invisible -translate-x-full'
+        }`}
         aria-label="Menu chính"
       >
-        <div className="flex h-16 items-center justify-between gap-2 px-4">
-          <div className="flex items-center gap-3 overflow-hidden">
-            <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-gradient-to-br from-indigo-400 to-violet-600 text-white shadow-lg shadow-indigo-950/50 ring-1 ring-white/20">
-              <Moon className="h-5 w-5" />
-            </div>
-            {!compact && (
-              <div className="min-w-0 leading-tight">
-                <div className="truncate text-[15px] font-semibold tracking-tight text-white">BlueMoon</div>
-                <div className="truncate text-[11px] text-slate-400">Quản trị chung cư</div>
-              </div>
-            )}
-          </div>
+        <div className="flex h-14 shrink-0 items-center gap-2.5 px-5">
+          <Logo className="h-7 w-7" />
+          <span className="text-base font-semibold text-ink-900 [font-stretch:112%]">BlueMoon</span>
           <button
             type="button"
-            onClick={mobileOpen ? onCloseMobile : onToggle}
-            className="rounded-lg p-1.5 text-slate-500 transition hover:bg-white/5 hover:text-white"
-            title={mobileOpen ? 'Đóng menu' : compact ? 'Mở rộng menu' : 'Thu gọn menu'}
-            aria-label={mobileOpen ? 'Đóng menu' : compact ? 'Mở rộng menu' : 'Thu gọn menu'}
+            onClick={onCloseMobile}
+            className="ml-auto rounded p-1 text-ink-500 hover:bg-ink-100 lg:hidden"
+            aria-label="Đóng menu"
           >
-            {mobileOpen ? <X className="h-4 w-4" /> : compact ? <ChevronRight className="h-4 w-4" /> : <ChevronLeft className="h-4 w-4" />}
+            <X className="h-5 w-5" />
           </button>
         </div>
 
-        <nav className="flex-1 space-y-6 overflow-y-auto px-3 py-4">
+        <nav className="flex-1 space-y-5 overflow-y-auto px-3 py-3">
           {NAV_GROUPS.map((group) => {
             const visibleItems = group.items.filter((item) => canOpen(role, item.to));
             if (visibleItems.length === 0) return null;
             return (
-              <div key={group.title}>
-                {compact ? (
-                  <div className="mx-3 mb-2 h-px bg-white/5" />
-                ) : (
-                  <div className="mb-2 px-3 text-[11px] font-medium uppercase tracking-[0.08em] text-slate-500">
-                    {group.title}
-                  </div>
-                )}
-                <ul className="space-y-0.5">
-                  {visibleItems.map((item) => {
-                    const Icon = item.icon;
-                    return (
-                      <li key={item.to}>
-                        <NavLink
-                          to={item.to}
-                          end={item.to === '/'}
-                          title={compact ? item.label : undefined}
-                          className={({ isActive }) =>
-                            `group relative flex items-center gap-3 rounded-lg px-3 py-2 text-[13.5px] font-medium transition ${
-                              compact ? 'justify-center' : ''
-                            } ${
-                              isActive
-                                ? 'bg-white/[0.08] text-white'
-                                : 'text-slate-400 hover:bg-white/[0.04] hover:text-slate-100'
-                            }`
-                          }
-                        >
-                          {({ isActive }) => (
-                            <>
-                              {isActive && (
-                                <span className="absolute inset-y-1.5 left-0 w-[3px] rounded-r-full bg-indigo-400" aria-hidden="true" />
-                              )}
-                              <Icon
-                                className={`h-[18px] w-[18px] shrink-0 ${
-                                  isActive ? 'text-indigo-300' : 'text-slate-500 group-hover:text-slate-300'
-                                }`}
-                              />
-                              {!compact && <span className="truncate">{item.label}</span>}
-                            </>
-                          )}
-                        </NavLink>
-                      </li>
-                    );
-                  })}
+              <div key={group.title ?? 'home'}>
+                {group.title && <div className="px-2 pb-1 text-[13px] text-ink-500">{group.title}</div>}
+                <ul>
+                  {visibleItems.map((item) => (
+                    <li key={item.to}>
+                      <NavLink
+                        to={item.to}
+                        end={item.to === '/'}
+                        className={({ isActive }) =>
+                          `block rounded px-2 py-1.5 text-sm ${
+                            isActive
+                              ? 'bg-brand-50 font-semibold text-brand-700'
+                              : 'text-ink-700 hover:bg-ink-50 hover:text-ink-900'
+                          }`
+                        }
+                      >
+                        {item.label}
+                      </NavLink>
+                    </li>
+                  ))}
                 </ul>
               </div>
             );
           })}
         </nav>
 
-        {!compact && (
-          <div className="m-3 rounded-xl border border-white/5 bg-white/[0.03] px-3 py-2.5 text-[11px] leading-relaxed text-slate-400">
-            <div className="flex items-center gap-2">
-              <span className={`h-1.5 w-1.5 rounded-full ${mockMode ? 'bg-amber-400' : 'bg-emerald-400'}`} />
-              <span className="font-medium text-slate-300">{mockMode ? 'Dữ liệu mẫu' : 'Đang kết nối máy chủ'}</span>
-            </div>
-            <div className="mt-0.5 pl-3.5">Ban Quản trị chung cư BlueMoon</div>
+        <div className="shrink-0 border-t border-ink-200 px-5 py-3">
+          <div className="truncate text-sm font-semibold text-ink-900">{currentStaffName}</div>
+          <div className="truncate text-[13px] text-ink-500">{ROLE_LABELS[role].label}</div>
+          <div className="mt-2 flex gap-4 text-[13px]">
+            <button type="button" onClick={() => setPasswordOpen(true)} className="bm-link">
+              Đổi mật khẩu
+            </button>
+            <button type="button" onClick={handleLogout} className="bm-link">
+              Đăng xuất
+            </button>
           </div>
-        )}
+        </div>
       </aside>
+
+      <ChangePasswordModal open={passwordOpen} onClose={() => setPasswordOpen(false)} />
     </>
   );
 };

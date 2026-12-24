@@ -3,6 +3,7 @@ import { useQueryClient } from '@tanstack/react-query';
 import type { RoleCode, SessionDTO } from '@/features/staff/types';
 import { isMockEnabled, onSessionExpired, setMockEnabled } from '@/lib/axios';
 import { authApi } from '@/features/staff/api';
+import { ROLE_LABELS } from '@/lib/labels';
 import { toast } from '@/lib/toast';
 
 interface RoleContextValue {
@@ -23,28 +24,28 @@ const DEMO_SESSIONS: Record<RoleCode, SessionDTO> = {
   ADMIN: {
     userId: 1,
     username: 'admin.quan',
-    fullName: 'Nguyễn Minh Quân (Trưởng BQT)',
+    fullName: 'Nguyễn Minh Quân',
     roleCode: 'ADMIN',
     lastLoginAt: '2026-12-10T08:15:00+07:00',
   },
   ACCOUNTANT: {
     userId: 2,
     username: 'kt.thuha',
-    fullName: 'Trần Thị Thu Hà (Kế toán)',
+    fullName: 'Trần Thị Thu Hà',
     roleCode: 'ACCOUNTANT',
     lastLoginAt: '2026-12-10T09:05:00+07:00',
   },
   CASHIER: {
     userId: 5,
     username: 'tq.lananh',
-    fullName: 'Hoàng Lan Anh (Thủ quỹ)',
+    fullName: 'Hoàng Lan Anh',
     roleCode: 'CASHIER',
     lastLoginAt: '2026-12-10T08:50:00+07:00',
   },
   RESIDENT_OFFICER: {
     userId: 3,
     username: 'dc.hoangnam',
-    fullName: 'Lê Hoàng Nam (Cán bộ dân cư)',
+    fullName: 'Lê Hoàng Nam',
     roleCode: 'RESIDENT_OFFICER',
     lastLoginAt: '2026-12-09T17:20:00+07:00',
   },
@@ -108,7 +109,7 @@ export const RoleProvider: React.FC<{ children: React.ReactNode }> = ({ children
   const setRole = (next: RoleCode) => {
     if (!mockMode) return;
     setSession(DEMO_SESSIONS[next]);
-    toast.info('Đã chuyển vai trò thử nghiệm', `Đang xem với quyền ${next}`);
+    toast.info('Đã chuyển vai trò', `Đang xem với quyền ${ROLE_LABELS[next].label}.`);
   };
 
   const logout = async () => {
@@ -125,7 +126,7 @@ export const RoleProvider: React.FC<{ children: React.ReactNode }> = ({ children
     setMockEnabled(next);
     setMockMode(next);
     toast.info(
-      next ? 'Đã bật chế độ Dữ liệu mẫu (Mock)' : 'Đã chuyển sang chế độ Backend API thật',
+      next ? 'Đang dùng dữ liệu mẫu' : 'Đang dùng dữ liệu máy chủ',
       'Đăng nhập lại để tiếp tục.',
     );
   };

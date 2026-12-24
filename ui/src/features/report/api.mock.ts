@@ -1,4 +1,5 @@
 import { AppApiError } from '@/lib/axios';
+import { BALANCE_STATUS_LABELS } from '@/lib/labels';
 import { formatDateTime, formatVND, todayISO } from '@/lib/format';
 import { createMockExcelBlob, createMockPdfBlob } from '@/mock/files';
 import { mockDb, paginate } from '@/mock/db';
@@ -259,7 +260,7 @@ export const reportsMock: typeof reportsLive = {
         r.billed,
         r.paidAmount,
         r.outstanding,
-        r.status,
+        BALANCE_STATUS_LABELS[r.status].label,
       ]),
     );
   },

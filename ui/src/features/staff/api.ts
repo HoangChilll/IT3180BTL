@@ -6,4 +6,4 @@ import { authMock, staffMock } from './api.mock';
 export const staffApi = withMock(staffLive, staffMock);
 
 /** Đăng nhập, đăng xuất và đổi mật khẩu. */
-export const authApi = withMock(authLive, authMock);
+export const authApi = withMock(authLive, authMock, ['login', 'changePassword']);

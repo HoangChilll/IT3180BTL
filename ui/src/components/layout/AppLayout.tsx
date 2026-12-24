@@ -4,15 +4,14 @@ import { Sidebar } from '@/components/layout/Sidebar';
 import { Topbar } from '@/components/layout/Topbar';
 
 const PageFallback: React.FC = () => (
-  <div className="space-y-4 animate-pulse" aria-label="Đang tải trang">
-    <div className="h-7 w-64 rounded-lg bg-slate-200/80" />
-    <div className="h-4 w-96 max-w-full rounded bg-slate-200/60" />
-    <div className="h-64 rounded-2xl bg-white border border-slate-200/70" />
+  <div className="animate-pulse space-y-4" role="status" aria-label="Đang tải trang">
+    <div className="h-7 w-64 rounded bg-ink-200" />
+    <div className="h-4 w-96 max-w-full rounded bg-ink-100" />
+    <div className="h-64 rounded-lg bg-ink-100" />
   </div>
 );
 
 export const AppLayout: React.FC = () => {
-  const [collapsed, setCollapsed] = useState(false);
   const [mobileOpen, setMobileOpen] = useState(false);
   const location = useLocation();
 
@@ -22,20 +21,11 @@ export const AppLayout: React.FC = () => {
   }, [location.pathname]);
 
   return (
-    <div className="min-h-screen bg-slate-50 bm-app-bg">
-      <Sidebar
-        collapsed={collapsed}
-        onToggle={() => setCollapsed((c) => !c)}
-        mobileOpen={mobileOpen}
-        onCloseMobile={() => setMobileOpen(false)}
-      />
-      <div
-        className={`flex flex-col min-h-screen transition-[padding] duration-200 ${
-          collapsed ? 'lg:pl-[76px]' : 'lg:pl-64'
-        }`}
-      >
+    <div className="min-h-screen">
+      <Sidebar mobileOpen={mobileOpen} onCloseMobile={() => setMobileOpen(false)} />
+      <div className="flex min-h-screen flex-col lg:pl-60">
         <Topbar onOpenMenu={() => setMobileOpen(true)} />
-        <main className="flex-1 w-full max-w-[1600px] mx-auto px-4 py-5 sm:px-6 lg:px-8 lg:py-7">
+        <main className="w-full max-w-[1440px] flex-1 px-4 py-6 sm:px-6 lg:px-8">
           <Suspense fallback={<PageFallback />}>
             <Outlet />
           </Suspense>

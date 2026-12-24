@@ -22,7 +22,7 @@ export function createMockPdfBlob(title: string, lines: string[]): Blob {
     `(${toAscii(title)}) Tj`,
     '/F1 10 Tf',
     '0 -22 Td',
-    '(HE THONG QUAN LY CHUNG CU BLUEMOON - BAN XEM TRUOC MOCK PDF) Tj',
+    '(HE THONG QUAN LY CHUNG CU BLUEMOON - BAN IN THU TU DU LIEU MAU) Tj',
     '0 -16 Td',
     '(--------------------------------------------------------------------------) Tj',
   ];
@@ -77,6 +77,6 @@ export function createMockExcelBlob(headers: string[], rows: (string | number | 
   ].join('\r\n');
 
   return new Blob(['\uFEFF' + csv], {
-    type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+    type: 'text/csv;charset=utf-8',
   });
 }

@@ -1,5 +1,6 @@
 import { AppApiError } from '@/lib/axios';
-import { formatDateTime, formatVND, nowISODateTime, todayISO } from '@/lib/format';
+import { UTILITY_TYPE_LABELS } from '@/lib/labels';
+import { formatPeriod, formatDateTime, formatVND, nowISODateTime, todayISO } from '@/lib/format';
 import { createMockPdfBlob } from '@/mock/files';
 import { mockDb, paginate } from '@/mock/db';
 import type {
@@ -12,8 +13,15 @@ import type {
   ReceiptListQuery,
   ReceiptRow,
 } from '@/features/collection/types';
+import type { SessionDTO } from '@/features/staff/types';
 import type { Id, Page } from '@/lib/types';
 import type { collectionsLive } from './api.live';
+
+/** Người đang đăng nhập, như backend lấy từ phiên. */
+function currentCashier(): { cashierId: Id; cashierName: string } {
+  const session = JSON.parse(localStorage.getItem('bluemoon_session') ?? 'null') as SessionDTO | null;
+  return { cashierId: session?.userId ?? 0, cashierName: session?.fullName ?? '' };
+}
 
 const delay = (ms = 200) => new Promise((r) => setTimeout(r, ms));
 
@@ -100,7 +108,7 @@ export const collectionsMock: typeof collectionsLive = {
         throw new AppApiError(
           409,
           'IDEMPOTENCY_CONFLICT',
-          'Mã giao dịch (Idempotency-Key) đã được dùng cho một nội dung thu khác. Vui lòng tạo giao dịch mới.',
+          'Mã giao dịch đã được dùng cho một nội dung thu khác. Vui lòng tạo giao dịch mới.',
         );
       }
       return { receipt: existing.receipt, isReplay: true };
@@ -162,7 +170,7 @@ export const collectionsMock: typeof collectionsLive = {
           id: ++mockDb.nextId,
           sourceKind: 'UTILITY',
           sourceId: util.id,
-          description: `Thu hộ ${util.utilityType} kỳ ${util.period}`,
+          description: `Thu hộ ${UTILITY_TYPE_LABELS[util.utilityType].label.toLowerCase()} kỳ ${formatPeriod(util.period)}`,
           period: util.period,
           provider: util.provider,
           amount: item.amount,
@@ -195,8 +203,7 @@ export const collectionsMock: typeof collectionsLive = {
       payerName: payload.payerName,
       paymentMethod: payload.paymentMethod,
       paymentDate: nowISODateTime(),
-      cashierId: 2,
-      cashierName: 'Trần Thị Thu Hà',
+      ...currentCashier(),
       totalAmount,
       note: payload.note || null,
       allowPublicDisclosure: Boolean(payload.allowPublicDisclosure),

@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { CheckCircle, FileText, Plus } from 'lucide-react';
+import { Plus } from 'lucide-react';
 import { residencyApi } from '@/features/residency/api';
 import type { EventRow, Relationship, ResidencyEventType } from '@/features/residency/types';
 import { RELATIONSHIP_LABELS, RESIDENCY_EVENT_LABELS } from '@/lib/labels';
@@ -12,6 +12,8 @@ import { PdfPreviewModal } from '@/components/ui/PdfPreviewModal';
 import { ApartmentSelect } from '@/features/residency/ApartmentSelect';
 import { useApartments, useResidents } from '@/features/residency/useDirectory';
 import { SearchSelect } from '@/components/ui/SearchSelect';
+import { Field } from '@/components/ui/Field';
+import { TableStatus } from '@/components/ui/TableStatus';
 import { toast } from '@/lib/toast';
 
 export const ResidencyEventsPage: React.FC = () => {
@@ -48,7 +50,7 @@ export const ResidencyEventsPage: React.FC = () => {
   const { residents, residentById: resMap } = useResidents();
   const { codeById: aptMap } = useApartments();
 
-  const { data: eventsPage, isLoading } = useQuery({
+  const { data: eventsPage, isLoading, isError, refetch } = useQuery({
     queryKey: ['residency-events', { eventTypeFilter, apartmentFilter, page, size }],
     queryFn: () =>
       residencyApi.getResidencyEvents({
@@ -58,6 +60,25 @@ export const ResidencyEventsPage: React.FC = () => {
         size,
       }),
   });
+
+  // Không giữ lại người và số liệu của lần ghi trước, tránh ghi nhầm sang người khác
+  const resetRecordForm = () => {
+    setResidentId(0);
+    setFromDate(todayISO());
+    setToDate('');
+    setReason('');
+    setMoveScope('external');
+    setDestAptId(0);
+    setDestRel('OTHER');
+    setNeedReplRep(false);
+    setReplName('');
+    setReplCccd('');
+    setReplPhone('');
+  };
+
+  const datesInvalid = !fromDate || (eventType !== 'MOVE' && !!toDate && toDate < fromDate);
+  const replacementInvalid =
+    eventType === 'MOVE' && needReplRep && (!replName.trim() || replCccd.length !== 12 || !replPhone.trim());
 
   const recordMutation = useMutation({
     mutationFn: () =>
@@ -85,25 +106,28 @@ export const ResidencyEventsPage: React.FC = () => {
       qc.invalidateQueries({ queryKey: ['residents'] });
       qc.invalidateQueries({ queryKey: ['apartments'] });
       qc.invalidateQueries({ queryKey: ['apartment'] });
+      qc.invalidateQueries({ queryKey: ['household-book'] });
+      qc.invalidateQueries({ queryKey: ['residency-roster'] });
       setRecordOpen(false);
-      setReason('');
-      setToDate('');
+      resetRecordForm();
     },
   });
 
   const endMutation = useMutation({
     mutationFn: () => residencyApi.endResidencyEvent(endingEvent!.id, { toDate: endToDate }),
     onSuccess: () => {
-      toast.success('Đã ghi nhận ngày kết thúc sự kiện');
+      toast.success('Đã ghi nhận ngày kết thúc');
       qc.invalidateQueries({ queryKey: ['residency-events'] });
       qc.invalidateQueries({ queryKey: ['residents'] });
+      qc.invalidateQueries({ queryKey: ['residency-roster'] });
       setEndingEvent(null);
     },
   });
 
   const handlePreviewDeclaration = async (ev: EventRow) => {
-    const blob = await residencyApi.getDeclarationPdf(ev.id);
-    setPdfTitle(`Phiếu khai báo #${ev.id} · ${RESIDENCY_EVENT_LABELS[ev.eventType].label}`);
+    const blob = await residencyApi.getDeclarationPdf(ev.id).catch(() => null);
+    if (!blob) return;
+    setPdfTitle(`Phiếu khai báo ${RESIDENCY_EVENT_LABELS[ev.eventType].label.toLowerCase()} số ${ev.id}`);
     setPdfFilename(`phieu-khai-bao-${ev.id}.pdf`);
     setPdfBlob(blob);
   };
@@ -114,7 +138,7 @@ export const ResidencyEventsPage: React.FC = () => {
         <div>
           <h1 className="bm-page-title">Biến động cư trú</h1>
           <p className="bm-page-subtitle">
-            Ghi nhận tạm trú, tạm vắng, chuyển căn/chuyển đi, kết thúc sự kiện và in phiếu khai báo PDF
+            Tạm trú, tạm vắng, chuyển căn và chuyển đi của cư dân.
           </p>
         </div>
         <button type="button" onClick={() => setRecordOpen(true)} className="bm-btn-primary">
@@ -124,7 +148,7 @@ export const ResidencyEventsPage: React.FC = () => {
       </div>
 
       {/* Filters */}
-      <div className="bm-card p-4 grid grid-cols-1 sm:grid-cols-3 gap-3">
+      <div className="bm-filters sm:grid-cols-3 gap-3">
         <select
           value={eventTypeFilter}
           onChange={(e) => {
@@ -136,7 +160,7 @@ export const ResidencyEventsPage: React.FC = () => {
           <option value="">Tất cả loại biến động</option>
           <option value="TEMPORARY">Tạm trú</option>
           <option value="ABSENT">Tạm vắng</option>
-          <option value="MOVE">Chuyển đi / Chuyển căn</option>
+          <option value="MOVE">Chuyển đi, chuyển căn</option>
         </select>
         <ApartmentSelect
           value={apartmentFilter}
@@ -155,7 +179,7 @@ export const ResidencyEventsPage: React.FC = () => {
             <thead>
               <tr>
                 <th className="bm-th">Cư dân</th>
-                <th className="bm-th">Căn nguồn</th>
+                <th className="bm-th">Căn hộ</th>
                 <th className="bm-th">Loại biến động</th>
                 <th className="bm-th">Từ ngày</th>
                 <th className="bm-th">Đến ngày</th>
@@ -164,37 +188,27 @@ export const ResidencyEventsPage: React.FC = () => {
               </tr>
             </thead>
             <tbody>
-              {isLoading ? (
-                <tr>
-                  <td colSpan={7} className="bm-td text-center py-8 text-slate-400">
-                    Đang tải lịch sử biến động...
-                  </td>
-                </tr>
-              ) : !eventsPage?.items.length ? (
-                <tr>
-                  <td colSpan={7} className="bm-td text-center py-8 text-slate-400">
-                    Chưa có sự kiện biến động cư trú nào.
-                  </td>
-                </tr>
+              {!eventsPage?.items.length ? (
+                <TableStatus colSpan={7} loading={isLoading} error={isError} empty="Chưa có sự kiện biến động cư trú nào." onRetry={refetch} />
               ) : (
                 eventsPage.items.map((ev) => {
                   const resident = resMap.get(ev.residentId);
                   return (
-                    <tr key={ev.id} className="hover:bg-slate-50/70">
+                    <tr key={ev.id}>
                       <td className="bm-td">
-                        <div className="font-medium text-slate-900">
+                        <div className="font-medium text-ink-900">
                           {resident?.fullName ?? `Cư dân #${ev.residentId}`}
                         </div>
                         {resident && (
-                          <div className="text-xs font-mono text-slate-500">{resident.cccd}</div>
+                          <div className="text-xs tabular-nums text-ink-500">{resident.cccd}</div>
                         )}
                       </td>
-                      <td className="bm-td font-semibold text-indigo-800">
+                      <td className="bm-td font-semibold">
                         {aptMap.get(ev.apartmentId) ?? `#${ev.apartmentId}`}
                         {ev.destinationApartmentId && (
-                          <span className="text-xs font-normal text-slate-500">
+                          <span className="text-xs font-normal text-ink-500">
                             {' '}
-                            → {aptMap.get(ev.destinationApartmentId) ?? `#${ev.destinationApartmentId}`}
+                            sang {aptMap.get(ev.destinationApartmentId) ?? `#${ev.destinationApartmentId}`}
                           </span>
                         )}
                       </td>
@@ -203,13 +217,13 @@ export const ResidencyEventsPage: React.FC = () => {
                       </td>
                       <td className="bm-td tabular-nums">{formatDate(ev.fromDate)}</td>
                       <td className="bm-td tabular-nums">
-                        {ev.toDate ? formatDate(ev.toDate) : <span className="text-amber-600 font-medium">Đang hiệu lực</span>}
+                        {ev.toDate ? formatDate(ev.toDate) : <span className="text-warn-600 font-medium">Đang hiệu lực</span>}
                       </td>
                       <td className="bm-td max-w-xs truncate" title={ev.reason}>
                         {ev.reason}
                       </td>
                       <td className="bm-td text-right">
-                        <div className="inline-flex items-center gap-1.5">
+                        <div className="inline-flex items-center gap-1">
                           {(ev.eventType === 'TEMPORARY' || ev.eventType === 'ABSENT') && !ev.toDate && (
                             <button
                               type="button"
@@ -217,9 +231,8 @@ export const ResidencyEventsPage: React.FC = () => {
                                 setEndingEvent(ev);
                                 setEndToDate(todayISO());
                               }}
-                              className="bm-btn-secondary !px-2.5 !py-1.5 text-xs"
+                              className="bm-row-action"
                             >
-                              <CheckCircle className="h-3.5 w-3.5 text-emerald-600" />
                               Kết thúc
                             </button>
                           )}
@@ -227,10 +240,9 @@ export const ResidencyEventsPage: React.FC = () => {
                             <button
                               type="button"
                               onClick={() => handlePreviewDeclaration(ev)}
-                              className="bm-btn-secondary !px-2.5 !py-1.5 text-xs"
+                              className="bm-row-action"
                             >
-                              <FileText className="h-3.5 w-3.5 text-indigo-600" />
-                              In phiếu PDF
+                              In phiếu
                             </button>
                           )}
                         </div>
@@ -274,6 +286,8 @@ export const ResidencyEventsPage: React.FC = () => {
                 recordMutation.isPending ||
                 !residentId ||
                 !reason.trim() ||
+                datesInvalid ||
+                replacementInvalid ||
                 (eventType === 'MOVE' && moveScope === 'internal' && !destAptId)
               }
               onClick={() => recordMutation.mutate()}
@@ -286,47 +300,43 @@ export const ResidencyEventsPage: React.FC = () => {
       >
         <div className="space-y-4">
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
-            <div>
-              <label className="bm-label">Cư dân *</label>
+            <Field label="Cư dân *">
               <SearchSelect
-                options={residents.map((r) => ({
+                options={residents.filter((r) => r.residencyStatus !== 'MOVED_OUT').map((r) => ({
                   value: r.id,
-                  label: `${r.fullName} (${aptMap.get(r.apartmentId) ?? '—'}) · ${r.cccd}`,
+                  label: `${r.fullName} (${aptMap.get(r.apartmentId) ?? '—'}), ${r.cccd}`,
                 }))}
                 value={residentId}
                 onChange={setResidentId}
                 placeholder="Tìm theo họ tên, căn hộ hoặc CCCD"
               />
-            </div>
-            <div>
-              <label className="bm-label">Loại biến động *</label>
+            </Field>
+            <Field label="Loại biến động *">
               <select
                 value={eventType}
                 onChange={(e) => setEventType(e.target.value as ResidencyEventType)}
                 className="bm-select"
               >
-                <option value="TEMPORARY">Khai báo tạm trú</option>
-                <option value="ABSENT">Khai báo tạm vắng</option>
-                <option value="MOVE">Chuyển đi / Chuyển căn</option>
+                <option value="TEMPORARY">Tạm trú</option>
+                <option value="ABSENT">Tạm vắng</option>
+                <option value="MOVE">Chuyển đi, chuyển căn</option>
               </select>
-            </div>
+            </Field>
           </div>
 
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
-            <div>
-              <label className="bm-label">Từ ngày *</label>
+            <Field label="Từ ngày *">
               <input type="date" value={fromDate} onChange={(e) => setFromDate(e.target.value)} className="bm-input" />
-            </div>
+            </Field>
             {eventType !== 'MOVE' && (
-              <div>
-                <label className="bm-label">Đến ngày dự kiến (toDate - tùy chọn)</label>
-                <input type="date" value={toDate} onChange={(e) => setToDate(e.target.value)} className="bm-input" />
-              </div>
+              <Field label="Đến ngày (nếu đã biết)">
+                <input type="date" min={fromDate} value={toDate} onChange={(e) => setToDate(e.target.value)} className="bm-input" />
+              </Field>
             )}
           </div>
 
           {eventType === 'MOVE' && (
-            <div className="rounded-xl border border-slate-200 bg-slate-50/70 p-3.5 space-y-3">
+            <div className="rounded-md border border-ink-200 bg-ink-50/70 p-3.5 space-y-3">
               <div className="flex items-center gap-4">
                 <label className="flex items-center gap-2 text-xs font-semibold cursor-pointer">
                   <input
@@ -348,17 +358,15 @@ export const ResidencyEventsPage: React.FC = () => {
 
               {moveScope === 'internal' && (
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                  <div>
-                    <label className="bm-label">Căn hộ đích *</label>
+                  <Field label="Căn hộ đích *">
                     <ApartmentSelect
                       value={destAptId}
                       onChange={setDestAptId}
                       excludeId={resMap.get(residentId)?.apartmentId}
                       placeholder="Chọn căn đích"
                     />
-                  </div>
-                  <div>
-                    <label className="bm-label">Quan hệ tại căn đích *</label>
+                  </Field>
+                  <Field label="Quan hệ tại căn đích *">
                     <select
                       value={destRel}
                       onChange={(e) => setDestRel(e.target.value as Relationship)}
@@ -370,12 +378,12 @@ export const ResidencyEventsPage: React.FC = () => {
                         </option>
                       ))}
                     </select>
-                  </div>
+                  </Field>
                 </div>
               )}
 
-              <div className="pt-2 border-t border-slate-200/80">
-                <label className="flex items-center gap-2 text-xs font-medium text-slate-700 cursor-pointer">
+              <div className="pt-2 border-t border-ink-200/80">
+                <label className="flex items-center gap-2 text-xs font-medium text-ink-700 cursor-pointer">
                   <input
                     type="checkbox"
                     checked={needReplRep}
@@ -385,25 +393,24 @@ export const ResidencyEventsPage: React.FC = () => {
                 </label>
                 {needReplRep && (
                   <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5 mt-2.5">
-                    <input value={replName} onChange={(e) => setReplName(e.target.value)} className="bm-input" placeholder="Họ tên đại diện *" />
-                    <input value={replCccd} onChange={(e) => setReplCccd(normalizeCCCD(e.target.value))} className="bm-input font-mono" placeholder="CCCD 12 số *" />
-                    <input value={replPhone} onChange={(e) => setReplPhone(e.target.value)} className="bm-input" placeholder="SĐT *" />
+                    <input value={replName} onChange={(e) => setReplName(e.target.value)} className="bm-input" placeholder="Họ tên đại diện *" aria-label="Họ tên đại diện" />
+                    <input value={replCccd} onChange={(e) => setReplCccd(normalizeCCCD(e.target.value))} className="bm-input tabular-nums" placeholder="CCCD 12 số *" aria-label="CCCD 12 số" />
+                    <input value={replPhone} onChange={(e) => setReplPhone(e.target.value)} className="bm-input" placeholder="SĐT *" aria-label="SĐT" />
                   </div>
                 )}
               </div>
             </div>
           )}
 
-          <div>
-            <label className="bm-label">Lý do biến động *</label>
+          <Field label="Lý do biến động *">
             <textarea
               rows={2}
               value={reason}
               onChange={(e) => setReason(e.target.value)}
               className="bm-input"
-              placeholder="Ghi rõ lý do tạm trú, tạm vắng hoặc chuyển đi..."
+              placeholder="Ví dụ: đi công tác dài ngày"
             />
-          </div>
+          </Field>
         </div>
       </Modal>
 
@@ -411,7 +418,7 @@ export const ResidencyEventsPage: React.FC = () => {
       <Modal
         open={!!endingEvent}
         onClose={() => setEndingEvent(null)}
-        title="Kết thúc sự kiện tạm trú / tạm vắng"
+        title="Kết thúc tạm trú, tạm vắng"
         size="sm"
         footer={
           <>
@@ -420,7 +427,7 @@ export const ResidencyEventsPage: React.FC = () => {
             </button>
             <button
               type="button"
-              disabled={endMutation.isPending || !endToDate}
+              disabled={endMutation.isPending || !endToDate || endToDate < (endingEvent?.fromDate ?? '')}
               onClick={() => endMutation.mutate()}
               className="bm-btn-primary"
             >
@@ -430,11 +437,10 @@ export const ResidencyEventsPage: React.FC = () => {
         }
       >
         <div className="space-y-3">
-          <p className="text-xs text-slate-600">
+          <p className="text-xs text-ink-600">
             Ngày bắt đầu: <strong>{formatDate(endingEvent?.fromDate)}</strong>. Ngày kết thúc phải bằng hoặc sau ngày bắt đầu.
           </p>
-          <div>
-            <label className="bm-label">Ngày kết thúc thực tế *</label>
+          <Field label="Ngày kết thúc thực tế *">
             <input
               type="date"
               min={endingEvent?.fromDate}
@@ -442,7 +448,7 @@ export const ResidencyEventsPage: React.FC = () => {
               onChange={(e) => setEndToDate(e.target.value)}
               className="bm-input"
             />
-          </div>
+          </Field>
         </div>
       </Modal>
 

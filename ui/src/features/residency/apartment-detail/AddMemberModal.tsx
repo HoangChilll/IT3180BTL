@@ -7,6 +7,7 @@ import { normalizeCCCD, todayISO } from '@/lib/format';
 import { Modal } from '@/components/ui/Modal';
 import { SearchSelect } from '@/components/ui/SearchSelect';
 import { useResidents } from '@/features/residency/useDirectory';
+import { Field } from '@/components/ui/Field';
 import { toast } from '@/lib/toast';
 import { useRefreshHousehold } from './useRefreshHousehold';
 
@@ -78,7 +79,8 @@ export const AddMemberModal: React.FC<AddMemberModalProps> = ({ book, onClose })
             type="button"
             disabled={
               addMemberMutation.isPending ||
-              (memberMode === 'existing' ? !existingResId : !newResName || newResCccd.length !== 12)
+              (memberMode === 'existing' ? !existingResId : !newResName.trim() || !newResDob || newResCccd.length !== 12) ||
+              !addFromDate
             }
             onClick={() => addMemberMutation.mutate()}
             className="bm-btn-primary"
@@ -89,12 +91,12 @@ export const AddMemberModal: React.FC<AddMemberModalProps> = ({ book, onClose })
       }
     >
       <div className="space-y-4">
-        <div className="flex gap-2 p-1 bg-slate-100 rounded-lg">
+        <div className="flex gap-2 p-1 bg-ink-100 rounded-lg">
           <button
             type="button"
             onClick={() => setMemberMode('new')}
             className={`flex-1 py-1.5 text-xs font-semibold rounded-md transition ${
-              memberMode === 'new' ? 'bg-white text-indigo-800 shadow-sm' : 'text-slate-600'
+              memberMode === 'new' ? 'bg-white text-brand-800' : 'text-ink-600'
             }`}
           >
             Tạo hồ sơ cư dân mới
@@ -103,7 +105,7 @@ export const AddMemberModal: React.FC<AddMemberModalProps> = ({ book, onClose })
             type="button"
             onClick={() => setMemberMode('existing')}
             className={`flex-1 py-1.5 text-xs font-semibold rounded-md transition ${
-              memberMode === 'existing' ? 'bg-white text-indigo-800 shadow-sm' : 'text-slate-600'
+              memberMode === 'existing' ? 'bg-white text-brand-800' : 'text-ink-600'
             }`}
           >
             Chọn cư dân đã có hồ sơ
@@ -111,12 +113,10 @@ export const AddMemberModal: React.FC<AddMemberModalProps> = ({ book, onClose })
         </div>
 
         <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
-          <div>
-            <label className="bm-label">Ngày nhập sổ *</label>
+          <Field label="Ngày nhập sổ *">
             <input type="date" value={addFromDate} onChange={(e) => setAddFromDate(e.target.value)} className="bm-input" />
-          </div>
-          <div>
-            <label className="bm-label">Quan hệ với chủ hộ *</label>
+          </Field>
+          <Field label="Quan hệ với chủ hộ *">
             <select value={addRel} onChange={(e) => setAddRel(e.target.value as Relationship)} className="bm-select">
               {Object.entries(RELATIONSHIP_LABELS).map(([k, l]) => (
                 <option key={k} value={k}>
@@ -124,56 +124,48 @@ export const AddMemberModal: React.FC<AddMemberModalProps> = ({ book, onClose })
                 </option>
               ))}
             </select>
-          </div>
-          <div>
-            <label className="bm-label">Trạng thái cư trú *</label>
+          </Field>
+          <Field label="Trạng thái cư trú *">
             <select value={addStatus} onChange={(e) => setAddStatus(e.target.value as EntryStatus)} className="bm-select">
               <option value="PERMANENT">Thường trú</option>
               <option value="TEMPORARY">Tạm trú</option>
             </select>
-          </div>
+          </Field>
         </div>
 
         {memberMode === 'existing' ? (
-          <div>
-            <label className="bm-label">Chọn cư dân *</label>
+          <Field label="Chọn cư dân *">
             <SearchSelect
-              options={residents.map((r) => ({ value: r.id, label: `${r.fullName} — CCCD: ${r.cccd}` }))}
+              options={residents.map((r) => ({ value: r.id, label: `${r.fullName}, CCCD ${r.cccd}` }))}
               value={existingResId}
               onChange={setExistingResId}
               placeholder="Tìm theo họ tên hoặc CCCD"
             />
-          </div>
+          </Field>
         ) : (
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-2 border-t border-slate-100">
-            <div>
-              <label className="bm-label">Họ và tên *</label>
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-2 border-t border-ink-100">
+            <Field label="Họ và tên *">
               <input value={newResName} onChange={(e) => setNewResName(e.target.value)} className="bm-input" />
-            </div>
-            <div>
-              <label className="bm-label">CCCD (12 chữ số) *</label>
-              <input value={newResCccd} onChange={(e) => setNewResCccd(normalizeCCCD(e.target.value))} className="bm-input font-mono" placeholder="001200123456" />
-            </div>
-            <div>
-              <label className="bm-label">Ngày sinh *</label>
+            </Field>
+            <Field label="CCCD (12 chữ số) *">
+              <input value={newResCccd} onChange={(e) => setNewResCccd(normalizeCCCD(e.target.value))} className="bm-input tabular-nums" placeholder="001200123456" />
+            </Field>
+            <Field label="Ngày sinh *">
               <input type="date" value={newResDob} onChange={(e) => setNewResDob(e.target.value)} className="bm-input" />
-            </div>
-            <div>
-              <label className="bm-label">Giới tính *</label>
+            </Field>
+            <Field label="Giới tính *">
               <select value={newResGender} onChange={(e) => setNewResGender(e.target.value as Gender)} className="bm-select">
                 <option value="MALE">Nam</option>
                 <option value="FEMALE">Nữ</option>
                 <option value="OTHER">Khác</option>
               </select>
-            </div>
-            <div>
-              <label className="bm-label">Số điện thoại</label>
+            </Field>
+            <Field label="Số điện thoại">
               <input value={newResPhone} onChange={(e) => setNewResPhone(e.target.value)} className="bm-input" />
-            </div>
-            <div>
-              <label className="bm-label">Nghề nghiệp</label>
+            </Field>
+            <Field label="Nghề nghiệp">
               <input value={newResOcc} onChange={(e) => setNewResOcc(e.target.value)} className="bm-input" />
-            </div>
+            </Field>
           </div>
         )}
       </div>

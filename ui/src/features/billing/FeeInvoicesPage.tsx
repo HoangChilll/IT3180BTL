@@ -1,6 +1,5 @@
 import React, { useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { Eye, FileSpreadsheet, Sparkles } from 'lucide-react';
 import { billingApi } from '@/features/billing/api';
 import type { FeeType, InvoiceDetail, PaymentStatus } from '@/features/billing/types';
 import { FEE_TYPE_LABELS, PAYMENT_STATUS_LABELS } from '@/lib/labels';
@@ -9,7 +8,12 @@ import { Badge } from '@/components/ui/Badge';
 import { Modal } from '@/components/ui/Modal';
 import { Pagination } from '@/components/ui/Pagination';
 import { ApartmentSelect } from '@/features/residency/ApartmentSelect';
+import { Field } from '@/components/ui/Field';
+import { TableStatus } from '@/components/ui/TableStatus';
 import { toast } from '@/lib/toast';
+import { runReported } from '@/lib/withMock';
+import { Figures } from '@/components/ui/Figures';
+import { Tabs } from '@/components/ui/Tabs';
 
 export const FeeInvoicesPage: React.FC = () => {
   const qc = useQueryClient();
@@ -34,7 +38,7 @@ export const FeeInvoicesPage: React.FC = () => {
   const [stmtAptId, setStmtAptId] = useState(0);
   const [stmtPeriod, setStmtPeriod] = useState(currentYearMonth());
 
-  const { data: invoicesPage, isLoading } = useQuery({
+  const { data: invoicesPage, isLoading, isError, refetch } = useQuery({
     queryKey: ['fee-invoices', { apartmentId, period, feeType, status, page, size }],
     queryFn: () =>
       billingApi.getInvoices({
@@ -48,7 +52,7 @@ export const FeeInvoicesPage: React.FC = () => {
     enabled: subTab === 'list',
   });
 
-  const { data: statement, isLoading: stmtLoading } = useQuery({
+  const { data: statement, isLoading: stmtLoading, isError: stmtError } = useQuery({
     queryKey: ['fee-statement', stmtAptId, stmtPeriod],
     queryFn: () => billingApi.getFeeStatement({ apartmentId: stmtAptId, period: stmtPeriod }),
     enabled: subTab === 'statement' && !!stmtAptId && !!stmtPeriod,
@@ -59,64 +63,47 @@ export const FeeInvoicesPage: React.FC = () => {
     onSuccess: (res) => {
       toast.success(
         `Đã lập hóa đơn kỳ ${formatPeriod(res.period)}`,
-        `Tạo mới: ${res.createdCount} hóa đơn · Đã tồn tại (bỏ qua): ${res.skippedCount} hóa đơn.`,
+        `Tạo mới: ${res.createdCount} hóa đơn. Bỏ qua ${res.skippedCount} hóa đơn đã có.`,
       );
       qc.invalidateQueries({ queryKey: ['fee-invoices'] });
       qc.invalidateQueries({ queryKey: ['fee-statement'] });
+      qc.invalidateQueries({ queryKey: ['reports'] });
+      qc.invalidateQueries({ queryKey: ['dashboard'] });
       setGenOpen(false);
     },
   });
 
   const openDetail = async (id: number) => {
-    const detail = await billingApi.getInvoiceDetail(id);
-    setDetailInvoice(detail);
+    await runReported(async () => setDetailInvoice(await billingApi.getInvoiceDetail(id)));
   };
 
   return (
     <div className="space-y-5">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
-          <h1 className="bm-page-title">Hóa đơn phí & Bảng kê tháng</h1>
+          <h1 className="bm-page-title">Hóa đơn phí</h1>
           <p className="bm-page-subtitle">
-            Phát hành hóa đơn định kỳ theo diện tích căn hộ và tra cứu bảng kê công nợ từng tháng
+            Hóa đơn phí dịch vụ, quản lý và gửi xe của từng căn theo tháng.
           </p>
         </div>
         <button type="button" onClick={() => setGenOpen(true)} className="bm-btn-primary">
-          <Sparkles className="h-4 w-4" />
           Lập hóa đơn theo kỳ
         </button>
       </div>
 
-      {/* Sub-tabs */}
-      <div className="border-b border-slate-200 flex items-center gap-1">
-        <button
-          type="button"
-          onClick={() => setSubTab('list')}
-          className={`px-4 py-2.5 text-sm font-medium border-b-2 transition ${
-            subTab === 'list'
-              ? 'border-indigo-700 text-indigo-800'
-              : 'border-transparent text-slate-500 hover:text-slate-800'
-          }`}
-        >
-          Danh sách hóa đơn
-        </button>
-        <button
-          type="button"
-          onClick={() => setSubTab('statement')}
-          className={`inline-flex items-center gap-2 px-4 py-2.5 text-sm font-medium border-b-2 transition ${
-            subTab === 'statement'
-              ? 'border-indigo-700 text-indigo-800'
-              : 'border-transparent text-slate-500 hover:text-slate-800'
-          }`}
-        >
-          <FileSpreadsheet className="h-4 w-4" />
-          Bảng kê phí tháng căn hộ
-        </button>
-      </div>
+      <Tabs
+        tabs={[
+          { key: 'list', label: 'Danh sách hóa đơn' },
+          { key: 'statement', label: 'Bảng kê theo căn' },
+        ]}
+        active={subTab}
+        onChange={setSubTab}
+      />
+
 
       {subTab === 'list' ? (
         <>
-          <div className="bm-card p-4 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
+          <div className="bm-filters sm:grid-cols-2 lg:grid-cols-4 gap-3">
             <ApartmentSelect
           value={apartmentId}
           onChange={(id) => {
@@ -179,32 +166,22 @@ export const FeeInvoicesPage: React.FC = () => {
                   </tr>
                 </thead>
                 <tbody>
-                  {isLoading ? (
-                    <tr>
-                      <td colSpan={9} className="bm-td text-center py-8 text-slate-400">
-                        Đang tải hóa đơn...
-                      </td>
-                    </tr>
-                  ) : !invoicesPage?.items.length ? (
-                    <tr>
-                      <td colSpan={9} className="bm-td text-center py-8 text-slate-400">
-                        Không có hóa đơn nào khớp bộ lọc.
-                      </td>
-                    </tr>
-                  ) : (
+                  {!invoicesPage?.items.length ? (
+                <TableStatus colSpan={9} loading={isLoading} error={isError} empty="Không có hóa đơn nào khớp bộ lọc." onRetry={refetch} />
+              ) : (
                     invoicesPage.items.map((inv) => (
-                      <tr key={inv.id} className="hover:bg-slate-50/70">
-                        <td className="bm-td font-semibold text-indigo-800">{inv.apartmentCode}</td>
+                      <tr key={inv.id}>
+                        <td className="bm-td font-semibold text-ink-900">{inv.apartmentCode}</td>
                         <td className="bm-td tabular-nums">{formatPeriod(inv.period)}</td>
                         <td className="bm-td">
                           <Badge meta={FEE_TYPE_LABELS[inv.feeType]} />
                         </td>
-                        <td className="bm-td font-medium text-slate-900">{inv.title}</td>
+                        <td className="bm-td font-medium text-ink-900">{inv.title}</td>
                         <td className="bm-td text-right tabular-nums">{formatVND(inv.amount)}</td>
-                        <td className="bm-td text-right tabular-nums text-emerald-700">
+                        <td className="bm-td text-right tabular-nums">
                           {formatVND(inv.paidAmount)}
                         </td>
-                        <td className="bm-td text-right tabular-nums font-semibold text-rose-700">
+                        <td className="bm-td text-right tabular-nums font-semibold">
                           {formatVND(inv.outstanding)}
                         </td>
                         <td className="bm-td">
@@ -214,9 +191,8 @@ export const FeeInvoicesPage: React.FC = () => {
                           <button
                             type="button"
                             onClick={() => openDetail(inv.id)}
-                            className="bm-btn-secondary !px-2.5 !py-1.5 text-xs"
+                            className="bm-row-action"
                           >
-                            <Eye className="h-3.5 w-3.5" />
                             Xem
                           </button>
                         </td>
@@ -244,48 +220,40 @@ export const FeeInvoicesPage: React.FC = () => {
       ) : (
         /* B10: Bảng kê phí tháng của căn hộ */
         <div className="space-y-4">
-          <div className="bm-card p-4 grid grid-cols-1 sm:grid-cols-2 gap-3 max-w-xl">
-            <div>
-              <label className="bm-label">Chọn căn hộ</label>
+          <div className="bm-filters sm:grid-cols-2 gap-3 max-w-xl">
+            <Field label="Chọn căn hộ">
               <ApartmentSelect value={stmtAptId} onChange={setStmtAptId} />
-            </div>
-            <div>
-              <label className="bm-label">Kỳ bảng kê (YearMonth)</label>
+            </Field>
+            <Field label="Kỳ">
               <input
                 type="month"
                 value={stmtPeriod}
                 onChange={(e) => setStmtPeriod(e.target.value)}
                 className="bm-input"
               />
-            </div>
+            </Field>
           </div>
 
           {!stmtAptId ? (
-            <div className="bm-card p-8 text-center text-slate-400">Chọn căn hộ để xem bảng kê.</div>
+            <p className="py-8 text-ink-500">Chọn căn hộ để xem bảng kê.</p>
           ) : stmtLoading ? (
-            <div className="bm-card p-8 text-center text-slate-400">Đang tải bảng kê...</div>
+            <p className="py-8 text-ink-500">Đang tải bảng kê...</p>
+          ) : stmtError ? (
+            <p className="py-8 text-ink-500">Không tải được bảng kê. Chọn lại căn hộ hoặc kỳ để thử lại.</p>
           ) : statement ? (
             <>
-              <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
-                <div className="bm-card p-4">
-                  <div className="text-xs text-slate-500">Tổng phải nộp kỳ {formatPeriod(statement.period)}</div>
-                  <div className="text-xl font-bold text-slate-900 mt-1 tabular-nums">
-                    {formatVND(statement.totalAmount)}
-                  </div>
-                </div>
-                <div className="bm-card p-4">
-                  <div className="text-xs text-slate-500">Đã nộp</div>
-                  <div className="text-xl font-bold text-emerald-700 mt-1 tabular-nums">
-                    {formatVND(statement.totalPaid)}
-                  </div>
-                </div>
-                <div className="bm-card p-4">
-                  <div className="text-xs text-slate-500">Còn nợ</div>
-                  <div className="text-xl font-bold text-rose-700 mt-1 tabular-nums">
-                    {formatVND(statement.totalOutstanding)}
-                  </div>
-                </div>
-              </div>
+              <Figures
+                items={[
+                  { label: `Phải nộp kỳ ${formatPeriod(statement.period)}`, value: formatVND(statement.totalAmount) },
+                  { label: 'Đã nộp', value: formatVND(statement.totalPaid) },
+                  {
+                    label: 'Còn nợ',
+                    value: formatVND(statement.totalOutstanding),
+                    className: statement.totalOutstanding > 0 ? 'text-bad-700' : 'text-ink-900',
+                  },
+                ]}
+              />
+
 
               <div className="bm-card overflow-x-auto">
                 <table className="w-full border-collapse">
@@ -302,7 +270,7 @@ export const FeeInvoicesPage: React.FC = () => {
                   <tbody>
                     {statement.invoices.length === 0 ? (
                       <tr>
-                        <td colSpan={6} className="bm-td text-center py-8 text-slate-400">
+                        <td colSpan={6} className="bm-td text-center py-8 text-ink-500">
                           Căn hộ {statement.apartmentCode} chưa có hóa đơn trong kỳ {formatPeriod(statement.period)}.
                         </td>
                       </tr>
@@ -312,12 +280,12 @@ export const FeeInvoicesPage: React.FC = () => {
                           <td className="bm-td">
                             <Badge meta={FEE_TYPE_LABELS[inv.feeType]} />
                           </td>
-                          <td className="bm-td font-medium text-slate-900">{inv.title}</td>
+                          <td className="bm-td font-medium text-ink-900">{inv.title}</td>
                           <td className="bm-td text-right tabular-nums">{formatVND(inv.amount)}</td>
-                          <td className="bm-td text-right tabular-nums text-emerald-700">
+                          <td className="bm-td text-right tabular-nums">
                             {formatVND(inv.paidAmount)}
                           </td>
-                          <td className="bm-td text-right tabular-nums font-semibold text-rose-700">
+                          <td className="bm-td text-right tabular-nums font-semibold">
                             {formatVND(inv.outstanding)}
                           </td>
                           <td className="bm-td">
@@ -338,8 +306,8 @@ export const FeeInvoicesPage: React.FC = () => {
       <Modal
         open={genOpen}
         onClose={() => setGenOpen(false)}
-        title="Lập hóa đơn phí theo kỳ"
-        subtitle="Hệ thống tự tính theo diện tích căn hộ và đơn giá hiệu lực. Hóa đơn đã tồn tại sẽ được bỏ qua."
+        title="Lập hóa đơn theo kỳ"
+        subtitle="Số tiền tính theo diện tích, số xe và đơn giá đang hiệu lực. Hóa đơn đã có của kỳ được giữ nguyên."
         size="sm"
         footer={
           <>
@@ -352,28 +320,27 @@ export const FeeInvoicesPage: React.FC = () => {
               onClick={() => generateMutation.mutate()}
               className="bm-btn-primary"
             >
-              {generateMutation.isPending ? 'Đang lập hóa đơn...' : 'Chạy lập hóa đơn'}
+              {generateMutation.isPending ? 'Đang lập hóa đơn...' : 'Lập hóa đơn'}
             </button>
           </>
         }
       >
-        <div>
-          <label className="bm-label">Chọn kỳ hóa đơn (YearMonth) *</label>
+        <Field label="Kỳ hóa đơn *">
           <input
             type="month"
             value={genPeriod}
             onChange={(e) => setGenPeriod(e.target.value)}
             className="bm-input"
           />
-        </div>
+        </Field>
       </Modal>
 
       {/* Modal Chi tiết hóa đơn (B09) */}
       <Modal
         open={!!detailInvoice}
         onClose={() => setDetailInvoice(null)}
-        title={`Chi tiết hóa đơn · ${detailInvoice?.apartmentCode ?? ''}`}
-        subtitle={`${detailInvoice?.title ?? ''} · Lập lúc ${formatDateTime(detailInvoice?.generatedAt)}`}
+        title={`Hóa đơn căn ${detailInvoice?.apartmentCode ?? ''}`}
+        subtitle={`${detailInvoice?.title ?? ''}, lập lúc ${formatDateTime(detailInvoice?.generatedAt)}`}
         size="lg"
         footer={
           <button type="button" onClick={() => setDetailInvoice(null)} className="bm-btn-secondary">
@@ -383,26 +350,17 @@ export const FeeInvoicesPage: React.FC = () => {
       >
         {detailInvoice && (
           <div className="space-y-4">
-            <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 bg-slate-50 rounded-xl p-3.5 text-xs">
-              <div>
-                <div className="text-slate-500">Diện tích chốt lúc lập</div>
-                <div className="font-bold text-slate-900 mt-0.5">{formatArea(detailInvoice.areaSnapshot)}</div>
-              </div>
-              <div>
-                <div className="text-slate-500">Tổng phải nộp</div>
-                <div className="font-bold text-slate-900 mt-0.5 tabular-nums">{formatVND(detailInvoice.amount)}</div>
-              </div>
-              <div>
-                <div className="text-slate-500">Đã nộp</div>
-                <div className="font-bold text-emerald-700 mt-0.5 tabular-nums">{formatVND(detailInvoice.paidAmount)}</div>
-              </div>
-              <div>
-                <div className="text-slate-500">Còn nợ</div>
-                <div className="font-bold text-rose-700 mt-0.5 tabular-nums">{formatVND(detailInvoice.outstanding)}</div>
-              </div>
-            </div>
+            <Figures
+              items={[
+                { label: 'Diện tích lúc lập', value: formatArea(detailInvoice.areaSnapshot) },
+                { label: 'Phải nộp', value: formatVND(detailInvoice.amount) },
+                { label: 'Đã nộp', value: formatVND(detailInvoice.paidAmount) },
+                { label: 'Còn nợ', value: formatVND(detailInvoice.outstanding) },
+              ]}
+            />
 
-            <div className="overflow-x-auto border border-slate-200 rounded-xl">
+
+            <div className="overflow-x-auto border border-ink-200 rounded-md">
               <table className="w-full border-collapse">
                 <thead>
                   <tr>
@@ -416,11 +374,11 @@ export const FeeInvoicesPage: React.FC = () => {
                 <tbody>
                   {detailInvoice.lines.map((line) => (
                     <tr key={line.id}>
-                      <td className="bm-td font-medium text-slate-800">{line.description}</td>
-                      <td className="bm-td text-right tabular-nums">{line.quantity}</td>
-                      <td className="bm-td text-xs text-slate-500">{line.unitLabel}</td>
+                      <td className="bm-td font-medium text-ink-800">{line.description}</td>
+                      <td className="bm-td text-right tabular-nums">{line.quantity.toLocaleString('vi-VN')}</td>
+                      <td className="bm-td text-ink-500">{line.unitLabel}</td>
                       <td className="bm-td text-right tabular-nums">{formatVND(line.unitPrice)}</td>
-                      <td className="bm-td text-right tabular-nums font-semibold text-slate-900">
+                      <td className="bm-td text-right tabular-nums font-semibold text-ink-900">
                         {formatVND(line.amount)}
                       </td>
                     </tr>

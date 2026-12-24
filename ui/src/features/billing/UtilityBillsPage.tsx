@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { Lock, Pencil, Plus } from 'lucide-react';
+import { Lock, Plus } from 'lucide-react';
 import { vehicleUtilityApi } from '@/features/billing/api';
 import type { PaymentStatus, UtilityDetail, UtilityType } from '@/features/billing/types';
 import { PAYMENT_STATUS_LABELS, UTILITY_TYPE_LABELS } from '@/lib/labels';
@@ -10,6 +10,8 @@ import { Modal } from '@/components/ui/Modal';
 import { Pagination } from '@/components/ui/Pagination';
 import { ApartmentSelect } from '@/features/residency/ApartmentSelect';
 import { useApartments } from '@/features/residency/useDirectory';
+import { Field } from '@/components/ui/Field';
+import { TableStatus } from '@/components/ui/TableStatus';
 import { toast } from '@/lib/toast';
 
 export const UtilityBillsPage: React.FC = () => {
@@ -38,7 +40,7 @@ export const UtilityBillsPage: React.FC = () => {
 
   const { codeById: aptMap } = useApartments();
 
-  const { data: utilitiesPage, isLoading } = useQuery({
+  const { data: utilitiesPage, isLoading, isError, refetch } = useQuery({
     queryKey: ['utility-bills', { utilityType, provider, period, status, page, size }],
     queryFn: () =>
       vehicleUtilityApi.getUtilityBills({
@@ -104,10 +106,10 @@ export const UtilityBillsPage: React.FC = () => {
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
           <h1 className="bm-page-title">
-            Hóa đơn thu hộ Điện / Nước / Internet
+            Hóa đơn thu hộ
           </h1>
           <p className="bm-page-subtitle">
-            Quản lý hóa đơn thu hộ nhà cung cấp. Hóa đơn đã phát sinh thanh toán sẽ tự động khóa sửa nhà cung cấp & số tiền.
+            Tiền điện, nước và Internet thu hộ nhà cung cấp. Hóa đơn đã thu tiền thì chỉ sửa được ghi chú.
           </p>
         </div>
         <button type="button" onClick={() => setCreateOpen(true)} className="bm-btn-primary">
@@ -117,7 +119,7 @@ export const UtilityBillsPage: React.FC = () => {
       </div>
 
       {/* Filters */}
-      <div className="bm-card p-4 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
+      <div className="bm-filters sm:grid-cols-2 lg:grid-cols-4 gap-3">
         <select
           value={utilityType}
           onChange={(e) => {
@@ -137,7 +139,7 @@ export const UtilityBillsPage: React.FC = () => {
             setProvider(e.target.value);
             setPage(0);
           }}
-          placeholder="Nhà cung cấp (EVN, Viwaco, FPT)..."
+          placeholder="Nhà cung cấp, ví dụ EVN"
           className="bm-input"
         />
         <input
@@ -182,22 +184,12 @@ export const UtilityBillsPage: React.FC = () => {
               </tr>
             </thead>
             <tbody>
-              {isLoading ? (
-                <tr>
-                  <td colSpan={9} className="bm-td text-center py-8 text-slate-400">
-                    Đang tải hóa đơn thu hộ...
-                  </td>
-                </tr>
-              ) : !utilitiesPage?.items.length ? (
-                <tr>
-                  <td colSpan={9} className="bm-td text-center py-8 text-slate-400">
-                    Không có hóa đơn thu hộ nào.
-                  </td>
-                </tr>
+              {!utilitiesPage?.items.length ? (
+                <TableStatus colSpan={9} loading={isLoading} error={isError} empty="Không có hóa đơn thu hộ nào." onRetry={refetch} />
               ) : (
                 utilitiesPage.items.map((u) => (
-                  <tr key={u.id} className="hover:bg-slate-50/70">
-                    <td className="bm-td font-semibold text-indigo-800">
+                  <tr key={u.id}>
+                    <td className="bm-td font-semibold">
                       {aptMap.get(u.apartmentId) ?? `#${u.apartmentId}`}
                     </td>
                     <td className="bm-td tabular-nums">{formatPeriod(u.period)}</td>
@@ -205,14 +197,14 @@ export const UtilityBillsPage: React.FC = () => {
                       <Badge meta={UTILITY_TYPE_LABELS[u.utilityType]} />
                     </td>
                     <td className="bm-td">
-                      <div className="font-medium text-slate-900">{u.provider}</div>
-                      {u.note && <div className="text-xs text-slate-500">{u.note}</div>}
+                      <div className="font-medium text-ink-900">{u.provider}</div>
+                      {u.note && <div className="text-xs text-ink-500">{u.note}</div>}
                     </td>
                     <td className="bm-td text-right tabular-nums">{formatVND(u.amount)}</td>
-                    <td className="bm-td text-right tabular-nums text-emerald-700">
+                    <td className="bm-td text-right tabular-nums">
                       {formatVND(u.paidAmount)}
                     </td>
-                    <td className="bm-td text-right tabular-nums font-semibold text-rose-700">
+                    <td className="bm-td text-right tabular-nums font-semibold">
                       {formatVND(u.outstanding)}
                     </td>
                     <td className="bm-td">
@@ -222,9 +214,8 @@ export const UtilityBillsPage: React.FC = () => {
                       <button
                         type="button"
                         onClick={() => openEdit(u)}
-                        className="bm-btn-secondary !px-2.5 !py-1.5 text-xs"
+                        className="bm-row-action"
                       >
-                        <Pencil className="h-3.5 w-3.5" />
                         Sửa
                       </button>
                     </td>
@@ -261,7 +252,7 @@ export const UtilityBillsPage: React.FC = () => {
             </button>
             <button
               type="button"
-              disabled={createMutation.isPending || !cAptId || !cProvider.trim() || cAmount <= 0}
+              disabled={createMutation.isPending || !cAptId || !cProvider.trim() || !cPeriod || cAmount <= 0}
               onClick={() => createMutation.mutate()}
               className="bm-btn-primary"
             >
@@ -272,31 +263,26 @@ export const UtilityBillsPage: React.FC = () => {
       >
         <div className="space-y-3.5">
           <div className="grid grid-cols-2 gap-3">
-            <div>
-              <label className="bm-label">Căn hộ *</label>
+            <Field label="Căn hộ *">
               <ApartmentSelect value={cAptId} onChange={setCAptId} />
-            </div>
-            <div>
-              <label className="bm-label">Kỳ hóa đơn *</label>
+            </Field>
+            <Field label="Kỳ hóa đơn *">
               <input type="month" value={cPeriod} onChange={(e) => setCPeriod(e.target.value)} className="bm-input" />
-            </div>
+            </Field>
           </div>
           <div className="grid grid-cols-2 gap-3">
-            <div>
-              <label className="bm-label">Loại tiện ích *</label>
+            <Field label="Loại tiện ích *">
               <select value={cType} onChange={(e) => setCType(e.target.value as UtilityType)} className="bm-select">
                 <option value="ELECTRICITY">Tiền điện</option>
                 <option value="WATER">Tiền nước</option>
                 <option value="INTERNET">Internet</option>
               </select>
-            </div>
-            <div>
-              <label className="bm-label">Nhà cung cấp *</label>
+            </Field>
+            <Field label="Nhà cung cấp *">
               <input value={cProvider} onChange={(e) => setCProvider(e.target.value)} className="bm-input" />
-            </div>
+            </Field>
           </div>
-          <div>
-            <label className="bm-label">Số tiền hóa đơn (VNĐ) *</label>
+          <Field label="Số tiền hóa đơn (VNĐ) *">
             <input
               type="number"
               min={1000}
@@ -305,11 +291,10 @@ export const UtilityBillsPage: React.FC = () => {
               onChange={(e) => setCAmount(Number(e.target.value))}
               className="bm-input tabular-nums"
             />
-          </div>
-          <div>
-            <label className="bm-label">Ghi chú (chỉ số công tơ / gói cước)</label>
+          </Field>
+          <Field label="Ghi chú (chỉ số công tơ / gói cước)">
             <textarea rows={2} value={cNote} onChange={(e) => setCNote(e.target.value)} className="bm-input" />
-          </div>
+          </Field>
         </div>
       </Modal>
 
@@ -317,7 +302,7 @@ export const UtilityBillsPage: React.FC = () => {
       <Modal
         open={!!editing}
         onClose={() => setEditing(null)}
-        title={`Cập nhật hóa đơn thu hộ · ${editing ? aptMap.get(editing.apartmentId) : ''}`}
+        title={`Sửa hóa đơn thu hộ căn ${editing ? aptMap.get(editing.apartmentId) : ''}`}
         footer={
           <>
             <button type="button" onClick={() => setEditing(null)} className="bm-btn-secondary">
@@ -336,25 +321,23 @@ export const UtilityBillsPage: React.FC = () => {
       >
         <div className="space-y-3.5">
           {isLockedFields && (
-            <div className="flex items-start gap-2.5 rounded-xl border border-amber-200 bg-amber-50 p-3 text-xs text-amber-900">
-              <Lock className="h-4 w-4 text-amber-700 shrink-0 mt-0.5" />
+            <div className="flex items-start gap-2.5 rounded-md border border-warn-200 bg-warn-50 p-3 text-xs text-warn-900">
+              <Lock className="h-4 w-4 text-warn-700 shrink-0 mt-0.5" />
               <div>
-                <strong>Đã khóa trường Nhà cung cấp & Số tiền:</strong> Hóa đơn này đã thu{' '}
-                <strong>{formatVND(editing?.paidAmount)}</strong>. Theo quy định, hóa đơn đã thu tiền chỉ được sửa <strong>Ghi chú</strong>.
+                Hóa đơn này đã thu{' '}
+                <strong>{formatVND(editing?.paidAmount)}</strong> nên chỉ sửa được ghi chú.
               </div>
             </div>
           )}
-          <div>
-            <label className="bm-label">Nhà cung cấp</label>
+          <Field label="Nhà cung cấp">
             <input
               value={eProvider}
               onChange={(e) => setEProvider(e.target.value)}
               disabled={isLockedFields}
               className="bm-input"
             />
-          </div>
-          <div>
-            <label className="bm-label">Số tiền hóa đơn (VNĐ)</label>
+          </Field>
+          <Field label="Số tiền hóa đơn (VNĐ)">
             <input
               type="number"
               value={eAmount}
@@ -362,11 +345,10 @@ export const UtilityBillsPage: React.FC = () => {
               disabled={isLockedFields}
               className="bm-input tabular-nums"
             />
-          </div>
-          <div>
-            <label className="bm-label">Ghi chú</label>
+          </Field>
+          <Field label="Ghi chú">
             <textarea rows={2} value={eNote} onChange={(e) => setENote(e.target.value)} className="bm-input" />
-          </div>
+          </Field>
         </div>
       </Modal>
     </div>

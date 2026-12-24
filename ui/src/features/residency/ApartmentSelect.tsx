@@ -3,6 +3,7 @@ import { SearchSelect } from '@/components/ui/SearchSelect';
 import { useApartments } from '@/features/residency/useDirectory';
 
 interface ApartmentSelectProps {
+  id?: string;
   value: number | string | null;
   /** Nhận 0 khi bỏ chọn. */
   onChange: (apartmentId: number) => void;
@@ -12,6 +13,7 @@ interface ApartmentSelectProps {
 }
 
 export const ApartmentSelect: React.FC<ApartmentSelectProps> = ({
+  id,
   value,
   onChange,
   placeholder = 'Chọn căn hộ',
@@ -22,8 +24,8 @@ export const ApartmentSelect: React.FC<ApartmentSelectProps> = ({
     () =>
       apartments
         .filter((a) => a.id !== excludeId)
-        .map((a) => ({ value: a.id, label: `${a.code} (Tầng ${a.floor})` })),
+        .map((a) => ({ value: a.id, label: `${a.code}, tầng ${a.floor}` })),
     [apartments, excludeId],
   );
-  return <SearchSelect options={options} value={value} onChange={onChange} placeholder={placeholder} />;
+  return <SearchSelect id={id} options={options} value={value} onChange={onChange} placeholder={placeholder} />;
 };

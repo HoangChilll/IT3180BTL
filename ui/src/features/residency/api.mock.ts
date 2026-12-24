@@ -1,4 +1,5 @@
 import { AppApiError } from '@/lib/axios';
+import { RELATIONSHIP_LABELS, RESIDENCY_STATUS_LABELS } from '@/lib/labels';
 import { formatDate, nowISODateTime, todayISO } from '@/lib/format';
 import { createMockExcelBlob, createMockPdfBlob } from '@/mock/files';
 import { mockDb, paginate } from '@/mock/db';
@@ -140,7 +141,7 @@ export const residencyMock: typeof residencyLive = {
       throw new AppApiError(
         409,
         'ACTIVE_BOOK_EXISTS',
-        'Căn hộ đang có sổ hộ khẩu mở. Cần đóng sổ cũ trước khi cấp sổ mới (uq_books_active_apartment).',
+        'Căn hộ đang có sổ hộ khẩu mở. Cần đóng sổ cũ trước khi cấp sổ mới.',
       );
     }
     const bookId = ++mockDb.nextId;
@@ -180,7 +181,7 @@ export const residencyMock: typeof residencyLive = {
       throw new AppApiError(
         400,
         'INVALID_CLOSED_DATE',
-        'Ngày đóng sổ phải lớn hơn ngày cấp sổ (closed_on > issued_on).',
+        'Ngày đóng sổ phải lớn hơn ngày cấp sổ.',
       );
     }
     Object.assign(book, payload);
@@ -211,7 +212,7 @@ export const residencyMock: typeof residencyLive = {
       throw new AppApiError(
         400,
         'FUTURE_DATE_NOT_SUPPORTED',
-        'V1.0 chỉ cho phép đổi người đại diện tại ngày hiện tại hoặc quá khứ hợp lệ (không xếp lịch tương lai).',
+        'Ngày hiệu lực không được ở tương lai.',
       );
     }
     const currentRep = mockDb.representatives.find(
@@ -391,7 +392,7 @@ export const residencyMock: typeof residencyLive = {
       throw new AppApiError(
         409,
         'ACTIVE_HEAD_EXISTS',
-        'Mỗi sổ hộ khẩu chỉ có tối đa một chủ hộ (HEAD) hiện hành.',
+        'Mỗi sổ hộ khẩu chỉ có tối đa một chủ hộ.',
       );
     }
     let resident: ResidentDetail;
@@ -474,9 +475,34 @@ export const residencyMock: typeof residencyLive = {
     if (payload.eventType === 'TEMPORARY') res.residencyStatus = 'TEMPORARY';
     if (payload.eventType === 'ABSENT') res.residencyStatus = 'ABSENT';
     if (payload.eventType === 'MOVE') {
+      const membership = mockDb.memberships.find((m) => m.residentId === residentId && !m.toDate);
+      if (membership) membership.toDate = payload.fromDate;
+      const source = mockDb.apartments.find((a) => a.id === ev.apartmentId);
+      if (source) {
+        source.residentCount = Math.max(0, source.residentCount - 1);
+        if (source.residentCount === 0) source.status = 'VACANT';
+      }
       if (payload.destinationApartmentId) {
         res.apartmentId = payload.destinationApartmentId;
         if (payload.destinationRelationship) res.relationship = payload.destinationRelationship;
+        const book = mockDb.householdBooks.find((b) => b.apartmentId === res.apartmentId && !b.closedOn);
+        res.householdBookId = book?.id ?? null;
+        if (book) {
+          mockDb.memberships.push({
+            membershipId: ++mockDb.nextId,
+            bookId: book.id,
+            residentId,
+            fullName: res.fullName,
+            relationship: res.relationship,
+            fromDate: payload.fromDate,
+            toDate: null,
+          });
+        }
+        const target = mockDb.apartments.find((a) => a.id === res.apartmentId);
+        if (target) {
+          target.residentCount += 1;
+          target.status = 'OCCUPIED';
+        }
       } else {
         res.residencyStatus = 'MOVED_OUT';
         res.householdBookId = null;
@@ -573,8 +599,8 @@ export const residencyMock: typeof residencyLive = {
         r.apartmentCode,
         r.fullName,
         `'${r.cccd}`,
-        r.relationship,
-        r.residencyStatus,
+        RELATIONSHIP_LABELS[r.relationship],
+        RESIDENCY_STATUS_LABELS[r.residencyStatus].label,
         r.events.length,
       ]),
     );

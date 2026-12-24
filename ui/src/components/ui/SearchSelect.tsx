@@ -7,6 +7,7 @@ interface SelectOption {
 }
 
 interface SearchSelectProps {
+  id?: string;
   options: SelectOption[];
   /** Giá trị đang chọn; 0, '' hoặc null là chưa chọn. */
   value: number | string | null;
@@ -26,6 +27,7 @@ const normalize = (text: string) =>
 
 /** Ô chọn có tìm kiếm không dấu, dùng khi danh sách dài. Xóa lựa chọn thì trả về 0. */
 export const SearchSelect: React.FC<SearchSelectProps> = ({
+  id,
   options,
   value,
   onChange,
@@ -76,6 +78,7 @@ export const SearchSelect: React.FC<SearchSelectProps> = ({
       if (visible[active]) choose(visible[active]);
     } else if (e.key === 'Escape' && open) {
       // Chỉ đóng danh sách, không đóng hộp thoại chứa nó
+      e.preventDefault();
       e.nativeEvent.stopImmediatePropagation();
       close();
     } else if (e.key === 'Tab') {
@@ -86,6 +89,7 @@ export const SearchSelect: React.FC<SearchSelectProps> = ({
   return (
     <div ref={rootRef} className="relative">
       <input
+        id={id}
         role="combobox"
         aria-expanded={open}
         aria-controls={listId}
@@ -107,18 +111,18 @@ export const SearchSelect: React.FC<SearchSelectProps> = ({
           type="button"
           aria-label="Bỏ chọn"
           onClick={() => onChange(0)}
-          className="absolute right-2.5 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-700"
+          className="absolute right-2.5 top-1/2 -translate-y-1/2 text-ink-400 hover:text-ink-700"
         >
           <X className="h-4 w-4" />
         </button>
       ) : (
-        <ChevronDown className="pointer-events-none absolute right-2.5 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
+        <ChevronDown className="pointer-events-none absolute right-2.5 top-1/2 h-4 w-4 -translate-y-1/2 text-ink-400" />
       )}
       {open && (
         <ul
           id={listId}
           role="listbox"
-          className="absolute z-20 mt-1 max-h-56 w-full overflow-y-auto rounded-xl border border-slate-200 bg-white py-1 text-sm shadow-lg"
+          className="absolute z-20 mt-1 max-h-56 w-full overflow-y-auto rounded-md border border-ink-300 bg-white py-1 text-sm shadow-lg"
         >
           {visible.map((o, i) => (
             <li
@@ -127,14 +131,14 @@ export const SearchSelect: React.FC<SearchSelectProps> = ({
               aria-selected={o.value === selected?.value}
               onPointerEnter={() => setActive(i)}
               onClick={() => choose(o)}
-              className={`cursor-pointer px-3 py-1.5 ${i === active ? 'bg-indigo-50 text-indigo-800' : 'text-slate-700'}`}
+              className={`cursor-pointer px-3 py-1.5 ${i === active ? 'bg-brand-50 text-brand-800' : 'text-ink-700'}`}
             >
               {o.label}
             </li>
           ))}
-          {visible.length === 0 && <li className="px-3 py-2 text-slate-400">Không tìm thấy</li>}
+          {visible.length === 0 && <li className="px-3 py-2 text-ink-400">Không tìm thấy</li>}
           {matches.length > MAX_VISIBLE && (
-            <li className="px-3 py-1.5 text-xs text-slate-400">
+            <li className="px-3 py-1.5 text-xs text-ink-400">
               Còn {matches.length - MAX_VISIBLE} mục, gõ thêm để lọc
             </li>
           )}

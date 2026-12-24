@@ -3,6 +3,7 @@ import { useMutation } from '@tanstack/react-query';
 import { residencyApi } from '@/features/residency/api';
 import { normalizeCCCD, todayISO } from '@/lib/format';
 import { Modal } from '@/components/ui/Modal';
+import { Field } from '@/components/ui/Field';
 import { toast } from '@/lib/toast';
 import { useRefreshHousehold } from './useRefreshHousehold';
 
@@ -54,7 +55,7 @@ export const OpenBookModal: React.FC<OpenBookModalProps> = ({ apartmentId, onClo
           </button>
           <button
             type="button"
-            disabled={openBookMutation.isPending || !newBookNo || !repName || repCccd.length !== 12}
+            disabled={openBookMutation.isPending || !newBookNo.trim() || !newIssuedOn || !repName.trim() || !repPhone.trim() || repCccd.length !== 12}
             onClick={() => openBookMutation.mutate()}
             className="bm-btn-primary"
           >
@@ -65,34 +66,28 @@ export const OpenBookModal: React.FC<OpenBookModalProps> = ({ apartmentId, onClo
     >
       <div className="space-y-3.5">
         <div className="grid grid-cols-2 gap-3">
-          <div>
-            <label className="bm-label">Số sổ hộ khẩu *</label>
+          <Field label="Số sổ hộ khẩu *">
             <input value={newBookNo} onChange={(e) => setNewBookNo(e.target.value)} className="bm-input" placeholder="SHK-2026-1503" />
-          </div>
-          <div>
-            <label className="bm-label">Ngày cấp *</label>
+          </Field>
+          <Field label="Ngày cấp *">
             <input type="date" value={newIssuedOn} onChange={(e) => setNewIssuedOn(e.target.value)} className="bm-input" />
-          </div>
+          </Field>
         </div>
-        <div className="border-t border-slate-100 pt-3">
-          <h4 className="text-xs font-semibold text-slate-700 uppercase mb-2.5">Người đại diện đầu tiên</h4>
+        <div className="border-t border-ink-100 pt-3">
+          <h4 className="text-xs font-semibold text-ink-700 mb-2.5">Người đại diện đầu tiên</h4>
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-            <div>
-              <label className="bm-label">Họ và tên *</label>
+            <Field label="Họ và tên *">
               <input value={repName} onChange={(e) => setRepName(e.target.value)} className="bm-input" />
-            </div>
-            <div>
-              <label className="bm-label">Số CCCD (12 chữ số) *</label>
-              <input value={repCccd} onChange={(e) => setRepCccd(normalizeCCCD(e.target.value))} className="bm-input font-mono" placeholder="001090123456" />
-            </div>
-            <div>
-              <label className="bm-label">Số điện thoại *</label>
+            </Field>
+            <Field label="Số CCCD (12 chữ số) *">
+              <input value={repCccd} onChange={(e) => setRepCccd(normalizeCCCD(e.target.value))} className="bm-input tabular-nums" placeholder="001090123456" />
+            </Field>
+            <Field label="Số điện thoại *">
               <input value={repPhone} onChange={(e) => setRepPhone(e.target.value)} className="bm-input" />
-            </div>
-            <div>
-              <label className="bm-label">Ghi chú</label>
+            </Field>
+            <Field label="Ghi chú">
               <input value={repNote} onChange={(e) => setRepNote(e.target.value)} className="bm-input" />
-            </div>
+            </Field>
           </div>
         </div>
       </div>

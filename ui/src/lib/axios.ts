@@ -114,10 +114,14 @@ export async function fetchBinaryBlob(
     });
   }
 
-  const response = await fetch(url.toString(), {
-    method: 'GET',
-    credentials: 'include',
-  });
+  let response: Response;
+  try {
+    response = await fetch(url.toString(), { method: 'GET', credentials: 'include' });
+  } catch {
+    const message = 'Không kết nối được máy chủ. Vui lòng thử lại sau ít phút.';
+    toast.error('Không tải được tệp', message);
+    throw new AppApiError(0, 'NETWORK_ERROR', message);
+  }
 
   if (!response.ok) {
     let code = `HTTP_${response.status}`;

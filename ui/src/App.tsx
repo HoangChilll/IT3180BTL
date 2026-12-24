@@ -45,7 +45,7 @@ const ProtectedLayout: React.FC = () => {
   const { session, checkingSession } = useRole();
   if (!session) return <Navigate to="/login" replace />;
   if (checkingSession) {
-    return <div className="flex min-h-screen items-center justify-center text-sm text-slate-400">Đang kiểm tra phiên làm việc...</div>;
+    return <div className="flex min-h-screen items-center justify-center text-sm text-ink-500">Đang kiểm tra phiên làm việc</div>;
   }
   return <AppLayout />;
 };
@@ -55,9 +55,9 @@ const Guard: React.FC<{ page: PagePath; children: React.ReactNode }> = ({ page, 
   const { role } = useRole();
   if (canOpen(role, page)) return <>{children}</>;
   return (
-    <div className="bm-card mx-auto mt-10 max-w-md p-8 text-center">
-      <h1 className="text-base font-semibold text-slate-900">Bạn không có quyền xem trang này</h1>
-      <p className="mt-2 text-sm text-slate-500">
+    <div className="mt-6 max-w-lg">
+      <h1 className="bm-page-title">Bạn không có quyền xem trang này</h1>
+      <p className="mt-2 text-sm leading-relaxed text-ink-600">
         Vai trò {ROLE_LABELS[role].label} không được cấp chức năng này. Liên hệ Trưởng Ban quản trị nếu bạn cần sử dụng.
       </p>
       <Link to="/" className="bm-btn-primary mt-5 inline-flex">

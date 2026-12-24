@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { Pencil, Search } from 'lucide-react';
+import { Search } from 'lucide-react';
 import { residencyApi } from '@/features/residency/api';
 import type { Gender, ResidencyStatus, ResidentDetail, ResidentRow } from '@/features/residency/types';
 import { GENDER_LABELS, RELATIONSHIP_LABELS, RESIDENCY_STATUS_LABELS } from '@/lib/labels';
@@ -10,7 +10,10 @@ import { Modal } from '@/components/ui/Modal';
 import { Pagination } from '@/components/ui/Pagination';
 import { ApartmentSelect } from '@/features/residency/ApartmentSelect';
 import { useApartments } from '@/features/residency/useDirectory';
+import { Field } from '@/components/ui/Field';
+import { TableStatus } from '@/components/ui/TableStatus';
 import { toast } from '@/lib/toast';
+import { runReported } from '@/lib/withMock';
 
 export const ResidentsPage: React.FC = () => {
   const qc = useQueryClient();
@@ -30,7 +33,7 @@ export const ResidentsPage: React.FC = () => {
 
   const { codeById: aptMap } = useApartments();
 
-  const { data: residentsPage, isLoading } = useQuery({
+  const { data: residentsPage, isLoading, isError, refetch } = useQuery({
     queryKey: ['residents', { q, apartmentId, residencyStatus, page, size }],
     queryFn: () =>
       residencyApi.getResidents({
@@ -42,16 +45,17 @@ export const ResidentsPage: React.FC = () => {
       }),
   });
 
-  const openEdit = async (row: ResidentRow) => {
-    const detail = await residencyApi.getResidentDetail(row.id);
-    setEditing(detail);
-    setFullName(detail.fullName);
-    setCccd(detail.cccd);
-    setDob(detail.dob);
-    setGender(detail.gender);
-    setPhone(detail.phone ?? '');
-    setOccupation(detail.occupation ?? '');
-  };
+  const openEdit = (row: ResidentRow) =>
+    runReported(async () => {
+      const detail = await residencyApi.getResidentDetail(row.id);
+      setEditing(detail);
+      setFullName(detail.fullName);
+      setCccd(detail.cccd);
+      setDob(detail.dob);
+      setGender(detail.gender);
+      setPhone(detail.phone ?? '');
+      setOccupation(detail.occupation ?? '');
+    });
 
   const updateMutation = useMutation({
     mutationFn: () =>
@@ -65,7 +69,9 @@ export const ResidentsPage: React.FC = () => {
       }),
     onSuccess: () => {
       toast.success('Đã cập nhật hồ sơ cư dân');
-      qc.invalidateQueries({ queryKey: ['residents'] });
+      for (const key of ['residents', 'household-book', 'residency-roster']) {
+        qc.invalidateQueries({ queryKey: [key] });
+      }
       setEditing(null);
     },
   });
@@ -73,23 +79,23 @@ export const ResidentsPage: React.FC = () => {
   return (
     <div className="space-y-5">
       <div>
-        <h1 className="bm-page-title">Hồ sơ Cư dân</h1>
+        <h1 className="bm-page-title">Cư dân</h1>
         <p className="bm-page-subtitle">
-          Tra cứu nhân khẩu theo họ tên, số CCCD 12 chữ số, căn hộ và trạng thái cư trú
+          Hồ sơ nhân khẩu đang và đã từng ở tòa nhà. Thêm người mới từ sổ hộ khẩu của căn hộ.
         </p>
       </div>
 
       {/* Filters */}
-      <div className="bm-card p-4 grid grid-cols-1 md:grid-cols-4 gap-3">
+      <div className="bm-filters md:grid-cols-4 gap-3">
         <div className="relative md:col-span-2">
-          <Search className="h-4 w-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
+          <Search className="h-4 w-4 text-ink-500 absolute left-3 top-1/2 -translate-y-1/2" />
           <input
             value={q}
             onChange={(e) => {
               setQ(e.target.value);
               setPage(0);
             }}
-            placeholder="Tìm theo họ tên hoặc số CCCD (12 chữ số)..."
+            placeholder="Tìm theo họ tên hoặc số CCCD"
             className="bm-input pl-9"
           />
         </div>
@@ -134,24 +140,14 @@ export const ResidentsPage: React.FC = () => {
               </tr>
             </thead>
             <tbody>
-              {isLoading ? (
-                <tr>
-                  <td colSpan={8} className="bm-td text-center py-8 text-slate-400">
-                    Đang tải danh sách cư dân...
-                  </td>
-                </tr>
-              ) : !residentsPage?.items.length ? (
-                <tr>
-                  <td colSpan={8} className="bm-td text-center py-8 text-slate-400">
-                    Không có cư dân nào khớp bộ lọc.
-                  </td>
-                </tr>
+              {!residentsPage?.items.length ? (
+                <TableStatus colSpan={8} loading={isLoading} error={isError} empty="Không có cư dân nào khớp bộ lọc." onRetry={refetch} />
               ) : (
                 residentsPage.items.map((r) => (
-                  <tr key={r.id} className="hover:bg-slate-50/70">
-                    <td className="bm-td font-medium text-slate-900">{r.fullName}</td>
-                    <td className="bm-td font-mono text-xs text-slate-700">{r.cccd}</td>
-                    <td className="bm-td font-semibold text-indigo-800">
+                  <tr key={r.id}>
+                    <td className="bm-td font-medium text-ink-900">{r.fullName}</td>
+                    <td className="bm-td tabular-nums text-ink-700">{r.cccd}</td>
+                    <td className="bm-td font-semibold">
                       {aptMap.get(r.apartmentId) ?? `#${r.apartmentId}`}
                     </td>
                     <td className="bm-td tabular-nums">{formatDate(r.dob)}</td>
@@ -164,10 +160,9 @@ export const ResidentsPage: React.FC = () => {
                       <button
                         type="button"
                         onClick={() => openEdit(r)}
-                        className="bm-btn-secondary !px-2.5 !py-1.5 text-xs"
+                        className="bm-row-action"
                       >
-                        <Pencil className="h-3.5 w-3.5" />
-                        Xem / Sửa
+                        Xem và sửa
                       </button>
                     </td>
                   </tr>
@@ -195,8 +190,8 @@ export const ResidentsPage: React.FC = () => {
       <Modal
         open={!!editing}
         onClose={() => setEditing(null)}
-        title={`Hồ sơ cư dân · ${editing?.fullName ?? ''}`}
-        subtitle="CCCD được lưu dạng chuỗi 12 chữ số (giữ nguyên số 0 ở đầu)."
+        title={`Hồ sơ cư dân ${editing?.fullName ?? ''}`}
+       
         footer={
           <>
             <button type="button" onClick={() => setEditing(null)} className="bm-btn-secondary">
@@ -204,7 +199,7 @@ export const ResidentsPage: React.FC = () => {
             </button>
             <button
               type="button"
-              disabled={updateMutation.isPending || !fullName.trim() || cccd.length !== 12}
+              disabled={updateMutation.isPending || !fullName.trim() || cccd.length !== 12 || !dob}
               onClick={() => updateMutation.mutate()}
               className="bm-btn-primary"
             >
@@ -214,38 +209,32 @@ export const ResidentsPage: React.FC = () => {
         }
       >
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
-          <div>
-            <label className="bm-label">Họ và tên *</label>
+          <Field label="Họ và tên *">
             <input value={fullName} onChange={(e) => setFullName(e.target.value)} className="bm-input" />
-          </div>
-          <div>
-            <label className="bm-label">Số CCCD (12 chữ số) *</label>
+          </Field>
+          <Field label="Số CCCD (12 chữ số) *">
             <input
               value={cccd}
               onChange={(e) => setCccd(normalizeCCCD(e.target.value))}
-              className="bm-input font-mono"
+              className="bm-input tabular-nums"
             />
-          </div>
-          <div>
-            <label className="bm-label">Ngày sinh *</label>
+          </Field>
+          <Field label="Ngày sinh *">
             <input type="date" value={dob} onChange={(e) => setDob(e.target.value)} className="bm-input" />
-          </div>
-          <div>
-            <label className="bm-label">Giới tính *</label>
+          </Field>
+          <Field label="Giới tính *">
             <select value={gender} onChange={(e) => setGender(e.target.value as Gender)} className="bm-select">
               <option value="MALE">Nam</option>
               <option value="FEMALE">Nữ</option>
               <option value="OTHER">Khác</option>
             </select>
-          </div>
-          <div>
-            <label className="bm-label">Số điện thoại</label>
+          </Field>
+          <Field label="Số điện thoại">
             <input value={phone} onChange={(e) => setPhone(e.target.value)} className="bm-input" />
-          </div>
-          <div>
-            <label className="bm-label">Nghề nghiệp</label>
+          </Field>
+          <Field label="Nghề nghiệp">
             <input value={occupation} onChange={(e) => setOccupation(e.target.value)} className="bm-input" />
-          </div>
+          </Field>
         </div>
       </Modal>
     </div>

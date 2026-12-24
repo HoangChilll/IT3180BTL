@@ -1,207 +1,145 @@
 import React, { useState } from 'react';
-import { useNavigate } from 'react-router-dom';
-import { AlertCircle, Check, KeyRound, Lock, Moon, ShieldCheck } from 'lucide-react';
+import { Navigate, useNavigate } from 'react-router-dom';
+import { Logo } from '@/components/ui/Logo';
+import { NightBuildings } from '@/features/staff/NightBuildings';
 import { authApi } from '@/features/staff/api';
 import { AppApiError } from '@/lib/axios';
 import { useRole } from '@/features/staff/RoleContext';
-import { toast } from '@/lib/toast';
 
-const QUICK_ACCOUNTS = [
-  { username: 'admin.quan', label: 'Trưởng BQT (ADMIN)' },
-  { username: 'kt.thuha', label: 'Kế toán (ACCOUNTANT)' },
-  { username: 'tq.lananh', label: 'Thủ quỹ (CASHIER)' },
-  { username: 'dc.hoangnam', label: 'Cán bộ dân cư (RESIDENT_OFFICER)' },
+const SAMPLE_PASSWORD = 'BlueMoon2026';
+const SAMPLE_ACCOUNTS = [
+  { username: 'admin.quan', label: 'Trưởng Ban quản trị' },
+  { username: 'kt.thuha', label: 'Kế toán' },
+  { username: 'tq.lananh', label: 'Thủ quỹ' },
+  { username: 'dc.hoangnam', label: 'Cán bộ dân cư' },
 ];
 
 export const LoginPage: React.FC = () => {
   const navigate = useNavigate();
-  const { setSession, mockMode, toggleMockMode } = useRole();
+  const { session, setSession, mockMode, toggleMockMode } = useRole();
 
-  const [username, setUsername] = useState(mockMode ? 'admin.quan' : '');
-  const [password, setPassword] = useState(mockMode ? 'BlueMoon2026' : '');
+  const [username, setUsername] = useState(mockMode ? SAMPLE_ACCOUNTS[0].username : '');
+  const [password, setPassword] = useState(mockMode ? SAMPLE_PASSWORD : '');
   const [loading, setLoading] = useState(false);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
-  const [isLocked, setIsLocked] = useState(false);
+
+  // Đã đăng nhập mà mở lại /login thì về trang chính; `loading` để không tranh với lệnh chuyển trang bên dưới
+  if (session && !loading) return <Navigate to="/" replace />;
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setErrorMsg(null);
-    setIsLocked(false);
     setLoading(true);
     try {
-      const session = await authApi.login({ username, password });
-      setSession(session);
-      toast.success('Đăng nhập thành công', `Xin chào ${session.fullName}`);
-      navigate(session.roleCode === 'CASHIER' ? '/collections/counter' : '/', { replace: true });
+      const next = await authApi.login({ username, password });
+      setSession(next);
+      navigate(next.roleCode === 'CASHIER' ? '/collections/counter' : '/', { replace: true });
     } catch (err) {
-      if (err instanceof AppApiError) {
-        setErrorMsg(err.message);
-        setIsLocked(err.status === 423);
-      } else {
-        setErrorMsg('Không thể đăng nhập. Vui lòng thử lại.');
-      }
-    } finally {
+      setErrorMsg(err instanceof AppApiError ? err.message : 'Không đăng nhập được. Vui lòng thử lại.');
       setLoading(false);
     }
   };
 
+  const switchSource = () => {
+    const nextMock = !mockMode;
+    toggleMockMode();
+    setUsername(nextMock ? SAMPLE_ACCOUNTS[0].username : '');
+    setPassword(nextMock ? SAMPLE_PASSWORD : '');
+    setErrorMsg(null);
+  };
+
   return (
-    <div className="grid min-h-screen bg-white lg:grid-cols-[1.05fr_1fr]">
-      {/* Cột giới thiệu (ẩn trên điện thoại) */}
-      <aside className="relative hidden overflow-hidden bm-sidebar p-12 text-white lg:flex lg:flex-col lg:justify-between">
-        <div
-          className="pointer-events-none absolute -right-32 -top-32 h-[28rem] w-[28rem] rounded-full bg-indigo-500/20 blur-3xl"
-          aria-hidden="true"
-        />
-        <div
-          className="pointer-events-none absolute -bottom-40 -left-24 h-[26rem] w-[26rem] rounded-full bg-violet-600/20 blur-3xl"
-          aria-hidden="true"
-        />
-        <div className="relative flex items-center gap-3">
-          <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-gradient-to-br from-indigo-400 to-violet-600 shadow-lg ring-1 ring-white/20">
-            <Moon className="h-5 w-5" />
-          </div>
-          <span className="text-lg font-semibold tracking-tight">BlueMoon</span>
-        </div>
-
-        <div className="relative max-w-md">
-          <h2 className="text-3xl font-semibold leading-tight tracking-tight">
-            Quản lý chung cư gọn gàng, minh bạch từng khoản thu.
-          </h2>
-          <p className="mt-4 text-[15px] leading-relaxed text-slate-300">
-            Cư dân, sổ hộ khẩu, hóa đơn phí, thu tiền và báo cáo tài chính trong một hệ thống dành cho Ban Quản trị.
-          </p>
-          <ul className="mt-8 space-y-3 text-sm text-slate-300">
-            {[
-              'Hồ sơ căn hộ, nhân khẩu và biến động cư trú',
-              'Lập hóa đơn theo đơn giá, thu tiền không lo trùng',
-              'Báo cáo công nợ, đối chiếu thu phí, xuất Excel và PDF',
-            ].map((t) => (
-              <li key={t} className="flex items-start gap-3">
-                <span className="mt-0.5 flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-indigo-400/15 text-indigo-300">
-                  <Check className="h-3.5 w-3.5" />
-                </span>
-                {t}
-              </li>
-            ))}
-          </ul>
-        </div>
-
-        <p className="relative text-xs text-slate-500">© {new Date().getFullYear()} BlueMoon · Ban Quản trị chung cư</p>
-      </aside>
-
-      {/* Cột đăng nhập */}
-      <div className="flex items-center justify-center px-5 py-10 sm:px-8">
-        <div className="w-full max-w-sm">
-          <div className="mb-8 flex items-center gap-3 lg:hidden">
-            <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-gradient-to-br from-indigo-500 to-violet-600 text-white shadow-lg">
-              <Moon className="h-5 w-5" />
-            </div>
-            <span className="text-lg font-semibold tracking-tight text-slate-900">BlueMoon</span>
-          </div>
-          <h1 className="text-2xl font-semibold tracking-tight text-slate-900">Đăng nhập</h1>
-          <p className="mt-1.5 text-sm text-slate-500">Dùng tài khoản cán bộ do Ban Quản trị cấp.</p>
-
-        <form onSubmit={handleSubmit} className="mt-7 space-y-4">
-          {errorMsg && (
-            <div
-              className={`rounded-xl border p-3 text-xs flex items-start gap-2.5 ${
-                isLocked
-                  ? 'border-rose-300 bg-rose-50 text-rose-900'
-                  : 'border-amber-300 bg-amber-50 text-amber-900'
-              }`}
-            >
-              {isLocked ? (
-                <Lock className="h-4 w-4 text-rose-600 shrink-0 mt-0.5" />
-              ) : (
-                <AlertCircle className="h-4 w-4 text-amber-600 shrink-0 mt-0.5" />
-              )}
-              <span>{errorMsg}</span>
-            </div>
-          )}
-
-          <div>
-            <label htmlFor="login-username" className="bm-label">Tên đăng nhập</label>
-            <input
-              id="login-username"
-              value={username}
-              onChange={(e) => setUsername(e.target.value)}
-              placeholder="Tên đăng nhập"
-              autoComplete="username"
-              required
-              className="bm-input"
-            />
-          </div>
-
-          <div>
-            <label htmlFor="login-password" className="bm-label">Mật khẩu</label>
-            <input
-              id="login-password"
-              type="password"
-              autoComplete="current-password"
-              value={password}
-              onChange={(e) => setPassword(e.target.value)}
-              placeholder="••••••••"
-              required
-              className="bm-input"
-            />
-            <p className="text-[11px] text-slate-500 mt-1">
-              Nhập sai mật khẩu 5 lần liên tiếp, tài khoản sẽ bị tạm khóa 15 phút.
-            </p>
-          </div>
-
-          <button
-            type="submit"
-            disabled={loading}
-            className="bm-btn-primary w-full py-2.5 text-sm font-semibold"
-          >
-            <KeyRound className="h-4 w-4" />
-            {loading ? 'Đang đăng nhập...' : 'Đăng nhập'}
-          </button>
-
-          <div className="flex items-center justify-between text-[11px] text-slate-500">
-            <span>
-              Nguồn dữ liệu: <b>{mockMode ? 'Dữ liệu mẫu (Mock)' : 'Backend API thật'}</b>
-            </span>
-            <button type="button" onClick={() => {
-                toggleMockMode();
-                setUsername('');
-                setPassword('');
-                setErrorMsg(null);
-              }} className="font-semibold text-indigo-700 hover:underline">
-              {mockMode ? 'Chuyển sang Live API' : 'Chuyển sang Mock'}
-            </button>
-          </div>
-
-          {/* Quick demo accounts */}
-          {mockMode && (
-          <div className="pt-3 border-t border-slate-100 space-y-2">
-            <div className="flex items-center gap-1.5 text-[11px] font-semibold text-slate-500 uppercase">
-              <ShieldCheck className="h-3.5 w-3.5 text-indigo-600" />
-              Tài khoản dùng thử (mật khẩu BlueMoon2026)
-            </div>
-            <div className="grid grid-cols-2 gap-1.5">
-              {QUICK_ACCOUNTS.map((acc) => (
-                <button
-                  key={acc.username}
-                  type="button"
-                  onClick={() => {
-                    setUsername(acc.username);
-                    setPassword('BlueMoon2026');
-                    setErrorMsg(null);
-                  }}
-                  className="text-left rounded-lg border border-slate-200 px-2.5 py-1.5 text-[11px] font-medium text-slate-700 hover:bg-indigo-50 hover:border-indigo-300 transition"
-                >
-                  <div className="font-semibold text-indigo-900">{acc.username}</div>
-                  <div className="text-slate-500 truncate">{acc.label}</div>
-                </button>
-              ))}
-            </div>
-          </div>
-          )}
-        </form>
-        </div>
+    <div className="grid min-h-screen bg-white lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)]">
+      <div className="relative hidden bg-brand-900 lg:block">
+        <NightBuildings className="absolute inset-0 h-full w-full" />
       </div>
+
+      <main className="flex items-center px-6 py-10 sm:px-12 lg:px-20">
+        <div className="mx-auto w-full max-w-sm lg:mx-0">
+          <div className="flex items-center gap-3">
+            <Logo className="h-9 w-9" />
+            <span className="text-lg font-semibold text-ink-900 [font-stretch:112%]">BlueMoon</span>
+          </div>
+          <h1 className="mt-8 text-[28px] font-semibold leading-tight text-ink-900">Quản lý chung cư BlueMoon</h1>
+          <p className="mt-2 text-ink-600">Đăng nhập bằng tài khoản cán bộ do Ban quản trị cấp.</p>
+
+          <form onSubmit={handleSubmit} className="mt-7 space-y-4">
+            {errorMsg && (
+              <p role="alert" className="rounded-md bg-bad-50 px-3 py-2.5 text-[13px] leading-relaxed text-bad-800">
+                {errorMsg}
+              </p>
+            )}
+            <div>
+              <label htmlFor="login-username" className="bm-label">
+                Tên đăng nhập
+              </label>
+              <input
+                id="login-username"
+                value={username}
+                onChange={(e) => setUsername(e.target.value)}
+                autoComplete="username"
+                autoCapitalize="none"
+                spellCheck={false}
+                required
+                className="bm-input h-10"
+              />
+            </div>
+            <div>
+              <label htmlFor="login-password" className="bm-label">
+                Mật khẩu
+              </label>
+              <input
+                id="login-password"
+                type="password"
+                autoComplete="current-password"
+                value={password}
+                onChange={(e) => setPassword(e.target.value)}
+                required
+                aria-describedby="login-hint"
+                className="bm-input h-10"
+              />
+              <p id="login-hint" className="mt-1.5 text-[13px] text-ink-500">
+                Sai 5 lần liên tiếp, tài khoản bị tạm khóa 15 phút.
+              </p>
+            </div>
+            <button type="submit" disabled={loading} className="bm-btn-primary h-10 w-full">
+              {loading ? 'Đang đăng nhập' : 'Đăng nhập'}
+            </button>
+          </form>
+
+          <div className="mt-8 border-t border-ink-200 pt-4">
+            <div className="flex items-baseline justify-between gap-3 text-[13px]">
+              <span className="font-medium text-ink-800">{mockMode ? 'Dữ liệu mẫu' : 'Dữ liệu máy chủ'}</span>
+              <button type="button" onClick={switchSource} className="bm-link">
+                {mockMode ? 'Dùng dữ liệu máy chủ' : 'Dùng dữ liệu mẫu'}
+              </button>
+            </div>
+            {mockMode && (
+              <>
+                <p className="mt-1 text-[13px] text-ink-500">Chọn một tài khoản để dùng thử, mật khẩu {SAMPLE_PASSWORD}.</p>
+                <ul className="mt-2">
+                  {SAMPLE_ACCOUNTS.map((acc) => (
+                    <li key={acc.username}>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setUsername(acc.username);
+                          setPassword(SAMPLE_PASSWORD);
+                          setErrorMsg(null);
+                        }}
+                        className="-mx-2 flex w-[calc(100%+1rem)] items-baseline justify-between gap-3 rounded px-2 py-1.5 text-left text-[13px] hover:bg-ink-50"
+                      >
+                        <span className="font-medium text-ink-900">{acc.username}</span>
+                        <span className="text-ink-500">{acc.label}</span>
+                      </button>
+                    </li>
+                  ))}
+                </ul>
+              </>
+            )}
+          </div>
+        </div>
+      </main>
     </div>
   );
 };

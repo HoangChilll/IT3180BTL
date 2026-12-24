@@ -3,7 +3,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
-import { KeyRound, Lock, Pencil, Plus, Search, Unlock } from 'lucide-react';
+import { Plus, Search } from 'lucide-react';
 import { useRole } from '@/features/staff/RoleContext';
 import { ResetPasswordModal } from '@/features/staff/ResetPasswordModal';
 import { staffApi } from '@/features/staff/api';
@@ -12,6 +12,8 @@ import { ACCOUNT_STATUS_LABELS, ROLE_LABELS } from '@/lib/labels';
 import { Badge } from '@/components/ui/Badge';
 import { Modal } from '@/components/ui/Modal';
 import { Pagination } from '@/components/ui/Pagination';
+import { Field } from '@/components/ui/Field';
+import { TableStatus } from '@/components/ui/TableStatus';
 import { toast } from '@/lib/toast';
 
 const createStaffSchema = z.object({
@@ -60,7 +62,7 @@ export const StaffUsersPage: React.FC = () => {
   });
 
   // A02 · Danh sách tài khoản cán bộ
-  const { data: staffPage, isLoading } = useQuery({
+  const { data: staffPage, isLoading, isError, refetch } = useQuery({
     queryKey: ['admin', 'users', { q, roleFilter, statusFilter, page, size }],
     queryFn: () =>
       staffApi.getStaffList({
@@ -125,7 +127,7 @@ export const StaffUsersPage: React.FC = () => {
       }),
     onSuccess: (_, vars) => {
       toast.success(
-        vars.status === 'LOCKED' ? 'Đã khóa tài khoản' : 'Đã kích hoạt lại tài khoản',
+        vars.status === 'LOCKED' ? 'Đã khóa tài khoản' : 'Đã mở khóa tài khoản',
       );
       qc.invalidateQueries({ queryKey: ['admin', 'users'] });
       setStatusTarget(null);
@@ -134,7 +136,8 @@ export const StaffUsersPage: React.FC = () => {
   });
 
   const openEditModal = async (row: StaffRow) => {
-    const detail = await staffApi.getStaffDetail(row.id);
+    const detail = await staffApi.getStaffDetail(row.id).catch(() => null);
+    if (!detail) return;
     setEditingStaff(detail);
     editForm.reset({
       fullName: detail.fullName,
@@ -156,19 +159,19 @@ export const StaffUsersPage: React.FC = () => {
         <div>
           <h1 className="bm-page-title">Tài khoản cán bộ</h1>
           <p className="bm-page-subtitle">
-            Quản lý tài khoản nhân sự vận hành, phân quyền vai trò và trạng thái khóa/mở khóa
+            Ai được đăng nhập và mỗi người làm được việc gì.
           </p>
         </div>
         <button type="button" onClick={() => setCreateOpen(true)} className="bm-btn-primary">
           <Plus className="h-4 w-4" />
-          Tạo tài khoản cán bộ
+          Tạo tài khoản
         </button>
       </div>
 
       {/* Filters */}
-      <div className="bm-card p-4 grid grid-cols-1 md:grid-cols-4 gap-3">
+      <div className="bm-filters md:grid-cols-4 gap-3">
         <div className="relative md:col-span-2">
-          <Search className="h-4 w-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
+          <Search className="h-4 w-4 text-ink-500 absolute left-3 top-1/2 -translate-y-1/2" />
           <input
             type="text"
             value={q}
@@ -176,7 +179,7 @@ export const StaffUsersPage: React.FC = () => {
               setQ(e.target.value);
               setPage(0);
             }}
-            placeholder="Tìm theo tên đăng nhập hoặc họ tên..."
+            placeholder="Tìm theo tên đăng nhập hoặc họ tên"
             className="bm-input pl-9"
           />
         </div>
@@ -191,7 +194,7 @@ export const StaffUsersPage: React.FC = () => {
           <option value="">Tất cả vai trò</option>
           {roles.map((r) => (
             <option key={r.code} value={r.code}>
-              {r.name} ({r.code})
+              {r.name}
             </option>
           ))}
         </select>
@@ -223,25 +226,15 @@ export const StaffUsersPage: React.FC = () => {
               </tr>
             </thead>
             <tbody>
-              {isLoading ? (
-                <tr>
-                  <td colSpan={5} className="bm-td text-center py-8 text-slate-400">
-                    Đang tải danh sách cán bộ...
-                  </td>
-                </tr>
-              ) : !staffPage?.items.length ? (
-                <tr>
-                  <td colSpan={5} className="bm-td text-center py-8 text-slate-400">
-                    Không có tài khoản nào phù hợp bộ lọc.
-                  </td>
-                </tr>
+              {!staffPage?.items.length ? (
+                <TableStatus colSpan={5} loading={isLoading} error={isError} empty="Không có tài khoản nào phù hợp bộ lọc." onRetry={refetch} />
               ) : (
                 staffPage.items.map((row) => (
-                  <tr key={row.id} className="hover:bg-slate-50/70">
-                    <td className="bm-td font-mono text-xs font-semibold text-indigo-900">
+                  <tr key={row.id}>
+                    <td className="bm-td tabular-nums font-semibold">
                       {row.username}
                     </td>
-                    <td className="bm-td font-medium text-slate-900">{row.fullName}</td>
+                    <td className="bm-td font-medium text-ink-900">{row.fullName}</td>
                     <td className="bm-td">
                       <Badge meta={ROLE_LABELS[row.roleCode]} />
                     </td>
@@ -249,46 +242,32 @@ export const StaffUsersPage: React.FC = () => {
                       <Badge meta={ACCOUNT_STATUS_LABELS[row.status]} />
                     </td>
                     <td className="bm-td text-right">
-                      <div className="inline-flex items-center gap-1.5">
+                      <div className="inline-flex items-center gap-1">
                         <button
                           type="button"
                           onClick={() => openEditModal(row)}
-                          className="bm-btn-secondary !px-2.5 !py-1.5 text-xs"
+                          className="bm-row-action"
                         >
-                          <Pencil className="h-3.5 w-3.5" />
                           Sửa
                         </button>
                         {row.username !== session?.username && (
                           <button
                             type="button"
                             onClick={() => setResetTarget(row)}
-                            className="bm-btn-secondary !px-2.5 !py-1.5 text-xs"
+                            className="bm-row-action"
                           >
-                            <KeyRound className="h-3.5 w-3.5" />
                             Đặt lại mật khẩu
                           </button>
                         )}
-                        <button
-                          type="button"
-                          onClick={() => openStatusDialog(row)}
-                          className={`inline-flex items-center gap-1.5 rounded-lg border px-2.5 py-1.5 text-xs font-medium transition ${
-                            row.status === 'ACTIVE'
-                              ? 'border-rose-200 bg-rose-50 text-rose-700 hover:bg-rose-100'
-                              : 'border-emerald-200 bg-emerald-50 text-emerald-700 hover:bg-emerald-100'
-                          }`}
-                        >
-                          {row.status === 'ACTIVE' ? (
-                            <>
-                              <Lock className="h-3.5 w-3.5" />
-                              Khóa
-                            </>
-                          ) : (
-                            <>
-                              <Unlock className="h-3.5 w-3.5" />
-                              Mở khóa
-                            </>
-                          )}
-                        </button>
+                        {row.username !== session?.username && (
+                          <button
+                            type="button"
+                            onClick={() => openStatusDialog(row)}
+                            className={row.status === 'ACTIVE' ? 'bm-row-action-danger' : 'bm-row-action'}
+                          >
+                            {row.status === 'ACTIVE' ? 'Khóa' : 'Mở khóa'}
+                          </button>
+                        )}
                       </div>
                     </td>
                   </tr>
@@ -317,7 +296,7 @@ export const StaffUsersPage: React.FC = () => {
         open={createOpen}
         onClose={() => setCreateOpen(false)}
         title="Tạo tài khoản cán bộ mới"
-        subtitle="Tài khoản mới mặc định ở trạng thái ACTIVE. Mật khẩu tối thiểu 8 ký tự gồm chữ và số."
+        subtitle="Người được cấp đăng nhập được ngay bằng mật khẩu ban đầu."
         footer={
           <>
             <button type="button" onClick={() => setCreateOpen(false)} className="bm-btn-secondary">
@@ -340,63 +319,57 @@ export const StaffUsersPage: React.FC = () => {
           className="space-y-3.5"
         >
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
-            <div>
-              <label className="bm-label">Tên đăng nhập *</label>
+            <Field label="Tên đăng nhập *">
               <input {...createForm.register('username')} className="bm-input" placeholder="kt.nguyena" />
               {createForm.formState.errors.username && (
-                <p className="text-xs text-rose-600 mt-1">
+                <p className="bm-field-error">
                   {createForm.formState.errors.username.message}
                 </p>
               )}
-            </div>
-            <div>
-              <label className="bm-label">Mật khẩu ban đầu *</label>
+            </Field>
+            <Field label="Mật khẩu ban đầu *">
               <input
                 type="password"
                 {...createForm.register('initialPassword')}
                 className="bm-input"
-                placeholder="Ít nhất 8 ký tự gồm chữ & số"
+                placeholder="Ít nhất 8 ký tự gồm chữ và số"
               />
               {createForm.formState.errors.initialPassword && (
-                <p className="text-xs text-rose-600 mt-1">
+                <p className="bm-field-error">
                   {createForm.formState.errors.initialPassword.message}
                 </p>
               )}
-            </div>
+            </Field>
           </div>
-          <div>
-            <label className="bm-label">Họ và tên *</label>
+          <Field label="Họ và tên *">
             <input {...createForm.register('fullName')} className="bm-input" placeholder="Nguyễn Văn A" />
             {createForm.formState.errors.fullName && (
-              <p className="text-xs text-rose-600 mt-1">
+              <p className="bm-field-error">
                 {createForm.formState.errors.fullName.message}
               </p>
             )}
-          </div>
-          <div>
-            <label className="bm-label">Vai trò *</label>
+          </Field>
+          <Field label="Vai trò *">
             <select {...createForm.register('roleCode')} className="bm-select">
               {roles.map((r) => (
                 <option key={r.code} value={r.code}>
-                  {r.name} ({r.code})
+                  {r.name}
                 </option>
               ))}
             </select>
-          </div>
+          </Field>
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
-            <div>
-              <label className="bm-label">Email</label>
+            <Field label="Email">
               <input {...createForm.register('email')} className="bm-input" placeholder="email@bluemoon.vn" />
               {createForm.formState.errors.email && (
-                <p className="text-xs text-rose-600 mt-1">
+                <p className="bm-field-error">
                   {createForm.formState.errors.email.message}
                 </p>
               )}
-            </div>
-            <div>
-              <label className="bm-label">Số điện thoại</label>
+            </Field>
+            <Field label="Số điện thoại">
               <input {...createForm.register('phone')} className="bm-input" placeholder="0901234567" />
-            </div>
+            </Field>
           </div>
         </form>
       </Modal>
@@ -405,7 +378,7 @@ export const StaffUsersPage: React.FC = () => {
       <Modal
         open={!!editingStaff}
         onClose={() => setEditingStaff(null)}
-        title={`Cập nhật hồ sơ · ${editingStaff?.username ?? ''}`}
+        title={`Sửa tài khoản ${editingStaff?.username ?? ''}`}
         footer={
           <>
             <button type="button" onClick={() => setEditingStaff(null)} className="bm-btn-secondary">
@@ -429,32 +402,34 @@ export const StaffUsersPage: React.FC = () => {
           })}
           className="space-y-3.5"
         >
-          <div>
-            <label className="bm-label">Họ và tên *</label>
+          <Field label="Họ và tên *">
             <input {...editForm.register('fullName')} className="bm-input" />
-          </div>
-          <div>
-            <label className="bm-label">Vai trò *</label>
+              {editForm.formState.errors.fullName && (
+                <p className="bm-field-error">{editForm.formState.errors.fullName.message}</p>
+              )}
+          </Field>
+          <Field label="Vai trò *">
             <select {...editForm.register('roleCode')} className="bm-select">
               {roles.map((r) => (
                 <option key={r.code} value={r.code}>
-                  {r.name} ({r.code})
+                  {r.name}
                 </option>
               ))}
             </select>
-          </div>
+          </Field>
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
-            <div>
-              <label className="bm-label">Email</label>
+            <Field label="Email">
               <input {...editForm.register('email')} className="bm-input" />
-            </div>
-            <div>
-              <label className="bm-label">Số điện thoại</label>
+              {editForm.formState.errors.email && (
+                <p className="bm-field-error">{editForm.formState.errors.email.message}</p>
+              )}
+            </Field>
+            <Field label="Số điện thoại">
               <input {...editForm.register('phone')} className="bm-input" />
-            </div>
+            </Field>
           </div>
           {editingStaff?.lockedReason && (
-            <div className="rounded-lg bg-rose-50 border border-rose-200 p-3 text-xs text-rose-800">
+            <div className="rounded-lg bg-bad-50 border border-bad-200 p-3 text-xs text-bad-800">
               <span className="font-semibold">Lý do khóa hiện tại:</span> {editingStaff.lockedReason}
             </div>
           )}
@@ -469,8 +444,8 @@ export const StaffUsersPage: React.FC = () => {
         onClose={() => setStatusTarget(null)}
         title={
           nextStatus === 'LOCKED'
-            ? `Khóa tài khoản · ${statusTarget?.username}`
-            : `Kích hoạt lại tài khoản · ${statusTarget?.username}`
+            ? `Khóa tài khoản ${statusTarget?.username}`
+            : `Mở khóa tài khoản ${statusTarget?.username}`
         }
         size="sm"
         footer={
@@ -497,34 +472,22 @@ export const StaffUsersPage: React.FC = () => {
         }
       >
         <div className="space-y-3">
-          <div>
-            <label className="bm-label">Trạng thái mới</label>
-            <select
-              value={nextStatus}
-              onChange={(e) => setNextStatus(e.target.value as AccountStatus)}
-              className="bm-select"
-            >
-              <option value="LOCKED">Khóa tài khoản</option>
-              <option value="ACTIVE">Kích hoạt lại</option>
-            </select>
-          </div>
           {nextStatus === 'LOCKED' ? (
-            <div>
-              <label className="bm-label">Lý do khóa hành chính *</label>
+            <Field label="Lý do khóa hành chính *">
               <textarea
                 rows={3}
                 value={lockReason}
                 onChange={(e) => setLockReason(e.target.value)}
                 className="bm-input"
-                placeholder="Nhập quyết định hoặc lý do khóa tài khoản..."
+                placeholder="Ví dụ: nghỉ việc theo quyết định số 12"
               />
               {!lockReason.trim() && (
-                <p className="text-xs text-rose-600 mt-1">Bắt buộc nhập lý do khi khóa tài khoản.</p>
+                <p className="bm-field-error">Bắt buộc nhập lý do khi khóa tài khoản.</p>
               )}
-            </div>
+            </Field>
           ) : (
-            <p className="text-xs text-slate-600 bg-emerald-50 border border-emerald-200 rounded-lg p-3">
-              Khi kích hoạt lại trạng thái <strong>ACTIVE</strong>, lý do khóa hành chính trước đó sẽ tự động được xóa.
+            <p className="text-ink-700">
+              Cán bộ đăng nhập lại được ngay. Lý do khóa trước đó sẽ được xóa.
             </p>
           )}
         </div>

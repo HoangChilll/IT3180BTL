@@ -3,6 +3,7 @@ import { authApi } from '@/features/staff/api';
 import { AppApiError } from '@/lib/axios';
 import { useRole } from '@/features/staff/RoleContext';
 import { Modal } from '@/components/ui/Modal';
+import { Field } from '@/components/ui/Field';
 import { toast } from '@/lib/toast';
 
 interface ChangePasswordModalProps {
@@ -56,7 +57,7 @@ export const ChangePasswordModal: React.FC<ChangePasswordModalProps> = ({ open, 
     <Modal
       open={open}
       onClose={onClose}
-      title="Đổi mật khẩu tài khoản"
+      title="Đổi mật khẩu"
       subtitle={`Tài khoản: ${session?.username ?? ''}`}
       size="sm"
       footer={
@@ -77,12 +78,11 @@ export const ChangePasswordModal: React.FC<ChangePasswordModalProps> = ({ open, 
     >
       <form id="change-pw-form" onSubmit={handleSubmit} className="space-y-3.5">
         {error && (
-          <div className="rounded-lg border border-rose-200 bg-rose-50 p-2.5 text-xs text-rose-800">
+          <div className="rounded-lg border border-bad-200 bg-bad-50 p-2.5 text-xs text-bad-800">
             {error}
           </div>
         )}
-        <div>
-          <label className="bm-label">Mật khẩu hiện tại *</label>
+        <Field label="Mật khẩu hiện tại *">
           <input
             type="password"
             value={oldPassword}
@@ -90,20 +90,18 @@ export const ChangePasswordModal: React.FC<ChangePasswordModalProps> = ({ open, 
             className="bm-input"
             required
           />
-        </div>
-        <div>
-          <label className="bm-label">Mật khẩu mới *</label>
+        </Field>
+        <Field label="Mật khẩu mới *">
           <input
             type="password"
             value={newPassword}
             onChange={(e) => setNewPassword(e.target.value)}
             className="bm-input"
-            placeholder="Ít nhất 8 ký tự gồm chữ & số"
+            placeholder="Ít nhất 8 ký tự gồm chữ và số"
             required
           />
-        </div>
-        <div>
-          <label className="bm-label">Xác nhận mật khẩu mới *</label>
+        </Field>
+        <Field label="Xác nhận mật khẩu mới *">
           <input
             type="password"
             value={confirmPassword}
@@ -111,7 +109,7 @@ export const ChangePasswordModal: React.FC<ChangePasswordModalProps> = ({ open, 
             className="bm-input"
             required
           />
-        </div>
+        </Field>
       </form>
     </Modal>
   );

@@ -4,6 +4,7 @@ import { residencyApi } from '@/features/residency/api';
 import type { BookDetail } from '@/features/residency/types';
 import { todayISO } from '@/lib/format';
 import { Modal } from '@/components/ui/Modal';
+import { Field } from '@/components/ui/Field';
 import { toast } from '@/lib/toast';
 import { useRefreshHousehold } from './useRefreshHousehold';
 
@@ -38,7 +39,7 @@ export const CloseBookModal: React.FC<CloseBookModalProps> = ({ book, onClose })
           </button>
           <button
             type="button"
-            disabled={closeBookMutation.isPending}
+            disabled={closeBookMutation.isPending || !closedOn}
             onClick={() => closeBookMutation.mutate()}
             className="bm-btn-danger"
           >
@@ -48,13 +49,12 @@ export const CloseBookModal: React.FC<CloseBookModalProps> = ({ book, onClose })
       }
     >
       <div className="space-y-3">
-        <p className="text-xs text-slate-600">
-          Nhập ngày đóng sổ (<code>closedOn</code>). Hãy đảm bảo đã xử lý các thành viên còn hiệu lực.
+        <p className="text-xs text-ink-600">
+          Chỉ đóng được sổ khi không còn thành viên nào đang ở.
         </p>
-        <div>
-          <label className="bm-label">Ngày đóng sổ *</label>
+        <Field label="Ngày đóng sổ *">
           <input type="date" value={closedOn} onChange={(e) => setClosedOn(e.target.value)} className="bm-input" />
-        </div>
+        </Field>
       </div>
     </Modal>
   );
