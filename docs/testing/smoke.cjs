@@ -135,6 +135,14 @@ async function run() {
     check('22', cells[1] === '12/2026' && cells[4] === '588.750 đ' && cells[5] === '300.000 đ' &&
       cells[6] === '288.750 đ' && cells[7] === 'Thanh toán một phần', cells.slice(0, 8))
     await shot('22')
+
+    // Giả lập bản deploy mới: file của trang chưa mở không còn trên máy chủ ở lần gọi đầu
+    let missing = 0
+    await page.route('**/assets/FeeRatesPage-*.js', route =>
+      missing++ === 0 ? route.fulfill({ status: 404, body: '' }) : route.continue())
+    await page.getByRole('link', { name: 'Đơn giá', exact: true }).click()
+    await page.getByRole('heading', { name: 'Đơn giá', exact: true }).waitFor()
+    check('23', missing === 2 && page.url().endsWith('/billing/fee-rates'), { requests: missing })
   } finally {
     await browser.close()
   }
