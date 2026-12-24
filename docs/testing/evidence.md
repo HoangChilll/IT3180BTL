@@ -41,6 +41,12 @@ $env:NODE_PATH = Join-Path $qa 'node_modules'
 node docs/testing/smoke.cjs
 ```
 
+Không có Edge thì đặt `BROWSER_PATH` là đường dẫn tới Chrome hoặc Chromium trước khi chạy, ví dụ trên Linux:
+
+```bash
+BROWSER_PATH=/usr/bin/chromium node docs/testing/smoke.cjs
+```
+
 Giữ cửa sổ B cho bước kế tiếp. Dừng máy chủ xem trước ở A bằng Ctrl+C.
 
 ## 3. UI kết nối Spring Boot và MySQL
