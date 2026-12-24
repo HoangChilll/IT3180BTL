@@ -16,7 +16,7 @@ async function run() {
     const desktop = { width: 1366, height: 768 }
     const page = await browser.newPage({ viewport: desktop, baseURL: 'http://127.0.0.1:4273' })
     page.setDefaultTimeout(8000)
-    const mock = page.getByText('Dữ liệu mẫu (Mock)', { exact: true })
+    const mock = page.getByRole('button', { name: 'Dùng dữ liệu máy chủ', exact: true })
     const rows = page.locator('tbody tr')
     const fields = page.locator('form input')
     const submit = page.locator('form button[type=submit]')
@@ -122,7 +122,7 @@ async function run() {
     await page.getByRole('heading', { name: 'Căn hộ A-1201', exact: true }).waitFor()
     const title = await page.locator('h1.bm-page-title').innerText()
     const details = await page.locator('h1.bm-page-title').locator('../..').locator('p').innerText()
-    check('21', title === 'Căn hộ A-1201' && /Tầng 12 .*78,5 m²/.test(details), { title, details })
+    check('21', title === 'Căn hộ A-1201' && /Tầng 12, .*78,5 m²/.test(details), { title, details })
 
     await logout()
     await login('kt.thuha', '/')

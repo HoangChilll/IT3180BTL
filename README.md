@@ -1,4 +1,4 @@
-# BlueMoon · Hệ thống quản lý chung cư
+# BlueMoon: quản lý chung cư
 
 ![Java 21](https://img.shields.io/badge/Java-21-007396?logo=openjdk&logoColor=white)
 ![Spring Boot 4.2](https://img.shields.io/badge/Spring%20Boot-4.2-6DB33F?logo=springboot&logoColor=white)
@@ -6,13 +6,26 @@
 ![React 18](https://img.shields.io/badge/React-18-61DAFB?logo=react&logoColor=black)
 ![Docker Compose](https://img.shields.io/badge/Docker-Compose-2496ED?logo=docker&logoColor=white)
 
-Bài tập lớn học phần **IT3180 · Nhập môn Công nghệ phần mềm**, nhóm 27.
+Phần mềm cho ban quản trị chung cư: quản lý căn hộ và nhân khẩu, lập hóa đơn phí hằng tháng, thu tiền, in phiếu thu, theo dõi công nợ.
 
-BlueMoon hỗ trợ ban quản trị chung cư quản lý căn hộ, sổ hộ và nhân khẩu, lập hóa đơn phí hằng tháng, thu tiền, in phiếu thu và lập báo cáo công nợ.
+Bài tập lớn học phần **IT3180, Nhập môn Công nghệ phần mềm**, nhóm 27.
+
+![Bảng điều khiển: mỗi ô cửa sổ là một căn hộ, sáng đèn khi căn đã nộp đủ phí của tháng](docs/anh/bang-dieu-khien.png)
+
+**Xem thử nhanh nhất** (chỉ cần Node.js 20 trở lên, không cần backend hay MySQL):
+
+```bash
+cd ui
+npm ci
+npm run dev      # mở http://localhost:5173, bấm Đăng nhập
+```
+
+Muốn chạy đủ cả backend và cơ sở dữ liệu, xem [Chạy nhanh bằng Docker](#chạy-nhanh-bằng-docker).
 
 ## Mục lục
 
 - [Tính năng](#tính-năng)
+- [Giao diện](#giao-diện)
 - [Kiến trúc và công nghệ](#kiến-trúc-và-công-nghệ)
 - [Cấu trúc thư mục](#cấu-trúc-thư-mục)
 - [Bảng lệnh](#bảng-lệnh)
@@ -29,12 +42,40 @@ BlueMoon hỗ trợ ban quản trị chung cư quản lý căn hộ, sổ hộ v
 
 ## Tính năng
 
-| Phân hệ | Chức năng chính |
-| --- | --- |
-| **Đăng nhập và phân quyền** | <ul><li>Đăng nhập, đăng xuất, đổi mật khẩu; tạm khóa 15 phút sau 5 lần nhập sai.</li><li>Trưởng Ban quản trị đặt lại mật khẩu cho cán bộ quên mật khẩu.</li><li>4 vai trò: Trưởng Ban quản trị, Kế toán, Thủ quỹ, Cán bộ dân cư. Mỗi API và trang chỉ mở cho vai trò được cấp.</li></ul> |
-| **Cán bộ, căn hộ và dân cư** | <ul><li>Quản lý tài khoản cán bộ và vai trò; khóa và mở khóa tài khoản.</li><li>Quản lý căn hộ, sổ hộ và người đại diện theo từng thời kỳ.</li><li>Tách sổ hộ, thêm nhân khẩu.</li><li>Ghi nhận tạm trú, tạm vắng và in phiếu khai báo PDF.</li><li>Xuất danh sách nhân khẩu tại một ngày chốt ra Excel.</li></ul> |
-| **Phí, đóng góp và hóa đơn** | <ul><li>Cấu hình đơn giá theo ngày hiệu lực.</li><li>Lập hóa đơn phí hằng tháng cho toàn bộ căn hộ; lập lại không tạo trùng.</li><li>Quản lý đợt đóng góp và bảng kê phí theo căn.</li><li>Giai đoạn 2: quản lý xe gửi và hóa đơn thu hộ điện, nước, Internet.</li></ul> |
-| **Thu tiền và báo cáo** | <ul><li>Tra công nợ theo căn hộ.</li><li>Lập phiếu thu cho nhiều khoản; gửi lại cùng một yêu cầu không tạo phiếu trùng.</li><li>In phiếu thu PDF.</li><li>Báo cáo thu tiền theo tháng hoặc quý, công nợ từng căn và danh sách đóng góp, xuất PDF hoặc Excel.</li></ul> |
+### Căn hộ và cư dân
+
+- Hồ sơ căn hộ, sổ hộ khẩu, người đại diện theo từng thời kỳ; tách sổ, thêm nhân khẩu.
+- Ghi nhận tạm trú, tạm vắng, chuyển căn, chuyển đi và in phiếu khai báo PDF.
+- Xuất danh sách nhân khẩu tại một ngày chốt ra Excel.
+
+### Phí và hóa đơn
+
+- Đơn giá theo ngày hiệu lực; hóa đơn đã lập giữ nguyên đơn giá cũ.
+- Lập hóa đơn cả tòa nhà theo tháng; lập lại không tạo trùng.
+- Đợt đóng góp tự nguyện, bảng kê phí từng căn, xe gửi hầm, hóa đơn thu hộ điện, nước, Internet.
+
+### Thu tiền và báo cáo
+
+- Tra công nợ theo căn, thu nhiều khoản trên một phiếu, thu một phần, in phiếu PDF.
+- Mất mạng giữa lúc thu thì gửi lại đúng phiếu đó, không thu hai lần.
+- Báo cáo thu theo tháng hoặc quý, công nợ từng căn, danh sách đóng góp; xuất PDF hoặc Excel.
+
+### Tài khoản và phân quyền
+
+- Bốn vai trò: Trưởng Ban quản trị, Kế toán, Thủ quỹ, Cán bộ dân cư. Mỗi trang và API chỉ mở cho vai trò được cấp.
+- Sai mật khẩu 5 lần thì tạm khóa 15 phút; Trưởng Ban quản trị khóa, mở khóa và đặt lại mật khẩu cho cán bộ.
+
+## Giao diện
+
+| Đăng nhập | Quầy thu tiền | Báo cáo tài chính |
+| --- | --- | --- |
+| ![Trang đăng nhập](docs/anh/dang-nhap.png) | ![Quầy thu tiền](docs/anh/quay-thu.png) | ![Báo cáo tài chính](docs/anh/bao-cao.png) |
+
+- Bảng điều khiển vẽ mặt đứng tòa nhà, mỗi căn một ô cửa sổ: sáng là đã nộp đủ, sáng nửa là nộp một phần, tối là chưa nộp. Bấm vào ô để mở hồ sơ căn.
+- Trạng thái luôn có cả hình và chữ, không chỉ dựa vào màu.
+- Dùng được trên điện thoại và bằng bàn phím.
+
+Màu, phông chữ và các lớp CSS dùng chung: [`ui/README.md`](ui/README.md).
 
 ## Kiến trúc và công nghệ
 
@@ -75,11 +116,13 @@ IT3180BTL/
 │   └── src/
 │       ├── features/               Cùng tên với backend: staff, residency, billing, collection, report
 │       │                           và dashboard. Mỗi thư mục có trang, hộp thoại, API và kiểu dữ liệu
-│       ├── components/             Khung trang, nút, hộp thoại, bảng phân trang dùng chung
+│       ├── components/             Khung trang, hộp thoại, ô nhập, nhãn trạng thái, phân trang dùng chung
 │       ├── lib/                    Tiện ích dùng chung: gọi API, định dạng, quyền, thông báo
 │       └── mock/                   Dữ liệu mẫu khi chạy không cần backend
 ├── docs/                           Tài liệu đọc hiểu, bản đồ code, API, từ điển dữ liệu, dữ liệu mẫu
-│   └── so-do/                      16 sơ đồ UML và ERD
+│   ├── so-do/                      16 sơ đồ UML và ERD
+│   ├── anh/                        Ảnh chụp giao diện
+│   └── testing/                    Kế hoạch, kịch bản và kết quả kiểm thử
 ├── deploy/seed-demo.sh             Nạp dữ liệu mẫu khi chạy bằng Docker
 ├── .github/workflows/ci.yml        Tự chạy test backend và build giao diện
 └── docker-compose.yml
@@ -201,10 +244,10 @@ npm ci
 npm run dev                      # http://localhost:5173
 ```
 
-Giao diện có hai nguồn dữ liệu, chuyển bằng nút **Mock Data / Live API** trên thanh trên cùng hoặc ở trang đăng nhập:
+Giao diện có hai nguồn dữ liệu, chuyển bằng nút ở góc phải thanh trên cùng hoặc ở trang đăng nhập (chuyển xong cần đăng nhập lại):
 
-- **Mock:** dữ liệu giả trong trình duyệt, không cần backend. Mặc định khi chạy `npm run dev` (`VITE_USE_MOCK=true`).
-- **Live API:** gọi backend qua `/api/v1`. Vite chuyển tiếp `/api` sang `http://localhost:8080`. Bản Docker mặc định dùng chế độ này.
+- **Dữ liệu mẫu:** dữ liệu giả trong trình duyệt, không cần backend. Mặc định khi chạy `npm run dev` (`VITE_USE_MOCK=true`).
+- **Dữ liệu máy chủ:** gọi backend qua `/api/v1`. Vite chuyển tiếp `/api` sang `http://localhost:8080`. Bản Docker mặc định dùng chế độ này.
 
 ## Cấu hình
 
@@ -351,7 +394,12 @@ cd backend
 DB_URL=jdbc:mysql://127.0.0.1:33061/bluemoon_design DB_USERNAME=root DB_PASSWORD=test ./mvnw test
 ```
 
-Giao diện chưa có test tự động; `npm run build` kiểm tra kiểu dữ liệu và biến thừa.
+Với giao diện, `npm run build` kiểm tra kiểu dữ liệu và biến thừa. Ngoài ra có hai kịch bản chạy trên trình duyệt thật bằng `playwright-core` và Microsoft Edge:
+
+| Kịch bản | Kiểm tra | Cần có |
+| --- | --- | --- |
+| [`docs/testing/smoke.cjs`](docs/testing/smoke.cjs) | Đăng nhập, phân quyền, màn hình điện thoại, tra cứu với dữ liệu mẫu | Bản build chạy ở cổng 4273 (`npx vite preview --port 4273`) |
+| [`docs/testing/live.cjs`](docs/testing/live.cjs) | Luồng thu tiền từ tra nợ đến báo cáo với backend thật | Cơ sở dữ liệu **thử riêng** đã nạp `docs/seed.sql` và `docs/testing/qa01.sql` |
 
 Mỗi pull request được GitHub Actions chạy lại toàn bộ test backend và build giao diện.
 
@@ -380,11 +428,9 @@ Mỗi pull request được GitHub Actions chạy lại toàn bộ test backend 
 
 ## Nhóm thực hiện
 
-Nhóm 27 · IT3180
-
 | Thành viên | Phụ trách |
 | --- | --- |
-| [@HoangChilll](https://github.com/HoangChilll) | Cán bộ, căn hộ và dân cư (`feat/residency-admin`),cơ sở dữ liệu |
-| [@kyrux29](https://github.com/kyrux29) | Phí, đóng góp và hóa đơn (`feat/billing`);  UML; triển khai Docker |
+| [@HoangChilll](https://github.com/HoangChilll) | Cán bộ, căn hộ và dân cư (`feat/residency-admin`); cơ sở dữ liệu |
+| [@kyrux29](https://github.com/kyrux29) | Phí, đóng góp và hóa đơn (`feat/billing`); UML; triển khai Docker |
 | [@Afflech](https://github.com/Afflech) | Thu tiền và báo cáo (`feat/collections-reports`) |
 | [@nekouwu159](https://github.com/nekouwu159) | Giao diện (`ui/`) |
