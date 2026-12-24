@@ -1,0 +1,7 @@
+import {chromium} from 'playwright-core';const B=process.env.UI||'http://127.0.0.1:3199';const b=await chromium.launch({channel:'chrome'});
+const pages={'admin.quan':['/','/admin/staff','/reports'],'kt.thuha':['/billing/invoices','/billing/fee-rates','/billing/campaigns','/v2/vehicles','/v2/utilities'],'dc.hoangnam':['/residency/apartments','/residency/apartments/1','/residency/residents','/residency/events','/residency/roster'],'tq.lananh':['/collections/counter','/collections/receipts']};
+await Promise.all(Object.entries(pages).map(async([u,ps])=>{const c=await b.newContext({viewport:{width:1360,height:850},locale:'vi-VN',timezoneId:'Asia/Ho_Chi_Minh'}),p=await c.newPage();await p.goto(B+'/login');
+await p.locator('input[autocomplete=username]').fill(u);await p.locator('input[type=password]').fill(process.env.QP);await p.locator('button[type=submit]').click();await p.waitForURL(x=>!x.pathname.includes('login'));
+const o=[];for(const x of ps){await p.goto(B+x);await p.waitForTimeout(1200);await p.screenshot({path:'shot/look'+x.replace(/\//g,'_')+'.png'});const bt=await p.locator('main button, main a.bm-btn-primary').allInnerTexts();o.push(x+' :: '+[...new Set(bt.map(s=>s.trim()).filter(Boolean))].slice(0,22).join(' | '));
+ await p.setViewportSize({width:390,height:844});await p.waitForTimeout(400);const w=await p.evaluate(()=>document.documentElement.scrollWidth);o.push('   390px scrollWidth='+w);await p.setViewportSize({width:1360,height:850})}
+console.log(o.join('\n'))}));await b.close()

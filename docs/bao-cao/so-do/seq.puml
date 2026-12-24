@@ -1,0 +1,45 @@
+@startuml
+skinparam defaultFontName "Liberation Sans"
+skinparam shadowing false
+skinparam dpi 170
+skinparam ArrowColor #1F3A5F
+skinparam defaultFontSize 16
+skinparam responseMessageBelowArrow true
+skinparam sequenceMessageAlign left
+hide footbox
+actor "Thủ quỹ" as T
+boundary "MH Quầy thu" as M
+control "ĐK Công nợ" as DN
+control "ĐK Lập phiếu thu" as C
+entity "Khoản phải thu" as H
+entity "Đợt đóng góp" as D
+entity "Phiếu thu" as P
+T -> M : 1. nhập mã căn, kỳ
+M -> DN : traCôngNợ(mã căn, kỳ)
+DN -> H : lấy khoản còn nợ
+DN --> M : 2. danh sách khoản nợ, tổng nợ
+T -> M : 3–4. chọn khoản, số tiền,\nngười nộp, phương thức
+T -> M : 5. xác nhận thu
+M -> C : lậpPhiếu(mã giao dịch, dữ liệu)
+C -> C : 6. kiểm tra dữ liệu (QT-07)
+C -> P : tìm theo mã giao dịch
+alt 6b. đã có phiếu cùng mã, cùng nội dung (QT-08)
+ C --> M : phiếu đã lập, không thu thêm
+else chưa có phiếu
+ loop 7. mỗi khoản được chọn
+  alt khoản phải thu
+   C -> H : kiểm tra số còn nợ (QT-05), cộng số đã nộp
+  else đóng góp
+   C -> D : kiểm tra trạng thái, thời gian (QT-06)
+  end
+ end
+ alt 7a. số tiền vượt số còn nợ
+  C --> M : từ chối, không ghi khoản nào
+  M --> T : báo lỗi, giữ dữ liệu đã nhập
+ else hợp lệ
+  C -> P : 8. cấp số phiếu (QT-09), tạo phiếu và các dòng
+  C --> M : 9. phiếu thu
+  M --> T : hiển thị phiếu để in, công nợ mới
+ end
+end
+@enduml

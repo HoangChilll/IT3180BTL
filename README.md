@@ -377,7 +377,6 @@ Mỗi pull request được GitHub Actions chạy lại toàn bộ test backend 
 ## Hạn chế hiện tại
 
 - **Chưa bắt buộc đổi mật khẩu sau khi được đặt lại.** Cần thêm cột vào bảng `users`, tức là một migration mới cả nhóm thống nhất.
-- **Thư viện `zod` 3.x có cảnh báo bảo mật** (GHSA-mrhx-c7xc-m3w5, chỉ ảnh hưởng trình duyệt khi kiểm tra dữ liệu rất lớn). Bản sửa nằm ở zod 4, cần nâng `@hookform/resolvers` cùng lúc.
 
 ## Nhóm thực hiện
 
@@ -385,7 +384,7 @@ Nhóm 27 · IT3180
 
 | Thành viên | Phụ trách |
 | --- | --- |
-| [@HoangChilll](https://github.com/HoangChilll) | Cán bộ, căn hộ và dân cư (`feat/residency-admin`) |
-| [@kyrux29](https://github.com/kyrux29) | Phí, đóng góp và hóa đơn (`feat/billing`); cơ sở dữ liệu, UML; triển khai Docker |
+| [@HoangChilll](https://github.com/HoangChilll) | Cán bộ, căn hộ và dân cư (`feat/residency-admin`),cơ sở dữ liệu |
+| [@kyrux29](https://github.com/kyrux29) | Phí, đóng góp và hóa đơn (`feat/billing`);  UML; triển khai Docker |
 | [@Afflech](https://github.com/Afflech) | Thu tiền và báo cáo (`feat/collections-reports`) |
 | [@nekouwu159](https://github.com/nekouwu159) | Giao diện (`ui/`) |

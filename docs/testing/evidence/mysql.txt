@@ -1,0 +1,13 @@
+MySQL 8.4.13 | QA01 | 2026-12-24 | Asia/Ho_Chi_Minh
+
+SELECT a.code, f.period, f.amount, f.paid_amount, f.amount - f.paid_amount AS outstanding, f.status, COUNT(DISTINCT r.id) AS receipt_count, MAX(r.receipt_no) AS receipt_no, SUM(i.amount) AS collected
+FROM apartments a JOIN fee_invoices f ON f.apartment_id=a.id
+LEFT JOIN receipt_items i ON i.invoice_id=f.id LEFT JOIN receipts r ON r.id=i.receipt_id
+WHERE a.code='QA01' GROUP BY a.code,f.id;
+SELECT SUM(total_amount) AS december_cash FROM receipts
+WHERE payment_date>='2026-11-30 17:00:00' AND payment_date<'2026-12-31 17:00:00';
+
+code	period	amount	paid_amount	outstanding	status	receipt_count	receipt_no	collected
+QA01	2026-12-01	100000	100000	0	PAID	1	PT-202612-0005	100000
+december_cash
+3490000

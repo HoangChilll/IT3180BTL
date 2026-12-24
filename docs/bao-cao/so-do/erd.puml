@@ -1,0 +1,40 @@
+@startuml
+skinparam defaultFontName "Liberation Sans"
+skinparam shadowing false
+skinparam dpi 170
+skinparam ArrowColor #1F3A5F
+skinparam defaultFontSize 13
+hide circle
+hide members
+skinparam classBackgroundColor #EEF3FA
+skinparam classBorderColor #1F3A5F
+skinparam nodesep 40
+skinparam ranksep 45
+entity "VAI TRÒ" as VT
+entity "CÁN BỘ" as CB
+entity "CĂN HỘ" as CH
+entity "SỔ HỘ" as SH
+entity "CƯ DÂN" as CD
+entity "NGƯỜI ĐẠI DIỆN" as DD
+entity "BIẾN ĐỘNG CƯ TRÚ" as BD
+entity "XE GỬI" as XE
+entity "ĐƠN GIÁ" as DG
+entity "HÓA ĐƠN PHÍ" as HD
+entity "HÓA ĐƠN THU HỘ" as TH
+entity "ĐỢT ĐÓNG GÓP" as DOT
+entity "PHIẾU THU" as PT
+VT ||--o{ CB : được gán
+CH ||--o{ SH : có
+SH }o--o{ CD : gồm
+CH ||--o{ DD : có
+CD ||--o{ BD : phát sinh
+CH ||--o{ XE : đăng ký
+CH ||--o{ HD : phải nộp
+DG }|--o{ HD : áp dụng
+CH ||--o{ TH : phải nộp
+CH ||--o{ PT : nộp
+CB ||--o{ PT : lập
+PT }o--o{ HD : thanh toán
+PT }o--o{ TH : thanh toán
+PT }o--o{ DOT : đóng góp
+@enduml

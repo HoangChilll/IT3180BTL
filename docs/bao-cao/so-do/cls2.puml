@@ -1,0 +1,85 @@
+@startuml
+skinparam defaultFontName "Liberation Sans"
+skinparam shadowing false
+skinparam dpi 170
+skinparam ArrowColor #1F3A5F
+skinparam defaultFontSize 16
+hide circle
+skinparam classAttributeIconSize 0
+skinparam classBackgroundColor #EEF3FA
+skinparam classBorderColor #1F3A5F
+skinparam nodesep 25
+skinparam ranksep 40
+class ReceiptController {
+- receiptService: ReceiptService
+- currentStaff: CurrentStaff
++ createReceipt(...): ResponseEntity<ReceiptResponse>
++ listReceipts(...): ResponseEntity<PageResponse>
++ getReceipt(id: Long): ResponseEntity<ReceiptResponse>
++ getReceiptPdf(id: Long): ResponseEntity<byte[]>
+}
+class CurrentStaff
+class ReceiptValidator {
+~ {static} checkIdempotencyKey(key: String): void
+~ {static} checkRequest(req: CreateReceiptRequest): void
+}
+class ReceiptService {
+- transactionTemplate: TransactionTemplate
++ createReceipt(key, request, cashierId): CreateReceiptResult
++ listReceipts(...): PageResponse<ReceiptSummaryDto>
++ getReceipt(id: Long): ReceiptResponse
++ generateReceiptPdf(id: Long): byte[]
+- createReceiptTx(...): CreateReceiptResult
+- collect(apartmentId, line): ReceiptItem
+- payInvoice(item, line): void
+- payUtilityBill(item, line): void
+- donate(item, line): void
+- nextReceiptNo(ym: YearMonth): String
+- matchesPayload(...): boolean
+}
+class ReceiptPdf {
+~ {static} render(receipt): byte[]
+}
+interface FeeInvoiceRepository {
+findLockedById(id)
+}
+interface UtilityBillRepository {
+findLockedById(id)
+}
+interface DonationCampaignRepository {
+findLockedById(id)
+}
+interface ReceiptRepository {
+findByRequestKey(key)
+}
+interface ReceiptItemRepository
+interface ReceiptSequenceRepository {
+insertIfAbsent(p)
+findLockedByPeriod(period)
+}
+class Receipt {
++ receiptNo: String
++ requestKey: String
++ totalAmount: BigDecimal
+}
+class ReceiptItem {
++ receiptId: Long
++ sourceKind: String
++ amount: BigDecimal
+}
+ReceiptController --> ReceiptService
+ReceiptController --> CurrentStaff
+ReceiptService ..> ReceiptValidator
+ReceiptService ..> ReceiptPdf
+ReceiptService --> FeeInvoiceRepository
+ReceiptService --> UtilityBillRepository
+ReceiptService --> DonationCampaignRepository
+ReceiptService --> ReceiptRepository
+ReceiptService --> ReceiptItemRepository
+ReceiptService --> ReceiptSequenceRepository
+ReceiptRepository ..> Receipt
+ReceiptItemRepository ..> ReceiptItem
+ReceiptItem "1..*" --> "1" Receipt : receiptId
+FeeInvoiceRepository -[hidden]- UtilityBillRepository
+UtilityBillRepository -[hidden]- DonationCampaignRepository
+@enduml

@@ -1,0 +1,8 @@
+UI-08 PASS {"staff":9,"account":"admin.quan"}
+UI-09 PASS {"path":"/login","me":401}
+UI-10 PASS {"denied":["/reports","/admin/staff"]}
+UI-11 PASS {"apartment":"QA01","members":1,"name":"Cư dân QA"}
+UI-12 PASS {"invoice":["QA01","12/2026","Phí gửi xe","Phí gửi xe QA01","100.000 đ","0 đ","100.000 đ"],"cashBefore":3390000}
+UI-13 PASS {"status":201,"receipt":"PT-202612-0005","amount":100000,"debt":0}
+UI-14 PASS {"receipt":"PT-202612-0005","date":"2026-12-24","count":1,"method":"Tiền mặt","total":"100.000 đ"}
+UI-15 PASS {"cashBefore":3390000,"cashAfter":3490000,"balance":["QA01","Tầng 9","2PN","100.000 đ","100.000 đ","0 đ","Đã đủ"]}

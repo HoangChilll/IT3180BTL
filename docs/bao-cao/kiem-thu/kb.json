@@ -1,0 +1,180 @@
+[
+ [
+  "KB-01",
+  "Đạt",
+  {
+   "no": 1080000,
+   "sauLan1": 460000,
+   "sauLan2": 0,
+   "thucThuTang": 1080000,
+   "baoCao": "PAID"
+  }
+ ],
+ [
+  "KB-02",
+  "Đạt",
+  {
+   "P501_24": 5,
+   "P501_25": 3,
+   "P601_25": 2,
+   "P601": "OCCUPIED",
+   "xlsx": 5653,
+   "s": [
+    201,
+    201,
+    201
+   ]
+  }
+ ],
+ [
+  "KB-03",
+  "Đạt",
+  {
+   "thuQuy": [
+    200,
+    403
+   ],
+   "sauDoiVaiTro": 200,
+   "sauKhoa": 401,
+   "dangNhapLai": 423
+  }
+ ],
+ [
+  "KB-04",
+  "Đạt",
+  {
+   "noiBo": 120000,
+   "bangTin": 50000,
+   "anTen": true,
+   "hien": [
+    "Cư dân mẫu A"
+   ],
+   "sauDong": "CAMPAIGN_CLOSED",
+   "s": [
+    201,
+    201,
+    201,
+    200
+   ]
+  }
+ ],
+ [
+  "KB-05",
+  "Đạt",
+  {
+   "phiXe": 70000,
+   "soDong": 6,
+   "tong": 1240000,
+   "trungBien": "LICENSE_PLATE_EXISTS",
+   "s": [
+    201,
+    201
+   ]
+  }
+ ],
+ [
+  "BUG-19",
+  "Đạt",
+  [
+   423,
+   200
+  ]
+ ],
+ [
+  "BUG-20",
+  "Đạt",
+  [
+   400,
+   200
+  ]
+ ],
+ [
+  "BUG-27",
+  "Đạt",
+  [
+   "P501",
+   "INVALID_APARTMENT_CODE"
+  ]
+ ],
+ [
+  "BUG-28",
+  "Đạt",
+  "Hoàng Lan Anh"
+ ],
+ [
+  "BUG-29",
+  "Đạt",
+  "INVALID_IDEMPOTENCY_KEY"
+ ],
+ [
+  "BUG-30",
+  "Đạt",
+  "CAMPAIGN_NOT_IN_PERIOD"
+ ],
+ [
+  "BUG-32",
+  "Đạt",
+  [
+   "PT-202612-0001"
+  ]
+ ],
+ [
+  "BUG-33",
+  "Đạt",
+  [
+   "400 INVALID_RECEIPT_ID",
+   "400 INVALID_RECEIPT_ID",
+   "404 RECEIPT_NOT_FOUND"
+  ]
+ ],
+ [
+  "BUG-34",
+  "Đạt",
+  [
+   1055000,
+   1055000
+  ]
+ ],
+ [
+  "BUG-35",
+  "Đạt",
+  [
+   200,
+   400,
+   "INVALID_PERIOD_RANGE"
+  ]
+ ],
+ [
+  "BUG-36",
+  "Đạt",
+  [
+   "2026-Q4"
+  ]
+ ],
+ [
+  "BUG-37",
+  "Đạt",
+  [
+   1,
+   1
+  ]
+ ],
+ [
+  "BUG-38",
+  "Đạt",
+  {
+   "s": 200,
+   "hien": [
+    "Phạm Quốc Huy"
+   ]
+  }
+ ],
+ [
+  "BUG-40",
+  "Đạt",
+  {
+   "code": "BAD_REQUEST",
+   "message": "Tham số page không hợp lệ"
+  }
+ ]
+]

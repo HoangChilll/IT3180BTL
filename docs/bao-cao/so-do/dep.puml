@@ -1,0 +1,33 @@
+@startuml
+skinparam defaultFontName "Liberation Sans"
+skinparam shadowing false
+skinparam dpi 170
+skinparam ArrowColor #1F3A5F
+skinparam defaultFontSize 16
+left to right direction
+skinparam node {
+BackgroundColor #EEF3FA
+BorderColor #1F3A5F
+}
+skinparam database {
+BackgroundColor #FFF7E6
+BorderColor #1F3A5F
+}
+node "Máy cán bộ BQT" as C {
+ [Trình duyệt web] as BR
+}
+node "Máy chủ cài Docker Compose" as S {
+ node "container ui\nnginx 1.27" as UI {
+  artifact "React build (tệp tĩnh)" as FE
+ }
+ node "container backend\nJava 21 (JRE)" as BE {
+  artifact "backend.jar\nSpring Boot 4.2.0" as JAR
+ }
+ database "container db\nMySQL 8.4\nvolume db-data" as DB
+ node "container seed\n(chạy một lần)" as SD
+}
+BR --> UI : HTTP 3000
+UI --> BE : HTTP 8080\n/api/v1
+BE --> DB : JDBC 3306
+SD ..> DB : nạp seed.sql
+@enduml

@@ -1,0 +1,45 @@
+@startuml
+skinparam defaultFontName "Liberation Sans"
+skinparam shadowing false
+skinparam dpi 170
+skinparam ArrowColor #1F3A5F
+skinparam defaultFontSize 13
+skinparam componentStyle rectangle
+skinparam rectangle {
+BackgroundColor #EEF3FA
+BorderColor #1F3A5F
+}
+left to right direction
+rectangle "Đăng nhập\n/login" as L
+rectangle "Bảng điều khiển\n/" as H
+rectangle "Căn hộ\n/residency/apartments" as A
+rectangle "Chi tiết căn, sổ hộ\n/residency/apartments/:id" as A1
+rectangle "Cư dân\n/residency/residents" as R
+rectangle "Biến động cư trú\n/residency/events" as E
+rectangle "Danh sách nhân khẩu\n/residency/roster" as RO
+rectangle "Đơn giá\n/billing/fee-rates" as FR
+rectangle "Đợt đóng góp\n/billing/campaigns" as CP
+rectangle "Hóa đơn phí\n/billing/invoices" as IV
+rectangle "Xe gửi\n/v2/vehicles" as V
+rectangle "Thu hộ\n/v2/utilities" as UT
+rectangle "Quầy thu tiền\n/collections/counter" as Q
+rectangle "Phiếu thu\n/collections/receipts" as PT
+rectangle "Báo cáo\n/reports" as RP
+rectangle "Tài khoản cán bộ\n/admin/staff" as S
+L --> H : vai trò khác
+L --> Q : thủ quỹ
+H --> Q : mở quầy thu
+H --> A : menu
+H --> R
+H --> E
+H --> RO
+H --> FR
+H --> CP
+H --> IV
+H --> V
+H --> UT
+H --> PT
+H --> RP
+H --> S
+A --> A1 : bấm mã căn
+@enduml

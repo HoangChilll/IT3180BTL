@@ -1,0 +1,15 @@
+Edge 159.0.4402.78 | Node v24.19.0 | playwright-core 1.67.0-alpha-2026-12-17
+UI-01 PASS "http://127.0.0.1:4273/login"
+UI-02 PASS {"missingAndFocused":true}
+UI-03 PASS {"missingAndFocused":true}
+UI-04 PASS "password"
+UI-05 PASS {"width":390,"box":{"x":20,"y":465.5,"width":350,"height":40}}
+UI-06 FAIL {"usernameFocused":false,"activeTag":"BODY"}
+UI-07 PASS "http://127.0.0.1:4273/"
+UI-16 PASS {"adminRows":1}
+UI-17 PASS "http://127.0.0.1:4273/login"
+UI-18 PASS "Sai tên đăng nhập hoặc mật khẩu."
+UI-19 PASS {"denied":["/reports","/admin/staff"]}
+UI-20 PASS ["PT-202612-0001","A-1201","1.712.250 đ"]
+UI-21 PASS {"title":"Căn hộ A-1201","details":"Tầng 12 · 2PN · 78,5 m² · Đại diện: Nguyễn Văn Hùng"}
+UI-22 PASS ["A-1201","12/2026","Phí quản lý","Phí quản lý tháng 12/2026","588.750 đ","300.000 đ","288.750 đ","Thanh toán một phần"]
