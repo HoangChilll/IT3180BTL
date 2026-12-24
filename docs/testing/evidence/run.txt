@@ -1,0 +1,8 @@
+﻿Edge 159.0.4402.78
+01 PASS http://127.0.0.1:4273/login
+02 PASS { missingAndFocused: true }
+03 PASS { missingAndFocused: true }
+04 PASS password
+05 PASS { width: 390, box: { x: 20, y: 465.5, width: 350, height: 40 } }
+06 FAIL { usernameFocused: false }
+07 PASS http://127.0.0.1:4273/
