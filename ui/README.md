@@ -6,6 +6,7 @@ React 18, TypeScript, Vite, Tailwind CSS và TanStack Query. Cách chạy, cấu
 npm ci
 npm run dev      # http://localhost:5173
 npm run build    # kiểm tra kiểu và build
+npm run check:vercel   # kiểm tra vercel.ts, cần Node.js 22 trở lên
 ```
 
 - `.env.example` (sao chép thành `.env`) chọn địa chỉ API và nguồn dữ liệu mặc định. Không có `.env` thì dùng dữ liệu mẫu.

@@ -11,7 +11,8 @@ async function run() {
     fs.appendFileSync(path.join(output, 'run.txt'), line + '\n')
   }
 
-  const browser = await chromium.launch({ channel: 'msedge' })
+  // Mặc định dùng Edge; đặt BROWSER_PATH để chạy bằng Chrome hoặc Chromium
+  const browser = await chromium.launch(process.env.BROWSER_PATH ? { executablePath: process.env.BROWSER_PATH } : { channel: 'msedge' })
   try {
     const desktop = { width: 1366, height: 768 }
     const page = await browser.newPage({ viewport: desktop, baseURL: 'http://127.0.0.1:4273' })
@@ -37,7 +38,7 @@ async function run() {
       await page.waitForURL(landing)
     }
 
-    log(`Edge ${browser.version()} | Node ${process.version} | playwright-core ${require('playwright-core/package.json').version}`)
+    log(`Trình duyệt ${browser.version()} | Node ${process.version} | playwright-core ${require('playwright-core/package.json').version}`)
     await page.goto('/reports')
     await mock.waitFor()
     check('01', page.url().endsWith('/login') && await fields.count() === 2, page.url())
@@ -134,6 +135,14 @@ async function run() {
     check('22', cells[1] === '12/2026' && cells[4] === '588.750 đ' && cells[5] === '300.000 đ' &&
       cells[6] === '288.750 đ' && cells[7] === 'Thanh toán một phần', cells.slice(0, 8))
     await shot('22')
+
+    // Giả lập bản deploy mới: file của trang chưa mở không còn trên máy chủ ở lần gọi đầu
+    let missing = 0
+    await page.route('**/assets/FeeRatesPage-*.js', route =>
+      missing++ === 0 ? route.fulfill({ status: 404, body: '' }) : route.continue())
+    await page.getByRole('link', { name: 'Đơn giá', exact: true }).click()
+    await page.getByRole('heading', { name: 'Đơn giá', exact: true }).waitFor()
+    check('23', missing === 2 && page.url().endsWith('/billing/fee-rates'), { requests: missing })
   } finally {
     await browser.close()
   }

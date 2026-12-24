@@ -145,6 +145,7 @@ Cột **Thư mục** là nơi cần đứng khi gõ lệnh. Trên Windows PowerS
 | Cài thư viện giao diện | `ui/` | `npm ci` |
 | Chạy riêng giao diện | `ui/` | `npm run dev` |
 | Kiểm tra kiểu và build giao diện | `ui/` | `npm run build` |
+| Kiểm tra cấu hình Vercel (Node.js 22 trở lên) | `ui/` | `npm run check:vercel` |
 
 ## Chạy nhanh bằng Docker
 
@@ -159,7 +160,7 @@ Lần đầu mất vài phút để tải image và build. Khi `docker compose p
 
 | Thành phần | Địa chỉ | Ghi chú |
 | --- | --- | --- |
-| Giao diện | http://localhost:3000 | nginx phục vụ bản build và chuyển tiếp `/api/` sang backend |
+| Giao diện | http://localhost:3000 | Theo `UI_PORT` trong `.env` nếu đã đổi. nginx phục vụ bản build và chuyển tiếp `/api/` sang backend |
 | API | http://localhost:8081/api/v1 | Cũng gọi được qua giao diện tại http://localhost:3000/api/v1 |
 | MySQL 8.4 | chỉ trong mạng Docker | Dữ liệu nằm trong volume `bluemoon_db-data` |
 
@@ -293,10 +294,12 @@ Lệnh in ra địa chỉ dạng `https://<tên-ngẫu-nhiên>.trycloudflare.com
 
 ## Deploy giao diện lên Vercel
 
+Muốn deploy cả MySQL và backend, làm theo [`docs/deploy.md`](docs/deploy.md). Mục này chỉ nói về giao diện.
+
 Cấu hình nằm ở [`ui/vercel.ts`](ui/vercel.ts). Vercel chạy phần giao diện; backend và MySQL chạy ở máy chủ khác có HTTPS.
 
 1. Vào [vercel.com/new](https://vercel.com/new), đăng nhập bằng GitHub và chọn repo này.
-2. Ở **Root Directory**, chọn `ui`. Các ô build khác để nguyên.
+2. Ở **Root Directory**, chọn `ui` (bắt buộc, vì `package.json` và `vercel.ts` nằm trong đó). Các ô build khác để nguyên.
 3. Ở **Environment Variables**, chọn nguồn dữ liệu:
 
    | `BACKEND_URL` | Kết quả |
@@ -328,6 +331,15 @@ Trình duyệt gọi `/api` trên chính địa chỉ Vercel rồi Vercel chuy�
 HTTP Basic và giới hạn 20 request/giây là của nginx trong bản Docker, không có trên Vercel.
 
 Để thử nhanh với backend Docker trên máy mình, chạy `cloudflared tunnel --url http://localhost:8081` (cổng `API_PORT`) rồi đặt địa chỉ in ra vào `BACKEND_URL`. Địa chỉ này đổi mỗi lần chạy lệnh.
+
+Nếu deploy gặp lỗi:
+
+| Hiện tượng | Cách xử lý |
+| --- | --- |
+| Build báo không tìm thấy `package.json`, hoặc trang trả 404 ở mọi đường dẫn | **Root Directory** chưa phải `ui`. Sửa trong Project Settings rồi Redeploy |
+| Build dừng với thông báo `BACKEND_URL phải có dạng https://ten-mien` | Chỉ ghi tên miền có `https://`, không kèm `/api/v1` |
+| Trang vẫn dùng dữ liệu mẫu dù đã đặt `BACKEND_URL` | Chưa Redeploy, hoặc trình duyệt còn nhớ lựa chọn cũ: bấm **Dùng dữ liệu máy chủ** ở trang đăng nhập |
+| Đăng nhập xong lại bị đưa về trang đăng nhập | Backend vừa khởi động lại, hoặc đang chạy nhiều bản nên phiên không khớp |
 
 ## API
 
@@ -394,7 +406,7 @@ cd backend
 DB_URL=jdbc:mysql://127.0.0.1:33061/bluemoon_design DB_USERNAME=root DB_PASSWORD=test ./mvnw test
 ```
 
-Với giao diện, `npm run build` kiểm tra kiểu dữ liệu và biến thừa. Ngoài ra có hai kịch bản chạy trên trình duyệt thật bằng `playwright-core` và Microsoft Edge:
+Với giao diện, `npm run build` kiểm tra kiểu dữ liệu và biến thừa. Ngoài ra có hai kịch bản chạy trên trình duyệt thật bằng `playwright-core` và Microsoft Edge (hoặc Chrome, Chromium qua biến `BROWSER_PATH`):
 
 | Kịch bản | Kiểm tra | Cần có |
 | --- | --- | --- |
@@ -412,6 +424,7 @@ Mỗi pull request được GitHub Actions chạy lại toàn bộ test backend 
 | [`docs/ban-do-code.md`](docs/ban-do-code.md) | Chức năng nào nằm ở file và hàm nào, cách thêm một API |
 | [`docs/README.md`](docs/README.md) | Tổng quan cơ sở dữ liệu và danh mục 16 sơ đồ: kiến trúc, FDD, use case, lớp, sequence, ERD |
 | [`docs/DATA_DICTIONARY.md`](docs/DATA_DICTIONARY.md) | Kiểu dữ liệu, khóa, ràng buộc và ý nghĩa từng cột |
+| [`docs/deploy.md`](docs/deploy.md) | Deploy MySQL, backend lên Railway và giao diện lên Vercel |
 | [`docs/seed.sql`](docs/seed.sql) | Dữ liệu mẫu |
 | [`docs/api-can-bo-can-ho-dan-cu.md`](docs/api-can-bo-can-ho-dan-cu.md) | Chi tiết 26 API cán bộ, căn hộ và dân cư |
 

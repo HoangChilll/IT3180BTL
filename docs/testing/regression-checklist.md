@@ -30,6 +30,13 @@ Dùng một bản cho mỗi lần kiểm tra. Ghi ngày, commit, người chạy
 - [ ] BE-08, BE-09 — kiểm tra giao dịch sát nửa đêm, báo cáo tháng, công nợ, đóng góp và xuất toàn bộ dữ liệu Excel theo bộ lọc.
 - [ ] BE-11 — kiểm tra dấu tiếng Việt, nội dung PDF nhiều trang và khả năng đọc lại văn bản.
 
+## Deploy Vercel
+
+- [ ] `npm run check:vercel` trong `ui/` báo đạt.
+- [ ] UI-23 — tab đang mở từ bản cũ vẫn chuyển trang được sau khi deploy.
+- [ ] Mở thẳng một đường dẫn con như `/billing/invoices` trên địa chỉ Vercel không bị 404.
+- [ ] Nút nguồn dữ liệu đúng với `BACKEND_URL`: có thì là “Dữ liệu máy chủ”, không thì là “Dữ liệu mẫu”.
+
 ## Kết thúc
 
 - [ ] So khớp mã ca với [danh sách UI](ui-test-cases.md) và [nhóm BE](backend-test-cases.md), lưu log gốc, ảnh và số liệu đối chiếu.
