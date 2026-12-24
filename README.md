@@ -294,6 +294,8 @@ Lệnh in ra địa chỉ dạng `https://<tên-ngẫu-nhiên>.trycloudflare.com
 
 ## Deploy giao diện lên Vercel
 
+Muốn deploy cả MySQL và backend, làm theo [`docs/deploy.md`](docs/deploy.md). Mục này chỉ nói về giao diện.
+
 Cấu hình nằm ở [`ui/vercel.ts`](ui/vercel.ts). Vercel chạy phần giao diện; backend và MySQL chạy ở máy chủ khác có HTTPS.
 
 1. Vào [vercel.com/new](https://vercel.com/new), đăng nhập bằng GitHub và chọn repo này.
