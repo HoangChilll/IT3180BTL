@@ -160,7 +160,7 @@ Lần đầu mất vài phút để tải image và build. Khi `docker compose p
 
 | Thành phần | Địa chỉ | Ghi chú |
 | --- | --- | --- |
-| Giao diện | http://localhost:3000 | nginx phục vụ bản build và chuyển tiếp `/api/` sang backend |
+| Giao diện | http://localhost:3000 | Theo `UI_PORT` trong `.env` nếu đã đổi. nginx phục vụ bản build và chuyển tiếp `/api/` sang backend |
 | API | http://localhost:8081/api/v1 | Cũng gọi được qua giao diện tại http://localhost:3000/api/v1 |
 | MySQL 8.4 | chỉ trong mạng Docker | Dữ liệu nằm trong volume `bluemoon_db-data` |
 
