@@ -145,6 +145,7 @@ Cột **Thư mục** là nơi cần đứng khi gõ lệnh. Trên Windows PowerS
 | Cài thư viện giao diện | `ui/` | `npm ci` |
 | Chạy riêng giao diện | `ui/` | `npm run dev` |
 | Kiểm tra kiểu và build giao diện | `ui/` | `npm run build` |
+| Kiểm tra cấu hình Vercel (Node.js 22 trở lên) | `ui/` | `npm run check:vercel` |
 
 ## Chạy nhanh bằng Docker
 
