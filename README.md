@@ -296,7 +296,7 @@ Lệnh in ra địa chỉ dạng `https://<tên-ngẫu-nhiên>.trycloudflare.com
 Cấu hình nằm ở [`ui/vercel.ts`](ui/vercel.ts). Vercel chạy phần giao diện; backend và MySQL chạy ở máy chủ khác có HTTPS.
 
 1. Vào [vercel.com/new](https://vercel.com/new), đăng nhập bằng GitHub và chọn repo này.
-2. Ở **Root Directory**, chọn `ui`. Các ô build khác để nguyên.
+2. Ở **Root Directory**, chọn `ui` (bắt buộc, vì `package.json` và `vercel.ts` nằm trong đó). Các ô build khác để nguyên.
 3. Ở **Environment Variables**, chọn nguồn dữ liệu:
 
    | `BACKEND_URL` | Kết quả |
