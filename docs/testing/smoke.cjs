@@ -118,6 +118,8 @@ async function run() {
     await page.goto('/residency/apartments')
     await page.getByPlaceholder('Tìm theo mã căn, ví dụ P501').fill('A-1201')
     await rows.getByRole('link', { name: 'A-1201', exact: true }).click()
+    await page.waitForURL('/residency/apartments/101')
+    await page.getByRole('heading', { name: 'Căn hộ A-1201', exact: true }).waitFor()
     const title = await page.locator('h1.bm-page-title').innerText()
     const details = await page.locator('h1.bm-page-title').locator('../..').locator('p').innerText()
     check('21', title === 'Căn hộ A-1201' && /Tầng 12 .*78,5 m²/.test(details), { title, details })

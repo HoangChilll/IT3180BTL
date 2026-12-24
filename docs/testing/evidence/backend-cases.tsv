@@ -1,0 +1,137 @@
+group	class	test	request_and_allowed_roles	result
+BE-01	BackendApplicationTests	contextLoads		PASS
+BE-02	AuthApiTests	adminCannotLockOrDemoteSelf		PASS
+BE-02	AuthApiTests	adminResetKeepsAdministrativeLock		PASS
+BE-02	AuthApiTests	adminResetRejectsSelfWeakPasswordAndUnknownUser		PASS
+BE-02	AuthApiTests	adminResetReplacesPasswordClearsTemporaryLockAndEndsSessions		PASS
+BE-02	AuthApiTests	changingPasswordEndsOtherSessions		PASS
+BE-02	AuthApiTests	demoAccountUsesConfiguredPasswordUntilItIsChanged		PASS
+BE-02	AuthApiTests	fifthWrongPasswordLocksForFifteenMinutes		PASS
+BE-02	AuthApiTests	lockAndRoleChangeApplyToOpenSessions		PASS
+BE-02	AuthApiTests	lockedAccountCannotSignIn		PASS
+BE-02	AuthApiTests	logoutEndsSession		PASS
+BE-02	AuthApiTests	signsInAndReturnsSessionWithoutCredentials		PASS
+BE-02	AuthApiTests	unknownUserAndWrongPasswordGetTheSameAnswer		PASS
+BE-03	ApiPermissionTests	deniedRequestsReturnJsonErrors		PASS
+BE-03	ApiPermissionTests	everyApiExceptPublicOnesRequiresSignIn		PASS
+BE-03	ApiPermissionTests	onlyListedRolesReachTheApi(String, String, String)[10]	POST /apartments ADMIN RESIDENT_OFFICER	PASS
+BE-03	ApiPermissionTests	onlyListedRolesReachTheApi(String, String, String)[11]	PATCH /apartments/1 ADMIN RESIDENT_OFFICER	PASS
+BE-03	ApiPermissionTests	onlyListedRolesReachTheApi(String, String, String)[12]	GET /apartments/1/household-books ADMIN RESIDENT_OFFICER	PASS
+BE-03	ApiPermissionTests	onlyListedRolesReachTheApi(String, String, String)[13]	POST /apartments/1/household-books ADMIN RESIDENT_OFFICER	PASS
+BE-03	ApiPermissionTests	onlyListedRolesReachTheApi(String, String, String)[14]	GET /apartments/1/representatives ADMIN RESIDENT_OFFICER	PASS
+BE-03	ApiPermissionTests	onlyListedRolesReachTheApi(String, String, String)[15]	GET /household-books/1 ADMIN RESIDENT_OFFICER	PASS
+BE-03	ApiPermissionTests	onlyListedRolesReachTheApi(String, String, String)[16]	PATCH /household-books/1 ADMIN RESIDENT_OFFICER	PASS
+BE-03	ApiPermissionTests	onlyListedRolesReachTheApi(String, String, String)[17]	POST /household-books/1/members ADMIN RESIDENT_OFFICER	PASS
+BE-03	ApiPermissionTests	onlyListedRolesReachTheApi(String, String, String)[18]	POST /household-books/1/splits ADMIN RESIDENT_OFFICER	PASS
+BE-03	ApiPermissionTests	onlyListedRolesReachTheApi(String, String, String)[19]	POST /household-books/1/representative-changes ADMIN RESIDENT_OFFICER	PASS
+BE-03	ApiPermissionTests	onlyListedRolesReachTheApi(String, String, String)[1]	GET /admin/roles ADMIN	PASS
+BE-03	ApiPermissionTests	onlyListedRolesReachTheApi(String, String, String)[20]	GET /residents ADMIN RESIDENT_OFFICER	PASS
+BE-03	ApiPermissionTests	onlyListedRolesReachTheApi(String, String, String)[21]	GET /residents/1 ADMIN RESIDENT_OFFICER	PASS
+BE-03	ApiPermissionTests	onlyListedRolesReachTheApi(String, String, String)[22]	PATCH /residents/1 ADMIN RESIDENT_OFFICER	PASS
+BE-03	ApiPermissionTests	onlyListedRolesReachTheApi(String, String, String)[23]	POST /residents/1/residency-events ADMIN RESIDENT_OFFICER	PASS
+BE-03	ApiPermissionTests	onlyListedRolesReachTheApi(String, String, String)[24]	GET /residency-events ADMIN RESIDENT_OFFICER	PASS
+BE-03	ApiPermissionTests	onlyListedRolesReachTheApi(String, String, String)[25]	PATCH /residency-events/1 ADMIN RESIDENT_OFFICER	PASS
+BE-03	ApiPermissionTests	onlyListedRolesReachTheApi(String, String, String)[26]	GET /residency-events/1/declaration ADMIN RESIDENT_OFFICER	PASS
+BE-03	ApiPermissionTests	onlyListedRolesReachTheApi(String, String, String)[27]	GET /residency-reports/roster ADMIN RESIDENT_OFFICER	PASS
+BE-03	ApiPermissionTests	onlyListedRolesReachTheApi(String, String, String)[28]	GET /fee-rates ADMIN ACCOUNTANT	PASS
+BE-03	ApiPermissionTests	onlyListedRolesReachTheApi(String, String, String)[29]	POST /fee-rates ADMIN ACCOUNTANT	PASS
+BE-03	ApiPermissionTests	onlyListedRolesReachTheApi(String, String, String)[2]	GET /admin/users ADMIN	PASS
+BE-03	ApiPermissionTests	onlyListedRolesReachTheApi(String, String, String)[30]	GET /donation-campaigns ADMIN ACCOUNTANT CASHIER	PASS
+BE-03	ApiPermissionTests	onlyListedRolesReachTheApi(String, String, String)[31]	GET /donation-campaigns/1 ADMIN ACCOUNTANT CASHIER	PASS
+BE-03	ApiPermissionTests	onlyListedRolesReachTheApi(String, String, String)[32]	POST /donation-campaigns ADMIN ACCOUNTANT	PASS
+BE-03	ApiPermissionTests	onlyListedRolesReachTheApi(String, String, String)[33]	PATCH /donation-campaigns/1 ADMIN ACCOUNTANT	PASS
+BE-03	ApiPermissionTests	onlyListedRolesReachTheApi(String, String, String)[34]	POST /fee-invoices/generate ADMIN ACCOUNTANT	PASS
+BE-03	ApiPermissionTests	onlyListedRolesReachTheApi(String, String, String)[35]	GET /fee-invoices ADMIN ACCOUNTANT	PASS
+BE-03	ApiPermissionTests	onlyListedRolesReachTheApi(String, String, String)[36]	GET /fee-invoices/1 ADMIN ACCOUNTANT	PASS
+BE-03	ApiPermissionTests	onlyListedRolesReachTheApi(String, String, String)[37]	GET /fee-statements ADMIN ACCOUNTANT	PASS
+BE-03	ApiPermissionTests	onlyListedRolesReachTheApi(String, String, String)[38]	GET /vehicles ADMIN ACCOUNTANT RESIDENT_OFFICER	PASS
+BE-03	ApiPermissionTests	onlyListedRolesReachTheApi(String, String, String)[39]	POST /vehicles ADMIN ACCOUNTANT RESIDENT_OFFICER	PASS
+BE-03	ApiPermissionTests	onlyListedRolesReachTheApi(String, String, String)[3]	GET /admin/users/1 ADMIN	PASS
+BE-03	ApiPermissionTests	onlyListedRolesReachTheApi(String, String, String)[40]	GET /vehicles/1 ADMIN ACCOUNTANT RESIDENT_OFFICER	PASS
+BE-03	ApiPermissionTests	onlyListedRolesReachTheApi(String, String, String)[41]	PATCH /vehicles/1 ADMIN ACCOUNTANT RESIDENT_OFFICER	PASS
+BE-03	ApiPermissionTests	onlyListedRolesReachTheApi(String, String, String)[42]	GET /utility-bills ADMIN ACCOUNTANT	PASS
+BE-03	ApiPermissionTests	onlyListedRolesReachTheApi(String, String, String)[43]	POST /utility-bills ADMIN ACCOUNTANT	PASS
+BE-03	ApiPermissionTests	onlyListedRolesReachTheApi(String, String, String)[44]	GET /utility-bills/1 ADMIN ACCOUNTANT	PASS
+BE-03	ApiPermissionTests	onlyListedRolesReachTheApi(String, String, String)[45]	PATCH /utility-bills/1 ADMIN ACCOUNTANT	PASS
+BE-03	ApiPermissionTests	onlyListedRolesReachTheApi(String, String, String)[46]	GET /debts ADMIN ACCOUNTANT CASHIER	PASS
+BE-03	ApiPermissionTests	onlyListedRolesReachTheApi(String, String, String)[47]	GET /receipts ADMIN ACCOUNTANT CASHIER	PASS
+BE-03	ApiPermissionTests	onlyListedRolesReachTheApi(String, String, String)[48]	POST /receipts ADMIN ACCOUNTANT CASHIER	PASS
+BE-03	ApiPermissionTests	onlyListedRolesReachTheApi(String, String, String)[49]	GET /receipts/1 ADMIN ACCOUNTANT CASHIER	PASS
+BE-03	ApiPermissionTests	onlyListedRolesReachTheApi(String, String, String)[4]	POST /admin/users ADMIN	PASS
+BE-03	ApiPermissionTests	onlyListedRolesReachTheApi(String, String, String)[50]	GET /receipts/1/pdf ADMIN ACCOUNTANT CASHIER	PASS
+BE-03	ApiPermissionTests	onlyListedRolesReachTheApi(String, String, String)[51]	GET /reports/collections ADMIN ACCOUNTANT	PASS
+BE-03	ApiPermissionTests	onlyListedRolesReachTheApi(String, String, String)[52]	GET /reports/apartment-balances ADMIN ACCOUNTANT	PASS
+BE-03	ApiPermissionTests	onlyListedRolesReachTheApi(String, String, String)[53]	GET /reports/donations ADMIN ACCOUNTANT	PASS
+BE-03	ApiPermissionTests	onlyListedRolesReachTheApi(String, String, String)[5]	PATCH /admin/users/1 ADMIN	PASS
+BE-03	ApiPermissionTests	onlyListedRolesReachTheApi(String, String, String)[6]	PATCH /admin/users/1/status ADMIN	PASS
+BE-03	ApiPermissionTests	onlyListedRolesReachTheApi(String, String, String)[7]	POST /admin/users/1/password-reset ADMIN	PASS
+BE-03	ApiPermissionTests	onlyListedRolesReachTheApi(String, String, String)[8]	GET /apartments ADMIN ACCOUNTANT CASHIER RESIDENT_OFFICER	PASS
+BE-03	ApiPermissionTests	onlyListedRolesReachTheApi(String, String, String)[9]	GET /apartments/1 ADMIN ACCOUNTANT CASHIER RESIDENT_OFFICER	PASS
+BE-03	ApiPermissionTests	userIdHeaderIsNotAnIdentity		PASS
+BE-04	AdminUserApiTests	clearsExplicitNullAndPreservesOmittedStaffContact		PASS
+BE-04	AdminUserApiTests	filtersStaffByNameRoleAndStatus		PASS
+BE-04	AdminUserApiTests	listsRolesInNameOrder		PASS
+BE-04	AdminUserApiTests	locksStaffWithReasonAndClearsReasonOnActivation		PASS
+BE-04	AdminUserApiTests	readsStaffContactDetails		PASS
+BE-04	AdminUserApiTests	requiresLettersAndDigitsAndCreatesActiveStaff		PASS
+BE-05	ResidencyApiTests	allowsEndDateOnStartButNotBefore		PASS
+BE-05	ResidencyApiTests	apartmentStatusFollowsOccupants		PASS
+BE-05	ResidencyApiTests	changesAreaAndClearsApartmentNotes		PASS
+BE-05	ResidencyApiTests	changesRepresentativeFromEffectiveDate		PASS
+BE-05	ResidencyApiTests	correctingCccdKeepsResidentAsRepresentative		PASS
+BE-05	ResidencyApiTests	declarationPrintsStaffName		PASS
+BE-05	ResidencyApiTests	downloadsPrintableAbsenceDeclaration		PASS
+BE-05	ResidencyApiTests	exportsEntireFilteredRosterDespitePageSize		PASS
+BE-05	ResidencyApiTests	filtersApartmentsWithCurrentOccupants		PASS
+BE-05	ResidencyApiTests	filtersEventHistoryByStartDate		PASS
+BE-05	ResidencyApiTests	filtersRepresentativeHistoryByEffectiveDate		PASS
+BE-05	ResidencyApiTests	findsResidentByIdentityAndResidence		PASS
+BE-05	ResidencyApiTests	listsOnlyBooksOfRequestedApartment		PASS
+BE-05	ResidencyApiTests	movesOnlySelectedMemberToSplitBook		PASS
+BE-05	ResidencyApiTests	movingRepresentativeAfterCccdCorrectionEndsOldTerm		PASS
+BE-05	ResidencyApiTests	opensBookWithFirstRepresentativeAndNoMembers		PASS
+BE-05	ResidencyApiTests	readsApartmentDetails		PASS
+BE-05	ResidencyApiTests	readsMembersEffectiveOnSpecifiedDay		PASS
+BE-05	ResidencyApiTests	readsResidentProfileAndCurrentBook		PASS
+BE-05	ResidencyApiTests	recordsAbsenceUsingResidentSourceApartment		PASS
+BE-05	ResidencyApiTests	rejectsOverlappingAbsencesButAllowsAdjacentOnes		PASS
+BE-05	ResidencyApiTests	renamesBookAndPreservesIssueDate		PASS
+BE-05	ResidencyApiTests	requiresOneResidentSourceAndAddsNewMember		PASS
+BE-05	ResidencyApiTests	splitDoesNotReopenFinishedTemporaryStay		PASS
+BE-05	ResidencyApiTests	trimsApartmentCodeAndBookNumber		PASS
+BE-05	ResidencyApiTests	updatesResidentAndClearsOptionalContact		PASS
+BE-05	ResidencyApiTests	validatesApartmentBoundsAndDefaultsToVacant		PASS
+BE-06	BillingControllerTests	businessErrorKeepsStatusAndCode		PASS
+BE-06	BillingControllerTests	checkConstraintIsBadRequest		PASS
+BE-06	BillingControllerTests	closeCampaignAcceptsOnlyClosed		PASS
+BE-06	BillingControllerTests	generateReturnsYearMonthAsString		PASS
+BE-06	BillingControllerTests	generateWithoutPeriodIsBadRequest		PASS
+BE-06	BillingControllerTests	hugePageNumberDoesNotOverflowOffset		PASS
+BE-06	BillingControllerTests	invalidEnumQueryParameterIsValidationError		PASS
+BE-06	BillingControllerTests	lockTimeoutFromEntityManagerIsConcurrentUpdate		PASS
+BE-06	BillingControllerTests	missingRequiredQueryParameterIsValidationError		PASS
+BE-06	BillingControllerTests	pageSizeIsCappedAt100		PASS
+BE-06	BillingControllerTests	patchDistinguishesExplicitNullFromMissingField		PASS
+BE-06	BillingControllerTests	rateListUsesPageShapeAndVietnamOffset		PASS
+BE-06	BillingControllerTests	untranslatedDuplicateKeyMapsToSpecificCode		PASS
+BE-07	ReceiptControllerTests	createReceiptReturns200OnIdempotentReplayAndIgnoresUserIdHeader		PASS
+BE-07	ReceiptControllerTests	createReceiptReturns201AndUsesSignedInCashier		PASS
+BE-07	ReceiptControllerTests	getDebtsReturnsApartmentDebtSummary		PASS
+BE-07	ReceiptControllerTests	getReceiptPdfReturnsInlinePdfBytes		PASS
+BE-07	ReceiptControllerTests	getReceiptReturns404WhenNotFound		PASS
+BE-07	ReceiptControllerTests	listReceiptsClampsPaginationAndPassesDateFilters		PASS
+BE-08	CollectionsReportsApiTests	generatesCollectionsBalancesAndDonationsReports		PASS
+BE-08	CollectionsReportsApiTests	looksUpDebtsCreatesIdempotentReceiptAndExportsPdf		PASS
+BE-08	CollectionsReportsApiTests	receiptAtMidnightBelongsToOneDayAndPrintsVietnameseLabels		PASS
+BE-08	CollectionsReportsApiTests	rejectsIdempotencyConflictAndOverpayment		PASS
+BE-08	CollectionsReportsApiTests	rejectsInvalidDateRangeAndPeriodRange		PASS
+BE-09	ReportControllerTests	apartmentBalancesUsesPagedQueryForJsonAndUnpagedForXlsxExport		PASS
+BE-09	ReportControllerTests	collectionsReportRejectsUnsupportedFormat		PASS
+BE-09	ReportControllerTests	collectionsReportReturnsJsonByDefault		PASS
+BE-09	ReportControllerTests	donationsReportExportsPdfAttachment		PASS
+BE-10	RequestValidationTests	duplicateApartmentReturnsConflict		PASS
+BE-10	RequestValidationTests	missingUserAndInvalidReportFormatReturnJsonErrors		PASS
+BE-10	RequestValidationTests	rejectsInvalidTypedFiltersAndNullRequiredPatchFields		PASS
+BE-10	RequestValidationTests	staffResponseHidesCredentialsAndPatchDistinguishesNullFromOmission		PASS
+BE-11	PdfExporterTests	linePdfKeepsVietnamese		PASS
+BE-11	PdfExporterTests	tablePdfKeepsVietnameseAndSpillsOntoMorePages		PASS

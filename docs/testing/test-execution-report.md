@@ -1,36 +1,64 @@
-# Báo cáo thực thi kiểm thử UI · 24/12/2026
+# Báo cáo thực thi kiểm thử BlueMoon · 24/12/2026
 
-**13/14 ca đã chạy đạt.** UI-06 gặp [BUG-01](bug-report.md). Chưa thể kết luận về luồng thu tiền qua API thật vì chưa có cơ sở dữ liệu thử riêng cho UI-08 đến UI-15.
+| Nhóm kiểm thử | Số ca đạt | Bằng chứng |
+| --- | ---: | --- |
+| Backend · 11 lớp JUnit | 136 | [Maven Surefire](evidence/backend.txt) |
+| Giao diện với dữ liệu mẫu | 13 | [Log Edge](evidence/run.txt) |
+| Giao diện kết nối Spring Boot và MySQL | 8 | [Log Live API](evidence/live.txt) |
+| **Tổng số ca đạt** | **157** | [Ảnh và dữ liệu đối chiếu](evidence.md) |
 
-| Phạm vi | Thiết kế | Đạt | Lỗi | Chưa chạy |
-| --- | ---: | ---: | ---: | ---: |
-| Mock | 14 | 13 | 1 | 0 |
-| Live API | 8 | 0 | 0 | 8 |
-| **Tổng** | **22** | **13** | **1** | **8** |
+## Kết quả backend
 
-Mã ứng dụng `1cf4752` · Windows · Node 24.19.0 · Edge 159.0.4402.78 headless · Playwright Core 1.67.0-alpha-2026-12-17. Build TypeScript và Vite thành công. Đã chạy [script](smoke.cjs) ở 1366 × 768, đổi sang 390 × 844 cho UI-05 và UI-06. Script trả mã 1 do UI-06.
+| Mã | Lớp kiểm thử | Số ca đạt | Hành vi đã xác nhận |
+| --- | --- | ---: | --- |
+| BE-01 | BackendApplicationTests | 1 | Khởi động Spring với cấu hình kiểm thử |
+| BE-02 | AuthApiTests | 12 | Đăng nhập, khóa tạm, đổi mật khẩu, thu hồi phiên |
+| BE-03 | ApiPermissionTests | 56 | Quyền theo vai trò, phiên bắt buộc và phản hồi 401, 403 |
+| BE-04 | AdminUserApiTests | 6 | Quản lý cán bộ, khóa và mở khóa |
+| BE-05 | ResidencyApiTests | 27 | Căn hộ, sổ hộ, đại diện và biến động cư trú |
+| BE-06 | BillingControllerTests | 13 | Tham số, mã phản hồi và phân trang của phân hệ phí |
+| BE-07 | ReceiptControllerTests | 6 | Tra nợ, lập phiếu, gửi lại cùng khóa và tải PDF |
+| BE-08 | CollectionsReportsApiTests | 5 | Thu tiền, chống trùng, báo cáo và thời điểm chốt ngày |
+| BE-09 | ReportControllerTests | 4 | JSON, PDF và Excel cho báo cáo |
+| BE-10 | RequestValidationTests | 4 | Kiểm tra dữ liệu đầu vào và thông tin trả về |
+| BE-11 | PdfExporterTests | 2 | Tiếng Việt và phân trang PDF |
 
-## Kết quả theo [ca kiểm thử](ui-test-cases.md)
+Maven hoàn tất trong 41,478 giây. Xem [từng phương thức và bộ tham số](evidence/backend-cases.tsv) và [điều kiện kiểm thử](backend-test-cases.md).
 
-Xem [log đầy đủ](evidence/run.txt) và [hướng dẫn chạy lại](evidence.md).
+## Kết quả giao diện và tích hợp
 
 | Mã | Kết quả | Quan sát |
 | --- | --- | --- |
-| UI-01 | Đạt | `/reports` chuyển đến [trang đăng nhập](evidence/01.png) |
-| UI-02 | Đạt | Ô tên trống báo thiếu và nhận con trỏ |
-| UI-03 | Đạt | Ô mật khẩu trống báo thiếu và nhận con trỏ |
-| UI-04 | Đạt | Trường kiểu `password`, [ký tự được che](evidence/04.png) |
-| UI-05 | Đạt | Trang rộng 390 px, đáy [nút đăng nhập](evidence/05.png) ở 505,5 px |
-| UI-06 | Lỗi | Bấm nhãn tên, phần tử nhận focus là `BODY` · [BUG-01](bug-report.md) |
-| UI-07 | Đạt | Về `/`, thấy [Bảng điều khiển](evidence/07.png) |
-| UI-08–11 | Chưa chạy | Chưa xác minh phiên, quyền và hồ sơ QA01 qua API thật |
-| UI-12–15 | Chưa chạy | Chưa lập phiếu và đối chiếu thay đổi số dư trên MySQL |
-| UI-16 | Đạt | Có một dòng `admin.quan` trong danh sách cán bộ |
-| UI-17 | Đạt | Mở lại trang cán bộ sau đăng xuất đưa về `/login` |
-| UI-18 | Đạt | Tên không tồn tại bị từ chối, vẫn ở `/login` |
-| UI-19 | Đạt | Thủ quỹ bị chặn tại `/reports` và [trang cán bộ](evidence/19.png) |
-| UI-20 | Đạt | [Một phiếu PT-202612-0001](evidence/20.png) của A-1201, tổng 1.712.250 đ |
-| UI-21 | Đạt | Chi tiết A-1201 hiện tầng 12, diện tích 78,5 m² |
-| UI-22 | Đạt | [Phí quản lý A-1201](evidence/22.png) còn 288.750 đ sau khi nộp 300.000 đ trên tổng 588.750 đ |
+| UI-01 | Pass | Truy cập báo cáo khi chưa đăng nhập chuyển về `/login` |
+| UI-02 | Pass | Ô tên trống nhận con trỏ và báo thiếu dữ liệu |
+| UI-03 | Pass | Ô mật khẩu trống nhận con trỏ và báo thiếu dữ liệu |
+| UI-04 | Pass | Ký tự trong [ô mật khẩu](evidence/04.png) được che |
+| UI-05 | Pass | Trang rộng 390 px, nút đăng nhập nằm trong [khung 390 × 844](evidence/05.png) |
+| UI-07 | Pass | ADMIN vào [Bảng điều khiển](evidence/07.png) |
+| UI-08 | Pass | ADMIN xem được [9 tài khoản cán bộ](evidence/08.png) |
+| UI-09 | Pass | Sau đăng xuất, trang cán bộ đưa về đăng nhập và API kiểm tra phiên trả 401 |
+| UI-10 | Pass | CASHIER bị chặn tại `/reports` và `/admin/staff` |
+| UI-11 | Pass | [Sổ hộ QA01](evidence/11.png) có đúng một thành viên “Cư dân QA” |
+| UI-12 | Pass | [Hóa đơn QA01](evidence/12.png) còn nợ 100.000 đ, chưa nộp khoản nào |
+| UI-13 | Pass | API trả 201 và cấp phiếu `PT-202612-0005` cho khoản thu 100.000 đ |
+| UI-14 | Pass | Sau tải lại, lọc theo ngày và căn có đúng [một phiếu tiền mặt](evidence/14.png) |
+| UI-15 | Pass | Thực thu tăng 100.000 đ, [công nợ QA01](evidence/15.png) về 0 đ |
+| UI-16 | Pass | Danh sách mẫu có một dòng `admin.quan` |
+| UI-17 | Pass | Mở trang cán bộ sau đăng xuất yêu cầu đăng nhập lại |
+| UI-18 | Pass | Tên không tồn tại bị từ chối, giữ nguyên trang đăng nhập |
+| UI-19 | Pass | Thủ quỹ bị chặn ở trang báo cáo và [trang cán bộ](evidence/19.png) |
+| UI-20 | Pass | [Phiếu PT-202612-0001](evidence/20.png) của A-1201 có tổng 1.712.250 đ |
+| UI-21 | Pass | Chi tiết căn A-1201 hiện tầng 12, diện tích 78,5 m² |
+| UI-22 | Pass | [Phí quản lý A-1201](evidence/22.png) còn 288.750 đ sau khi nộp 300.000 đ |
 
-**Việc cần kiểm tra tiếp** là chạy UI-08–15 trên môi trường thử và kiểm tra lại UI-06 sau khi sửa theo [checklist hồi quy](regression-checklist.md).
+## Đối soát phiếu PT-202612-0005
+
+| Chỉ tiêu tháng 12/2026 | [Trước thu](evidence/12-report.png) | [Sau thu](evidence/15-report.png) |
+| --- | ---: | ---: |
+| Tổng thực thu toàn tòa nhà | 3.390.000 đ | 3.490.000 đ |
+| QA01 đã nộp | 0 đ | 100.000 đ |
+| QA01 còn nợ | 100.000 đ | 0 đ |
+
+[Truy vấn MySQL](evidence/mysql.txt) xác nhận một phiếu liên kết với hóa đơn, tổng các dòng thu 100.000 đ và trạng thái hóa đơn `PAID`.
+
+**Môi trường thực thi** · Mã ứng dụng `5b817c8`, Windows, JDK 21.0.12, Spring Boot 4.2.0, MySQL 8.4, Node 24.19.0, Edge 159.0.4402.78, Playwright Core 1.67.0-alpha-2026-12-17. Build TypeScript và Vite thành công. [Hướng dẫn chạy lại](evidence.md).

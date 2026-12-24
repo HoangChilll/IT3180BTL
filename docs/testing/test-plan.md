@@ -1,25 +1,29 @@
-# Kế hoạch kiểm thử giao diện BlueMoon
+# Kế hoạch kiểm thử phần mềm BlueMoon
 
-**Mục tiêu** là kiểm tra quyền truy cập theo vai trò, tra cứu đúng căn hộ và đối chiếu từ hóa đơn đến phiếu thu và báo cáo tháng.
+Kiểm tra bốn vai trò của ban quản trị từ lúc đăng nhập đến khi tra cứu hồ sơ, lập phiếu và đối chiếu số tiền trên báo cáo. Với mỗi giao dịch, kiểm tra cả dữ liệu hiển thị, phản hồi API và thay đổi trong MySQL.
 
-| Đợt kiểm thử | Ca cần chạy | Khi nào chạy | Điều kiện bắt đầu |
+## Thứ tự thực hiện
+
+| Đợt | Kiểm tra | Điều kiện bắt đầu | Bằng chứng cần lưu |
 | --- | --- | --- | --- |
-| Mock · tự động | UI-01–07, UI-16–22 | Khi sửa UI và trước khi gửi PR | Build thành công, Edge mở phiên mới, trang đăng nhập hiện “Dữ liệu mẫu (Mock)” |
-| Live API · thủ công | UI-08–15 | Khi thay đổi phân quyền hoặc nghiệp vụ và trước phát hành | Backend, UI và MySQL thử nghiệm sẵn sàng, đã lưu trạng thái dữ liệu trước khi thu |
+| 1. Backend | [BE-01–11](backend-test-cases.md) · khởi động, xác thực, nghiệp vụ, hợp đồng API và xuất tệp | JDK 21, Maven Wrapper, Docker chạy được MySQL 8.4 qua Testcontainers | Kết quả Surefire theo lớp và từng ca |
+| 2. UI Mock | [UI-01–07 và UI-16–22](ui-test-cases.md) · đăng nhập, nhập liệu, bố cục, quyền và tra cứu | Build UI thành công, Edge mở phiên mới, nguồn “Dữ liệu mẫu (Mock)” | Log trình duyệt và ảnh giao diện |
+| 3. Tích hợp | [UI-08–15](ui-test-cases.md) · trình duyệt → Spring Boot → MySQL | API health trả `UP`, nguồn “Backend API thật”, cơ sở dữ liệu thử riêng | Mã HTTP, số phiếu, ảnh trước và sau thu, kết quả SQL |
 
-Xem [22 ca kiểm thử](ui-test-cases.md) và [cách chạy, thu bằng chứng](evidence.md). P0 ưu tiên các tình huống có thể chặn đăng nhập, lộ dữ liệu hoặc làm sai số tiền. P1 kiểm tra biểu mẫu, bố cục và tra cứu căn hộ.
+Chạy đợt 1 khi sửa backend, đợt 2 khi sửa UI và cả ba đợt khi thay đổi quyền, phiên hoặc nghiệp vụ thu tiền. Xem [cách chạy lại](evidence.md).
 
-## Chuẩn bị dữ liệu
+## Dữ liệu và vai trò
 
-- **Mock** dùng [dữ liệu mẫu của UI](../../ui/src/mock/db.ts). Chọn lần lượt `admin.quan`, `tq.lananh`, `dc.hoangnam` và `kt.thuha` bằng các nút tài khoản dùng thử. Dùng kỳ 12/2026 cho hóa đơn và phiếu thu.
-- **Live API** dùng môi trường riêng theo [hướng dẫn chạy dự án](../../README.md). Xác nhận nguồn là “Backend API thật” và có bốn tài khoản đang hoạt động theo [ma trận quyền](../../ui/src/lib/permissions.ts). Đăng xuất trước khi đổi vai trò.
-- Tạo dữ liệu thử cho căn `QA01` với một thành viên tên `Cư dân QA` trong sổ hộ đang mở. Chuẩn bị một hóa đơn phí chưa thanh toán 100.000 đ cho tháng hiện tại, không có khoản nợ khác của căn. Đây là dữ liệu cần chuẩn bị thêm ngoài `seed.sql`.
-- Chọn kỳ hóa đơn trùng với tháng thu tiền theo giờ Việt Nam. Ghi số liệu đầu kỳ kiểm thử ở UI-12, tránh giao dịch đồng thời và giữ nguyên bộ lọc khi đối chiếu UI-15. Phục hồi dữ liệu thử sau khi lưu bằng chứng.
+- **Backend** dùng profile `test` với [cấu hình Testcontainers](../../backend/src/test/resources/application-test.properties). Các ca kiểm tra tầng web dùng dịch vụ giả lập. Các ca tích hợp dùng dữ liệu mà từng lớp test chuẩn bị.
+- **Mock** dùng [dữ liệu trong trình duyệt](../../ui/src/mock/db.ts), căn A-1201 và kỳ 12/2026.
+- **Live API** khởi tạo một MySQL riêng, chạy Flyway, nạp [seed.sql](../seed.sql) rồi [qa01.sql](qa01.sql) một lần. QA01 có một thành viên và một hóa đơn thử 100.000 đ chưa thu. Hóa đơn được tạo sẵn để kiểm tra thanh toán. Việc tính đơn giá cần được kiểm tra riêng.
+- Dùng `admin.quan` để quản lý tài khoản, `dc.hoangnam` để xem sổ hộ, `kt.thuha` để kiểm tra hóa đơn và báo cáo, `tq.lananh` để thu tiền. Đối chiếu [quyền UI](../../ui/src/lib/permissions.ts) với BE-03.
+- Chạy UI-12–15 trong cùng tháng theo giờ Việt Nam, không có giao dịch đồng thời. Lưu tổng thu ban đầu T. Sau khi thu, kỳ vọng đúng một phiếu, tổng mới bằng T + 100.000 đ và nợ QA01 bằng 0 đ.
 
-## Tiêu chí kết thúc
+## Đánh giá và bàn giao
 
-1. Ghi từng ca vào [báo cáo thực thi](test-execution-report.md). **Đạt** khi khớp toàn bộ kỳ vọng, **Lỗi** khi quan sát khác kỳ vọng, **Chưa chạy** khi chưa thực hiện. Nếu bị chặn, ghi rõ nguyên nhân.
-2. Với mỗi lỗi, ghi mã ca, bước tái hiện, mức ảnh hưởng và bằng chứng theo [báo cáo lỗi](bug-report.md). Sau khi sửa, chạy lại ca lỗi và [checklist hồi quy](regression-checklist.md).
-3. Chỉ đề xuất phát hành khi đã chạy đủ hai đợt, mọi P0 đạt và không còn lỗi nghiêm trọng về quyền hoặc dữ liệu.
-
-Kết quả Mock chỉ phản ánh hành vi trên trình duyệt. Kiểm thử hiệu năng, bảo mật API và tương thích nhiều trình duyệt nằm ngoài kế hoạch này.
+- **P0** ưu tiên xác thực, phân quyền, tính toàn vẹn dữ liệu và đối soát tiền. **P1** kiểm tra biểu mẫu, trình bày, lọc và định dạng tệp.
+- Một ca đạt khi đáp ứng tất cả điều kiện mong đợi. Tiếp tục các ca độc lập nếu một bước gặp sự cố. Chỉ chạy bước phụ thuộc khi đã có đủ dữ liệu đầu vào.
+- Ghi nhận kết quả theo mã ca vào [báo cáo thực thi](test-execution-report.md). Dùng [mẫu báo lỗi](bug-report.md) khi cần tái hiện và [checklist hồi quy](regression-checklist.md) khi kiểm tra lại.
+- Trước khi phát hành, đối chiếu log gốc của các ca P0 với danh sách ca dự kiến. Không dùng riêng số ca đạt để quyết định phát hành.
+- Lưu bằng chứng đã loại thông tin nhạy cảm, sau đó hoàn nguyên hoặc hủy môi trường thử riêng. Không tái sử dụng dữ liệu giao dịch của lần trước.

@@ -23,14 +23,14 @@ Bắt đầu ở 1366 × 768. Sau UI-06, trở về kích thước này. Khi đ�
 | UI-21 | P1 | RESIDENT_OFFICER tìm A-1201 tại `/residency/apartments`, bấm mã căn | Chi tiết căn A-1201, tầng 12, diện tích 78,5 m² |
 | UI-22 | P0 | ACCOUNTANT mở `/billing/invoices`, chọn 12/2026, đọc dòng phí quản lý A-1201 | Phải nộp 588.750 đ, đã nộp 300.000 đ, còn 288.750 đ, trạng thái “Thanh toán một phần” |
 
-## Live API · chạy thủ công trên cơ sở dữ liệu thử
+## Live API · kiểm thử tích hợp với Spring Boot và MySQL
 
-Chạy UI-12 đến UI-15 theo thứ tự. Nếu UI-13 chưa xác nhận được kết quả, tra phiếu và đối chiếu số dư trước khi thử lại.
+Nạp [dữ liệu QA01](qa01.sql) rồi dùng [live.cjs](live.cjs) theo [hướng dẫn](evidence.md) hoặc làm theo bảng dưới đây. Chạy UI-12 đến UI-15 theo thứ tự. Nếu UI-13 chưa xác nhận được kết quả, tra phiếu và đối chiếu số dư trước khi thử lại.
 
 | Mã | Ưu tiên | Thao tác | Kết quả mong đợi |
 | --- | --- | --- | --- |
 | UI-08 | P0 | Đăng nhập ADMIN, mở `/admin/staff` | Hiện danh sách có tài khoản cán bộ đã chuẩn bị |
-| UI-09 | P0 | Đăng xuất ở UI-08, mở lại `/admin/staff` | Về `/login`, không thấy dữ liệu phiên trước |
+| UI-09 | P0 | Đăng xuất ở UI-08, mở lại `/admin/staff`, kiểm tra `GET /api/v1/auth/me` | Về `/login`, không thấy dữ liệu phiên trước, API trả 401 |
 | UI-10 | P0 | CASHIER nhập trực tiếp `/reports` rồi `/admin/staff` | Cả hai lần đều báo thiếu quyền và không hiện dữ liệu |
 | UI-11 | P1 | RESIDENT_OFFICER tìm QA01 tại `/residency/apartments`, mở chi tiết và chọn “Sổ hộ khẩu & Thành viên” | Căn QA01 có đúng một thành viên “Cư dân QA” trong sổ đang mở |
 | UI-12 | P0 | ACCOUNTANT lọc QA01 và tháng hiện tại ở `/billing/invoices`. Ghi “Tổng thực thu” của tháng tại `/reports` thành T | Hóa đơn 100.000 đ, đã nộp 0 đ, còn nợ 100.000 đ |
