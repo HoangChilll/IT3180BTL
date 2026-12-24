@@ -10,6 +10,7 @@ spring:
       ddl-auto: validate
 
 server:
+  port: "${PORT:8080}"
   servlet:
     session:
       # Hết hạn sau 2 giờ không thao tác.
