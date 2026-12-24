@@ -191,7 +191,7 @@ export const ResidentsPage: React.FC = () => {
         open={!!editing}
         onClose={() => setEditing(null)}
         title={`Hồ sơ cư dân ${editing?.fullName ?? ''}`}
-       
+
         footer={
           <>
             <button type="button" onClick={() => setEditing(null)} className="bm-btn-secondary">
