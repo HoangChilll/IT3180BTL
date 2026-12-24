@@ -1,0 +1,24 @@
+# Dùng khi backend chạy trên nền tảng tự tắt lúc rảnh và tự thêm bản khi đông, như Vercel.
+# Bật bằng biến môi trường SPRING_PROFILES_ACTIVE=cloud.
+spring:
+  autoconfigure:
+    exclude: ""
+  datasource:
+    hikari:
+      # Nhiều bản cùng chạy nên mỗi bản chỉ giữ ít kết nối.
+      maximum-pool-size: 5
+      minimum-idle: 0
+      idle-timeout: 60000
+      max-lifetime: 270000
+  session:
+    jdbc:
+      # Hai bảng SPRING_SESSION chỉ chứa phiên đăng nhập, không thuộc lược đồ nghiệp vụ nên không nằm trong Flyway.
+      initialize-schema: always
+      schema: classpath:db/session/session.sql
+
+server:
+  shutdown: graceful
+  servlet:
+    session:
+      cookie:
+        secure: true

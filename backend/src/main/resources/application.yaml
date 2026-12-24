@@ -1,6 +1,9 @@
 spring:
   application:
     name: backend
+  autoconfigure:
+    # Mặc định phiên nằm trong bộ nhớ. Profile cloud bỏ dòng này để lưu phiên vào database.
+    exclude: org.springframework.boot.session.jdbc.autoconfigure.JdbcSessionAutoConfiguration
   datasource:
     url: "${DB_URL:jdbc:mysql://localhost:3306/bluemoon_design}"
     username: "${DB_USERNAME}"
