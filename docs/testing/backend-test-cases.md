@@ -15,6 +15,7 @@ Mỗi mã BE đại diện cho một lớp kiểm thử. Tra từng phương th�
 | BE-09 | P1 | [ReportControllerTests](../../backend/src/test/java/congnghephanmem/backend/report/ReportControllerTests.java) | Yêu cầu JSON, XLSX công nợ, PDF đóng góp và định dạng không hỗ trợ | JSON có phân trang theo yêu cầu, XLSX lấy đủ các dòng, PDF có tên tệp, từ chối định dạng không hợp lệ |
 | BE-10 | P0 | [RequestValidationTests](../../backend/src/test/java/congnghephanmem/backend/common/RequestValidationTests.java) | Tạo mã căn trùng, gửi bộ lọc sai kiểu, PATCH trường bắt buộc bằng null và xem hồ sơ cán bộ | Mã trùng trả 409, đầu vào sai trả lỗi JSON, dữ liệu trả về không lộ mật khẩu |
 | BE-11 | P1 | [PdfExporterTests](../../backend/src/test/java/congnghephanmem/backend/common/export/PdfExporterTests.java) | Xuất văn bản tiếng Việt và bảng dài sang PDF | Đọc lại đúng dấu tiếng Việt, bảng dài sang trang tiếp theo |
+| BE-12 | P0 | [ConcurrentReceiptTests](../../backend/src/test/java/congnghephanmem/backend/collection/ConcurrentReceiptTests.java) | 8 luồng cùng lập 80 phiếu cho 80 căn khác nhau trên MySQL | Không có yêu cầu lỗi, số phiếu không trùng, mọi hóa đơn được thu đủ |
 
 ## Đối chiếu với luồng giao diện
 
